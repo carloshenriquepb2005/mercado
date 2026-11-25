@@ -221,6 +221,68 @@ Não existe tabela de idempotência e não é permitido criá-la. Para evitar so
 
 ---
 
+# 16. Feature — Cadastro de Usuário
+
+## 16.1 Fluxo
+
+1. Na **Home**, usuários logados com `PERFIL = 3` veem o card **Cadastro de usuário**, que substitui o antigo card "Configurações" (a reconfiguração do servidor continua em **Ajustes**, pelo menu inferior). Para os demais perfis o card não aparece e a rota `/cadastro-usuario` redireciona para `/home`.
+2. Ao tocar na opção, o app pede a **senha do caixa** (mesmo modal da Configuração do servidor).
+3. O app abre o formulário com **nome**, **senha** e **perfil** (combobox preenchida com `perfil_acesso`).
+4. Ao confirmar, a API valida o administrador logado, valida os dados e grava o usuário em `usuarios`.
+
+## 16.2 Mapeamento do banco legado
+
+Tabela `usuarios` (schema real, `InnoDB`, `latin1`):
+
+```text
+CODIGO   int(10) unsigned, PK, auto increment
+NOME     varchar(15), not null
+SENHA    char(10), not null (texto puro, requisito atual)
+PERFIL   int(10) unsigned, not null (referencia perfil_acesso.ID)
+```
+
+Tabela `perfil_acesso` (somente leitura):
+
+```text
+ID         int(10) unsigned, PK, auto increment
+DESCRICAO  varchar(45), not null
+```
+
+Escrita autorizada: **um `INSERT` em `usuarios`** (`NOME`, `SENHA`, `PERFIL`; `CODIGO` é gerado pelo banco). Proibido `UPDATE`/`DELETE` em `usuarios`, qualquer escrita em `perfil_acesso`, alteração de schema e migrations.
+
+## 16.3 Contrato da API
+
+```text
+POST /api/usuarios
+Body: { "nome": "Maria", "senha": "1234", "perfil": 2,
+        "administrador": { "username": "Carlos", "password": "***" } }
+201: { "codigo": 60, "nome": "Maria", "perfil": 2 }      (a senha nunca é devolvida)
+400 DADOS_INVALIDOS | 401 CREDENCIAIS_INVALIDAS | 403 ACESSO_NEGADO
+409 USUARIO_JA_EXISTE | 503 BANCO_INDISPONIVEL
+
+GET /api/usuarios/perfis-acesso
+200: [ { "id": 1, "descricao": "..." }, ... ]            (ordenado por ID)
+```
+
+## 16.4 Regras de negócio (somente em UseCase e Service)
+
+Ordem de verificação no UseCase:
+
+1. Autentica o administrador (`administrador.username` + `administrador.password`) como no login. Falha: `401`.
+2. O administrador deve ter `PERFIL = 3`. Caso contrário: `403`.
+3. `nome`: obrigatório, com `trim` e **sempre convertido para maiúsculas** (antes das demais checagens, pois a conversão pode alterar o tamanho, como `ß` → `SS`, ou sair do latin1), no máximo 15 caracteres. `senha`: obrigatória (não pode ser só espaços), sem `trim`, no máximo 10 caracteres. Ambos somente com caracteres representáveis em latin1 (`windows-1252`). Falha: `400`.
+4. `perfil` deve existir em `perfil_acesso`. Falha: `400`.
+5. O `nome` não pode existir em `usuarios`, sem diferenciar maiúsculas de minúsculas. Falha: `409`. A checagem e o `INSERT` não são atômicos porque não é permitido criar índice único; o risco é aceito.
+6. Grava o usuário e devolve `codigo`, `nome` e `perfil`.
+
+## 16.5 Segurança e logs
+
+- A senha do administrador fica **somente em memória** no app (nunca em `sessionStorage`/`localStorage`) e é descartada no logout. Sessão restaurada sem a senha em memória exige novo login.
+- A senha continua em texto puro (requisito atual) e a API continua sem token; a API revalida o administrador a cada cadastro.
+- Log em `info` apenas de `codigo` e `perfil` do usuário criado. Nunca registrar senha (própria ou do administrador).
+
+---
+
 # 35. Conectividade
 
 Criar `ConnectivityService`.
@@ -300,6 +362,7 @@ Não se deve:
 - criar migrations;
 - cadastrar produtos;
 - excluir produtos;
+- gravar em `usuarios` além do `INSERT` de `NOME`/`SENHA`/`PERFIL` do cadastro de usuário (seção 16), ou gravar em `perfil_acesso`;
 - alterar preço de custo fora do fluxo de Entrada no Estoque (seção 15);
 - gravar em colunas diferentes de `PRECO_UNITARIO` (alteração de preço) e de `ESTOQUE_ATUAL`/`PRECO_CUSTO`/`DATA_ATUALIZACAO`/`DATA_VENCIMENTO` (entrada no estoque);
 - gravar `DATA_VENCIMENTO` quando o usuário não informou a data (a coluna deve permanecer inalterada);

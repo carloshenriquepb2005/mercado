@@ -1,0 +1,15 @@
+.registration-shell { display: flex; flex-direction: column; gap: 18px; align-items: stretch; padding-top: 22px; }
+.intro h1 { margin: 0; color: var(--app-on-surface); font-size: 24px; }
+.intro p { margin: 7px 0 0; color: var(--app-on-surface-variant); font-size: 14px; line-height: 20px; }
+form { display: grid; gap: 16px; }
+.field label { display: block; margin: 0 0 7px 3px; color: var(--ion-color-primary); font-size: 13px; font-weight: 700; }
+.field-input { display: flex; align-items: center; min-height: 58px; padding: 0 17px; border: 2px solid var(--ion-color-primary); border-radius: 13px; background: white; box-shadow: 0 4px 12px rgb(16 24 40 / 6%); }
+.field-input.invalid { border-color: var(--ion-color-danger); }
+.field-input input, .field-input select { flex: 1; min-width: 0; width: 100%; height: 54px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--app-on-surface); font: 750 20px/1 var(--ion-font-family); }
+.field-input select { font-size: 17px; }
+#user-name { text-transform: uppercase; }
+.toggle { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; border: 0; background: transparent; color: var(--app-on-surface-variant); font-size: 21px; }
+.field-help { margin: 6px 3px 0; color: var(--app-outline); font-size: 12px; }
+.error-message { margin: 6px 3px 0; color: var(--ion-color-danger); font-size: 12px; }
+.request-error { margin: 0 0 9px; padding: 12px 14px; border-radius: 10px; background: #ffdad6; color: #7f1616; font-size: 13px; line-height: 18px; }
+.form-actions { display: grid; gap: 9px; margin-top: 2px; }

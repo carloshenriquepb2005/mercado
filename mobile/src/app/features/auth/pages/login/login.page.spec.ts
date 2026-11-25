@@ -41,7 +41,7 @@ describe('LoginPage', () => {
     page.submit();
     expect(api.login).toHaveBeenCalledWith('carlos', '123');
     expect(session.start).toHaveBeenCalledWith(
-      { codigo: 7, username: 'Carlos', displayName: 'Carlos', perfil: 2 }, true);
+      { codigo: 7, username: 'Carlos', displayName: 'Carlos', perfil: 2 }, true, '123');
     expect(router.navigateByUrl).toHaveBeenCalledWith('/home', { replaceUrl: true });
   });
 

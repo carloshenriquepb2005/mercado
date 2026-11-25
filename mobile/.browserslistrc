@@ -1,0 +1,4 @@
+# Alvo do build. Inclui WebViews antigos (ex.: Samsung J7 com Android 10 sem
+# atualizacao do Android System WebView). O Angular/esbuild rebaixa a sintaxe
+# (class fields, static blocks, ??=, etc.) para estas versoes.
+chrome >= 80

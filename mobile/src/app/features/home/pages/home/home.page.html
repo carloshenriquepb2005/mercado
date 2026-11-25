@@ -22,14 +22,22 @@
       <app-home-action-card title="Entrada no Estoque" icon="download-outline" link="/scanner/entrada" />
       <app-home-action-card title="Inventário" icon="cube-outline" tone="muted"
         badge="Em breve" [disabled]="true" />
-      <app-home-action-card class="settings-card" title="Configurações"
-        description="Dispositivo e conta" icon="settings-outline" tone="muted" variant="wide"
-        link="/ajustes" />
+      @if (isAdministrator()) {
+        <app-home-action-card class="user-registration-card" title="Cadastro de usuário"
+          description="Novo usuário e perfil" icon="person-add-outline" tone="muted" variant="wide"
+          (selected)="openUserRegistration()" />
+      }
     </section>
 
   </main>
   <app-bottom-navigation active="home" />
 </ion-content>
+
+@if (registrationModalOpen()) {
+  <app-cashier-password-modal icon="person-add-outline"
+    description="Informe a senha do caixa para abrir o cadastro de usuário."
+    (confirmed)="confirmUserRegistrationAccess()" (closed)="closeUserRegistration()" />
+}
 
 @if (logoutModalOpen()) {
   <div class="logout-backdrop" role="presentation" (click)="cancelLogout()">

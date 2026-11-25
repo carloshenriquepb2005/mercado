@@ -1,0 +1,57 @@
+﻿PRECIFICAÇÃO API - COMO USAR (Windows)
+======================================
+
+Esta pasta contém a API do aplicativo de precificação. Depois de instalada,
+ela liga sozinha toda vez que o computador for ligado, sem precisar abrir
+nenhum programa e sem ninguém fazer login.
+
+PRIMEIRA INSTALAÇÃO (uma vez por computador)
+--------------------------------------------
+1. Copie esta pasta inteira para  C:\PrecificacaoAPI
+   (a pasta precisa ter exatamente esse nome e ficar direto no disco C:).
+2. Dê dois cliques em  "1 - Instalar".
+3. Quando o Windows perguntar "Deseja permitir que este aplicativo faça
+   alterações?", clique em SIM.
+4. Se o Java não estiver instalado, o instalador baixa e instala sozinho
+   (é preciso ter internet nessa hora).
+5. O Bloco de Notas vai abrir com as configurações do banco de dados.
+   Preencha DB_HOST, DB_DATABASE, DB_USERNAME e DB_PASSWORD, salve
+   (Ctrl + S) e feche. Peça os valores a quem administra o banco.
+6. Aguarde a mensagem "API funcionando". O instalador mostra o IP deste
+   computador: é ele que deve ser digitado no aplicativo do celular.
+
+USO NO DIA A DIA
+----------------
+Normalmente não é preciso fazer nada. Se precisar:
+
+  2 - Iniciar      liga a API
+  3 - Parar        desliga a API
+  4 - Reiniciar    desliga e liga de novo (use se o app parar de responder)
+  5 - Ver Status   mostra se está FUNCIONANDO ou PARADA e o IP do computador
+  6 - Desinstalar  remove a inicialização automática (mantém o .env e os logs)
+
+Dê dois cliques no arquivo desejado. A janela só fecha quando você apertar
+uma tecla, para dar tempo de ler o resultado.
+
+SE ALGO DER ERRADO
+------------------
+- "NO AR, MAS SEM ACESSO AO BANCO DE DADOS": confira o arquivo .env (usuário,
+  senha, endereço) e se o computador do banco está ligado. Depois use
+  "4 - Reiniciar".
+- "PARADA" mesmo depois de iniciar: abra o arquivo logs\app-precificacao.log
+  e envie as últimas linhas para o suporte.
+- O celular não conecta, mas "5 - Ver Status" mostra FUNCIONANDO: confirme que o
+  celular está no mesmo Wi-Fi e que o IP digitado no aplicativo é o mostrado
+  em "5 - Ver Status".
+
+ATUALIZAR PARA UMA VERSÃO NOVA
+------------------------------
+1. Dê dois cliques em "3 - Parar".
+2. Substitua o arquivo app-precificacao-api.jar pelo novo (mesmo nome).
+3. Dê dois cliques em "2 - Iniciar".
+O arquivo .env não deve ser apagado nem substituído.
+
+OBSERVAÇÃO DE SEGURANÇA
+-----------------------
+O arquivo .env contém a senha do banco. Não envie esta pasta por e-mail ou
+mensagem depois de instalada e não compartilhe o arquivo .env.

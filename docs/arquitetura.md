@@ -54,7 +54,8 @@ app/
 │   ├── product-pricing/
 │   ├── scanner/
 │   ├── settings/
-│   └── stock-entry/
+│   ├── stock-entry/
+│   └── user-registration/
 ├── shared/     # UI, pipes, validadores e utilitários reutilizáveis
 ├── app.component.ts
 ├── app.config.ts

@@ -33,3 +33,6 @@ Thumbs.db
 # Referência legada isolada (já existente; nunca incorporar artefatos dela)
 backend-antigo/node_modules/
 backend-antigo/dist/
+
+# Pacote de instalação gerado (deploy/windows/Gerar Pacote.bat)
+dist/

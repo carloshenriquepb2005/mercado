@@ -1,11 +1,23 @@
 # Implantação local
 
-1. Instale Java 21 no servidor Windows e gere o JAR com `mvn clean package`.
+1. No computador de desenvolvimento, execute `deploy\windows\Gerar Pacote.bat`. Ele roda `mvnw package` (sem testes) e monta `dist\PrecificacaoAPI` com `app-precificacao-api.jar`, `env.example` e os scripts de `deploy/windows/pacote/`. O pacote não contém credenciais.
 2. Crie um usuário MySQL exclusivo. Conceda apenas `SELECT` em `produtos`, `produtos_similares`, `usuarios` e `senha`, além de `UPDATE (PRECO_UNITARIO)` em `produtos`. Revise os comandos com o administrador; o app não os executa.
-3. Configure as variáveis de `env.example` no serviço do Windows, usando IP fixo para o servidor.
-4. Libere somente a porta da API (padrão `8080`) na rede local e valide `/actuator/health`.
+3. Em cada máquina servidora, copie a pasta `PrecificacaoAPI` para `C:\PrecificacaoAPI` (IP fixo recomendado) e dê dois cliques em `1 - Instalar` (pede permissão de administrador). O instalador:
+   - localiza o Java 17+ ou o baixa (winget; se indisponível, MSI do Temurin 21 pela API da Adoptium);
+   - cria o `.env` a partir de `env.example` e abre o Bloco de Notas para preencher as variáveis `DB_*`;
+   - cria a regra de Firewall da porta (`SERVER_PORT`, padrão `8080`) restrita à sub-rede local;
+   - registra a tarefa agendada `PrecificacaoAPI` (gatilho na inicialização do Windows com atraso de 30 s, conta `SYSTEM`, sem janela, reinício automático em falha) e a inicia.
+4. Valide com `5 - Ver Status` ou `/actuator/health`. Operação: `2 - Iniciar`, `3 - Parar`, `4 - Reiniciar`, `6 - Desinstalar` (mantém `.env` e logs). Para atualizar a versão: `3 - Parar`, substitua o JAR (mesmo nome, sem tocar no `.env`) e `2 - Iniciar`.
 5. Instale JDK 21+ e Android SDK 35, gere o build e execute `npx cap sync android`; o APK não recebe IP durante o build.
 6. Abra o projeto Android, gere um APK assinado, instale nos aparelhos e conceda câmera.
 7. Na primeira abertura, informe o IPv4 do servidor, teste a conexão e salve. Depois valide login para usuários dos perfis 1, 2 e 3, consulta principal, similar, 404, atualização, tela de Sucesso e reflexo no PDV.
 
 O MySQL não deve ser exposto à rede dos celulares. Mantenha `ddl-auto: none`, faça backup do legado e monitore o arquivo definido por `LOG_FILE`.
+
+## Aparelhos Android antigos (tela branca ao abrir)
+
+O app roda no Android System WebView do aparelho. Em aparelhos como o Samsung J7 (Android 10) o WebView pode estar desatualizado e não executar o JavaScript, deixando só o ícone e depois tela branca. O build mira Chrome 80+ (`mobile/.browserslistrc`) e carrega `mobile/src/polyfills-legacy.ts`. Ionic 8 recomenda WebView 89+; se ainda falhar, atualize **Android System WebView** e **Google Chrome** na Play Store. Para diagnosticar: `chrome://inspect` com o aparelho em depuração USB.
+
+### Leitor de código de barras em APK instalado manualmente
+
+O leitor usa o módulo *Google Code Scanner* do Google Play Services. Quando o app é instalado pela Play Store, o módulo vem junto; em APK instalado direto ele não existe. No primeiro uso o app baixa o módulo automaticamente (precisa de internet no celular e Play Store/Play Services funcionando). Se o download falhar, o app orienta a verificar a internet e a Play Store ou digitar o código manualmente.

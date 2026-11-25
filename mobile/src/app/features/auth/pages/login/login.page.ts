@@ -49,7 +49,7 @@ export class LoginPage {
       finalize(() => this.submitting.set(false))
     ).subscribe({
       next: (user) => {
-        this.session.start(user, remember);
+        this.session.start(user, remember, password);
         void this.router.navigateByUrl('/home', { replaceUrl: true });
       },
       error: (error: unknown) => {

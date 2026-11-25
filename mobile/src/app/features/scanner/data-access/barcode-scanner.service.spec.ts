@@ -1,6 +1,11 @@
 import { TestBed } from '@angular/core/testing';
+import { GoogleBarcodeScannerModuleInstallState } from '@capacitor-mlkit/barcode-scanning';
 import { BARCODE_SCANNER, type BarcodeScannerPort } from './barcode-scanner.port';
-import { BarcodeScannerService, ScannerPermissionDeniedError } from './barcode-scanner.service';
+import {
+  BarcodeScannerService,
+  ScannerModuleUnavailableError,
+  ScannerPermissionDeniedError
+} from './barcode-scanner.service';
 
 describe('BarcodeScannerService', () => {
   let scanner: jasmine.SpyObj<BarcodeScannerPort>;
@@ -8,8 +13,10 @@ describe('BarcodeScannerService', () => {
 
   beforeEach(() => {
     scanner = jasmine.createSpyObj<BarcodeScannerPort>('scanner',
-      ['checkPermissions', 'requestPermissions', 'scan', 'stopScan']);
+      ['checkPermissions', 'requestPermissions', 'scan', 'stopScan',
+        'isGoogleBarcodeScannerModuleAvailable', 'installGoogleBarcodeScannerModule', 'addListener']);
     scanner.stopScan.and.resolveTo();
+    scanner.isGoogleBarcodeScannerModuleAvailable.and.resolveTo({ available: true });
     TestBed.configureTestingModule({ providers: [{ provide: BARCODE_SCANNER, useValue: scanner }] });
     service = TestBed.inject(BarcodeScannerService);
   });
@@ -44,6 +51,61 @@ describe('BarcodeScannerService', () => {
     scanner.scan.and.rejectWith(new Error('camera'));
     await expectAsync(service.scan()).toBeRejected();
     expect(scanner.stopScan).toHaveBeenCalledTimes(2);
+  });
+
+  describe('módulo do leitor Google', () => {
+    const remove = jasmine.createSpy('remove').and.resolveTo();
+    let emit: (state: number) => void;
+
+    beforeEach(() => {
+      remove.calls.reset();
+      scanner.checkPermissions.and.resolveTo({ camera: 'granted' });
+      scanner.isGoogleBarcodeScannerModuleAvailable.and.resolveTo({ available: false });
+      scanner.addListener.and.callFake(async (_event, listener) => {
+        emit = (state) => listener({ state });
+        return { remove };
+      });
+      scanner.installGoogleBarcodeScannerModule.and.resolveTo();
+    });
+
+    it('instala o módulo ausente, aguarda a conclusão e lê o código', async () => {
+      scanner.scan.and.resolveTo({ barcodes: [{ rawValue: '789' }] });
+      const result = service.scan();
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(scanner.scan).not.toHaveBeenCalled();
+      emit(GoogleBarcodeScannerModuleInstallState.COMPLETED);
+      await expectAsync(result).toBeResolvedTo('789');
+      expect(scanner.installGoogleBarcodeScannerModule).toHaveBeenCalled();
+      expect(remove).toHaveBeenCalled();
+    });
+
+    it('não instala quando o módulo já está disponível', async () => {
+      scanner.isGoogleBarcodeScannerModuleAvailable.and.resolveTo({ available: true });
+      scanner.scan.and.resolveTo({ barcodes: [{ rawValue: '1' }] });
+      await service.scan();
+      expect(scanner.installGoogleBarcodeScannerModule).not.toHaveBeenCalled();
+    });
+
+    it('rejeita quando a instalação falha ou é cancelada', async () => {
+      const result = service.scan();
+      await new Promise((resolve) => setTimeout(resolve));
+      emit(GoogleBarcodeScannerModuleInstallState.FAILED);
+      await expectAsync(result).toBeRejectedWithError(ScannerModuleUnavailableError);
+      expect(scanner.scan).not.toHaveBeenCalled();
+      expect(remove).toHaveBeenCalled();
+    });
+
+    it('rejeita quando o pedido de instalação é recusado', async () => {
+      scanner.installGoogleBarcodeScannerModule.and.rejectWith(new Error('sem play services'));
+      await expectAsync(service.scan()).toBeRejectedWithError(ScannerModuleUnavailableError);
+    });
+  });
+
+  it('retorna nulo quando o usuário cancela a leitura', async () => {
+    scanner.checkPermissions.and.resolveTo({ camera: 'granted' });
+    scanner.scan.and.rejectWith(new Error('scan canceled.'));
+    await expectAsync(service.scan()).toBeResolvedTo(null);
+    expect(scanner.stopScan).toHaveBeenCalled();
   });
 
   it('permite interromper explicitamente', async () => {

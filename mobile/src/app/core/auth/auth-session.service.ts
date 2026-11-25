@@ -7,14 +7,24 @@ const REMEMBERED_USERNAME_KEY = 'precificacao.auth.rememberedUsername';
 @Injectable({ providedIn: 'root' })
 export class AuthSessionService {
   private readonly currentUser = signal<AuthUser | null>(this.restoreUser());
+  // A senha fica somente em memória (nunca em storage) para revalidar o administrador na API.
+  private sessionPassword: string | null = null;
   readonly user = this.currentUser.asReadonly();
 
   isAuthenticated(): boolean {
     return this.currentUser() !== null;
   }
 
-  start(user: AuthUser, rememberUsername: boolean): void {
+  adminCredentials(): { username: string; password: string } | null {
+    const user = this.currentUser();
+    return user !== null && this.sessionPassword !== null
+      ? { username: user.username, password: this.sessionPassword }
+      : null;
+  }
+
+  start(user: AuthUser, rememberUsername: boolean, password: string): void {
     this.currentUser.set(user);
+    this.sessionPassword = password;
     this.writeStorage(sessionStorage, USER_KEY, JSON.stringify(user));
     if (rememberUsername) {
       this.writeStorage(localStorage, REMEMBERED_USERNAME_KEY, user.username);
@@ -29,6 +39,7 @@ export class AuthSessionService {
 
   end(): void {
     this.currentUser.set(null);
+    this.sessionPassword = null;
     this.removeStorage(sessionStorage, USER_KEY);
   }
 

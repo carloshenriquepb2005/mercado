@@ -18,7 +18,11 @@ import { ConnectionStatusComponent } from '../../../../shared/ui/connection-stat
 import { PageStateComponent } from '../../../../shared/ui/page-state/page-state.component';
 import { isValidProductCode } from '../../../../shared/utils/product-code.util';
 import { ScannerFrameComponent } from '../../components/scanner-frame/scanner-frame.component';
-import { BarcodeScannerService, ScannerPermissionDeniedError } from '../../data-access/barcode-scanner.service';
+import {
+  BarcodeScannerService,
+  ScannerModuleUnavailableError,
+  ScannerPermissionDeniedError
+} from '../../data-access/barcode-scanner.service';
 
 export type ScannerMode = 'consulta' | 'alteracao' | 'entrada';
 
@@ -88,10 +92,7 @@ export class ScannerPage implements OnInit {
         await this.navigateToProduct(code);
       }
     } catch (error: unknown) {
-      const message = error instanceof ScannerPermissionDeniedError
-        ? 'Permita o uso da câmera nas configurações do aparelho.'
-        : 'Não foi possível iniciar o leitor. Tente novamente.';
-      await this.presentMessage(message);
+      await this.presentMessage(this.scanErrorMessage(error));
     } finally {
       this.scanning.set(false);
     }
@@ -114,6 +115,16 @@ export class ScannerPage implements OnInit {
     }
     this.manualModalOpen.set(false);
     void this.navigateToProduct(code);
+  }
+
+  private scanErrorMessage(error: unknown): string {
+    if (error instanceof ScannerPermissionDeniedError) {
+      return 'Permita o uso da câmera nas configurações do aparelho.';
+    }
+    if (error instanceof ScannerModuleUnavailableError) {
+      return 'Não foi possível baixar o leitor do Google. Verifique a internet e a Play Store do aparelho, ou digite o código.';
+    }
+    return 'Não foi possível iniciar o leitor. Tente novamente.';
   }
 
   private async presentMessage(message: string): Promise<void> {

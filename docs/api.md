@@ -2,9 +2,28 @@
 
 ## `POST /api/auth/login`
 
-Corpo: `{ "username": "Carlos", "password": "senha" }`. Valida `username` contra `usuarios.nome` e `password` contra `usuarios.senha`, retornando `codigo`, `username`, `displayName` e `perfil`. Os perfis 1, 2 e 3 são aceitos sem distinção. Campos inválidos retornam `400`; credenciais incorretas retornam `401` com o código `CREDENCIAIS_INVALIDAS`.
+Corpo: `{ "username": "Carlos", "password": "senha" }`. Valida `username` contra `usuarios.nome` e `password` contra `usuarios.senha`, retornando `codigo`, `username`, `displayName` e `perfil`. Os perfis 1, 2 e 3 são aceitos no login sem distinção. Campos inválidos retornam `400`; credenciais incorretas retornam `401` com o código `CREDENCIAIS_INVALIDAS`.
 
-O requisito atual usa comparação simples, sem hash. A senha não é devolvida pela API, e não existem endpoints para cadastrar ou alterar usuários.
+O requisito atual usa comparação simples, sem hash. A senha não é devolvida pela API. O único endpoint que grava em `usuarios` é o cadastro (`POST /api/usuarios`), descrito abaixo; não existem endpoints para alterar ou excluir usuários.
+
+## `POST /api/usuarios`
+
+Cadastra um usuário. Corpo: `{ "nome": "Maria", "senha": "1234", "perfil": 2, "administrador": { "username": "Carlos", "password": "senha" } }`.
+
+A API **revalida o administrador a cada chamada**: autentica `administrador` como no login (`401` com `CREDENCIAIS_INVALIDAS` se inválido) e exige `PERFIL = 3` (`403` com `ACESSO_NEGADO` caso contrário). Em seguida valida os dados (`400` com `DADOS_INVALIDOS`):
+
+- `nome`: obrigatório, com `trim`, **sempre gravado em maiúsculas** (a resposta devolve o nome já em maiúsculas) e no máximo 15 caracteres, conferidos após a conversão;
+- `senha`: obrigatória, sem `trim` e não só espaços, no máximo 10 caracteres;
+- `nome` e `senha` somente com caracteres representáveis em latin1 (`windows-1252`), pois o schema legado é `latin1`;
+- `perfil`: obrigatório e existente em `perfil_acesso`.
+
+Nome já existente em `usuarios` (sem diferenciar maiúsculas de minúsculas) retorna `409` com `USUARIO_JA_EXISTE`. A verificação e o `INSERT` não são atômicos, pois não é permitido criar índice único. Retorna `201` com `{ "codigo": 60, "nome": "Maria", "perfil": 2 }`; a senha nunca é devolvida nem registrada em log. Banco indisponível retorna `503`.
+
+Grava somente `NOME`, `SENHA` e `PERFIL` em um único `INSERT`; `CODIGO` é gerado pelo banco.
+
+## `GET /api/usuarios/perfis-acesso`
+
+Lista, somente para leitura, `ID` e `DESCRICAO` de `perfil_acesso`, ordenados por `ID`: `[ { "id": 1, "descricao": "..." } ]`. Alimenta a combobox do cadastro de usuário. Banco indisponível retorna `503`.
 
 ## `GET /api/configuracoes/conexao`
 

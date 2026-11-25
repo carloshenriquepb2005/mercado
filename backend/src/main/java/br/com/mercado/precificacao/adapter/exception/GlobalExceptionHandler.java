@@ -1,6 +1,7 @@
 package br.com.mercado.precificacao.adapter.exception;
 
 import br.com.mercado.precificacao.adapter.input.response.ApiErrorResponse;
+import br.com.mercado.precificacao.core.exception.AcessoNegadoException;
 import br.com.mercado.precificacao.core.exception.CodigoBarrasInvalidoException;
 import br.com.mercado.precificacao.core.exception.CredenciaisInvalidasException;
 import br.com.mercado.precificacao.core.exception.PrecoInvalidoException;
@@ -9,6 +10,8 @@ import br.com.mercado.precificacao.core.exception.ProdutoNaoEncontradoException;
 import br.com.mercado.precificacao.core.exception.QuantidadeInvalidaException;
 import br.com.mercado.precificacao.core.exception.SenhaCaixaInvalidaException;
 import br.com.mercado.precificacao.core.exception.ServidorNaoValidadoException;
+import br.com.mercado.precificacao.core.exception.UsuarioInvalidoException;
+import br.com.mercado.precificacao.core.exception.UsuarioJaExisteException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
@@ -48,6 +51,18 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.SERVICE_UNAVAILABLE, "CONEXAO_NAO_VALIDADA", exception.getMessage(), request);
     }
 
+    @ExceptionHandler(AcessoNegadoException.class)
+    ResponseEntity<ApiErrorResponse> handleForbidden(AcessoNegadoException exception,
+                                                     HttpServletRequest request) {
+        return error(HttpStatus.FORBIDDEN, "ACESSO_NEGADO", exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(UsuarioJaExisteException.class)
+    ResponseEntity<ApiErrorResponse> handleUserAlreadyExists(UsuarioJaExisteException exception,
+                                                             HttpServletRequest request) {
+        return error(HttpStatus.CONFLICT, "USUARIO_JA_EXISTE", exception.getMessage(), request);
+    }
+
     @ExceptionHandler(ProdutoNaoEncontradoException.class)
     ResponseEntity<ApiErrorResponse> handleNotFound(ProdutoNaoEncontradoException exception,
                                                     HttpServletRequest request) {
@@ -56,6 +71,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({PrecoInvalidoException.class, QuantidadeInvalidaException.class,
             EstoqueLimiteExcedidoException.class, CodigoBarrasInvalidoException.class,
+            UsuarioInvalidoException.class,
             IllegalArgumentException.class, ConstraintViolationException.class,
             MethodArgumentTypeMismatchException.class, HttpMessageNotReadableException.class})
     ResponseEntity<ApiErrorResponse> handleBadRequest(Exception exception, HttpServletRequest request) {

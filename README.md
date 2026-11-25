@@ -23,7 +23,7 @@ Copie `env.example` para `.env` e substitua os exemplos. O backend carrega autom
 
 O aplicativo móvel não recebe uma URL de API durante o build. Na primeira abertura, o operador informa o IPv4 do servidor, testa a comunicação com o banco legado por meio da API e salva a configuração no aparelho. A porta da API é `8080`.
 
-O login consulta somente a tabela legada `usuarios`, usando os campos `codigo`, `nome`, `senha` e `perfil`. A senha é comparada em texto puro, conforme o requisito atual, e nunca é colocada no código do aplicativo. Os perfis 1 (usuário), 2 (gerencial) e 3 (administrador) possuem o mesmo acesso nesta versão. Como a API local usa HTTP, esse login é apropriado somente para a rede interna confiável; para acesso externo, utilize HTTPS e autenticação com sessão/token.
+O login consulta somente a tabela legada `usuarios`, usando os campos `codigo`, `nome`, `senha` e `perfil`. A senha é comparada em texto puro, conforme o requisito atual, e nunca é colocada no código do aplicativo. Os perfis 1 (usuário), 2 (gerencial) e 3 (administrador) possuem o mesmo acesso às funções de consulta e de estoque; somente o perfil 3 vê, na tela inicial (no lugar do antigo card "Configurações", que continua acessível pelo menu Ajustes), o **Cadastro de usuário**, que grava em `usuarios` (`nome`, `senha` e `perfil`) e lê `perfil_acesso`. A API revalida o administrador a cada cadastro (veja `docs/api.md`). Como a API local usa HTTP, esse login é apropriado somente para a rede interna confiável; para acesso externo, utilize HTTPS e autenticação com sessão/token.
 
 ## Executar e validar
 
@@ -37,6 +37,10 @@ mvn spring-boot:run
 
 Swagger: `http://localhost:8080/swagger-ui.html`  
 Health check: `http://localhost:8080/actuator/health`
+
+### Backend iniciando com o Windows (máquinas de produção)
+
+Para instalar o backend em outros computadores, execute `deploy\windows\Gerar Pacote.bat`: ele compila o JAR e monta `dist\PrecificacaoAPI` (sem credenciais). Copie essa pasta para `C:\PrecificacaoAPI` em cada máquina e dê dois cliques em `1 - Instalar`. O instalador baixa o Java 21 se necessário, pede o preenchimento do `.env`, libera a porta no Firewall e registra uma tarefa agendada que sobe a API no boot e a reinicia se ela cair. Os arquivos `2 - Iniciar`, `3 - Parar`, `4 - Reiniciar`, `5 - Ver Status` e `6 - Desinstalar` são pensados para usuários leigos. Detalhes em `docs/implantacao.md` e `deploy/windows/pacote/LEIA-ME.txt`.
 
 Na primeira abertura, configure e valide o servidor. Depois, faça login com o `nome` e a `senha` existentes na tabela `usuarios`. A Home mostra a conectividade e separa a consulta de estoque, a alteração de preço e a entrada no estoque. A consulta exibe código, descrição, preço unitário, NCM e estoque atual sem alterar dados. O menu Ajustes permite reconfigurar o servidor após validar a senha do caixa. Na alteração de preço, digite apenas os números: o campo mantém duas casas decimais e desloca a vírgula automaticamente. Depois de salvar, a tela de Sucesso exibe produto, código, preço anterior e novo preço. Na entrada no estoque, escaneie o produto, informe a quantidade comprada, o novo preço de custo e, se quiser, a data de vencimento (em branco, o vencimento cadastrado não muda); a tela de Sucesso mostra estoque e custo anteriores e atuais.
 

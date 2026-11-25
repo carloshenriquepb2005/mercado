@@ -18,4 +18,6 @@ Cada ferramenta mantém a janela aberta ao terminar para permitir a leitura do r
 - navegador Chrome instalado para os testes do frontend;
 - acesso ao Maven e ao cache de dependências já configurado.
 
+Para instalar o backend em outras máquinas, com inicialização automática junto com o Windows, não use estes executáveis: consulte `deploy/windows` (`Gerar Pacote.bat`) e `docs/implantacao.md`.
+
 Os executáveis são compilados a partir de `setup/src/SetupLauncher.cs` e não adicionam bibliotecas ao projeto.

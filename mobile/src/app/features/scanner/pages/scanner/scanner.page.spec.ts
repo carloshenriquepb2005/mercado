@@ -5,7 +5,11 @@ import { provideIonicAngular } from '@ionic/angular/standalone';
 import { of } from 'rxjs';
 import { ConnectivityService } from '../../../../core/connectivity/connectivity.service';
 import { NotificationService } from '../../../../core/feedback/notification.service';
-import { BarcodeScannerService, ScannerPermissionDeniedError } from '../../data-access/barcode-scanner.service';
+import {
+  BarcodeScannerService,
+  ScannerModuleUnavailableError,
+  ScannerPermissionDeniedError
+} from '../../data-access/barcode-scanner.service';
 import { ScannerPage } from './scanner.page';
 
 describe('ScannerPage', () => {
@@ -87,6 +91,15 @@ describe('ScannerPage', () => {
     await page.startScan();
     expect(router.navigate).not.toHaveBeenCalled();
     expect(notifications.show).toHaveBeenCalled();
+  });
+
+  it('informa quando o módulo do leitor Google não pôde ser instalado', async () => {
+    scanner.scan.and.rejectWith(new ScannerModuleUnavailableError());
+    const page = TestBed.createComponent(ScannerPage).componentInstance;
+    await page.startScan();
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(notifications.show).toHaveBeenCalledWith(jasmine.stringMatching(/baixar o leitor/), { color: 'danger' });
+    expect(page.scanning()).toBeFalse();
   });
 
   it('informa código lido inválido e restaura o estado', async () => {

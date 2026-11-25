@@ -2,6 +2,7 @@ import type { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { configurationGuard } from './core/config/configuration.guard';
 import { serverConfigurationGuard } from './core/config/server-configuration.guard';
+import { userRegistrationGuard } from './core/config/user-registration.guard';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -68,6 +69,13 @@ export const routes: Routes = [
     canActivate: [configurationGuard, authGuard],
     loadComponent: () =>
       import('./features/settings/pages/settings/settings.page').then((m) => m.SettingsPage)
+  },
+  {
+    path: 'cadastro-usuario',
+    canActivate: [configurationGuard, authGuard, userRegistrationGuard],
+    loadComponent: () =>
+      import('./features/user-registration/pages/user-registration/user-registration.page')
+        .then((m) => m.UserRegistrationPage)
   },
   { path: '**', redirectTo: 'login' }
 ];

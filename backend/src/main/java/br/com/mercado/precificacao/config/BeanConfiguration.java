@@ -2,17 +2,23 @@ package br.com.mercado.precificacao.config;
 
 import br.com.mercado.precificacao.adapter.input.mapper.EntradaEstoqueInputMapper;
 import br.com.mercado.precificacao.adapter.input.mapper.ProdutoInputMapper;
+import br.com.mercado.precificacao.adapter.input.mapper.UsuarioInputMapper;
 import br.com.mercado.precificacao.adapter.output.persistence.mapper.ProdutoPersistenceMapper;
 import br.com.mercado.precificacao.core.service.ProdutoService;
+import br.com.mercado.precificacao.core.service.UsuarioService;
 import br.com.mercado.precificacao.core.usecase.AtualizarPrecoProdutoUseCase;
 import br.com.mercado.precificacao.core.usecase.AutenticarUsuarioUseCase;
 import br.com.mercado.precificacao.core.usecase.BuscarProdutoPorCodigoUseCase;
+import br.com.mercado.precificacao.core.usecase.CadastrarUsuarioUseCase;
+import br.com.mercado.precificacao.core.usecase.ListarPerfisAcessoUseCase;
 import br.com.mercado.precificacao.core.usecase.RegistrarEntradaEstoqueUseCase;
 import br.com.mercado.precificacao.core.usecase.TestarConexaoServidorUseCase;
 import br.com.mercado.precificacao.core.usecase.ValidarSenhaCaixaUseCase;
 import br.com.mercado.precificacao.port.input.AtualizarPrecoProdutoInputPort;
 import br.com.mercado.precificacao.port.input.AutenticarUsuarioInputPort;
 import br.com.mercado.precificacao.port.input.BuscarProdutoPorCodigoInputPort;
+import br.com.mercado.precificacao.port.input.CadastrarUsuarioInputPort;
+import br.com.mercado.precificacao.port.input.ListarPerfisAcessoInputPort;
 import br.com.mercado.precificacao.port.input.RegistrarEntradaEstoqueInputPort;
 import br.com.mercado.precificacao.port.input.TestarConexaoServidorInputPort;
 import br.com.mercado.precificacao.port.input.ValidarSenhaCaixaInputPort;
@@ -20,6 +26,8 @@ import br.com.mercado.precificacao.port.output.AtualizarPrecoProdutoOutputPort;
 import br.com.mercado.precificacao.port.output.BuscarProdutoOutputPort;
 import br.com.mercado.precificacao.port.output.BuscarProdutoSimilarOutputPort;
 import br.com.mercado.precificacao.port.output.BuscarUsuarioOutputPort;
+import br.com.mercado.precificacao.port.output.CadastrarUsuarioOutputPort;
+import br.com.mercado.precificacao.port.output.ListarPerfisAcessoOutputPort;
 import br.com.mercado.precificacao.port.output.RegistrarEntradaEstoqueOutputPort;
 import br.com.mercado.precificacao.port.output.ValidarSenhaCaixaOutputPort;
 import br.com.mercado.precificacao.port.output.VerificarUsuarioReferenciaOutputPort;
@@ -60,6 +68,32 @@ public class BeanConfiguration {
             Clock clock) {
         return new RegistrarEntradaEstoqueUseCase(
                 buscarProdutoOutputPort, registrarEntradaEstoqueOutputPort, produtoService, clock);
+    }
+
+    @Bean
+    CadastrarUsuarioInputPort cadastrarUsuarioInputPort(
+            AutenticarUsuarioInputPort autenticarUsuarioInputPort,
+            ListarPerfisAcessoOutputPort listarPerfisAcessoOutputPort,
+            CadastrarUsuarioOutputPort cadastrarUsuarioOutputPort,
+            UsuarioService usuarioService) {
+        return new CadastrarUsuarioUseCase(autenticarUsuarioInputPort, listarPerfisAcessoOutputPort,
+                cadastrarUsuarioOutputPort, usuarioService);
+    }
+
+    @Bean
+    ListarPerfisAcessoInputPort listarPerfisAcessoInputPort(
+            ListarPerfisAcessoOutputPort listarPerfisAcessoOutputPort) {
+        return new ListarPerfisAcessoUseCase(listarPerfisAcessoOutputPort);
+    }
+
+    @Bean
+    UsuarioService usuarioService() {
+        return new UsuarioService();
+    }
+
+    @Bean
+    UsuarioInputMapper usuarioInputMapper() {
+        return new UsuarioInputMapper();
     }
 
     @Bean

@@ -1,0 +1,88 @@
+<app-header title="Cadastro de usuário" backHref="/home" />
+
+<ion-content class="page-content">
+  <main class="page-shell registration-shell">
+    <section class="intro">
+      <h1>Novo usuário</h1>
+      <p>Informe os dados de acesso e o perfil do novo usuário.</p>
+    </section>
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <section class="field">
+        <label for="user-name">Nome</label>
+        <div class="field-input" [class.invalid]="form.controls.nome.invalid && form.controls.nome.touched">
+          <input id="user-name" formControlName="nome" type="text" [maxLength]="nameMaxLength"
+            autocomplete="off" autocapitalize="off" spellcheck="false" />
+        </div>
+        @if (form.controls.nome.invalid && form.controls.nome.touched) {
+          <p class="error-message">
+            @if (form.controls.nome.hasError('required') || form.controls.nome.hasError('blank')) {
+              Informe o nome do usuário.
+            } @else if (form.controls.nome.hasError('maxlength')) {
+              O nome deve ter no máximo {{ nameMaxLength }} caracteres.
+            } @else {
+              O nome contém caracteres não suportados.
+            }
+          </p>
+        }
+      </section>
+
+      <section class="field">
+        <label for="user-password">Senha</label>
+        <div class="field-input" [class.invalid]="form.controls.senha.invalid && form.controls.senha.touched">
+          <input id="user-password" formControlName="senha" [type]="showPassword() ? 'text' : 'password'"
+            [maxLength]="passwordMaxLength" autocomplete="new-password" autocapitalize="off" spellcheck="false" />
+          <button type="button" class="toggle" (click)="togglePassword()"
+            [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'">
+            <ion-icon [name]="showPassword() ? 'eye-off-outline' : 'eye-outline'" />
+          </button>
+        </div>
+        @if (form.controls.senha.invalid && form.controls.senha.touched) {
+          <p class="error-message">
+            @if (form.controls.senha.hasError('required') || form.controls.senha.hasError('blank')) {
+              Informe a senha do usuário.
+            } @else if (form.controls.senha.hasError('maxlength')) {
+              A senha deve ter no máximo {{ passwordMaxLength }} caracteres.
+            } @else {
+              A senha contém caracteres não suportados.
+            }
+          </p>
+        }
+      </section>
+
+      <section class="field">
+        <label for="user-profile">Perfil</label>
+        @if (loadingProfiles()) {
+          <p class="field-help" role="status">Carregando perfis…</p>
+        } @else if (profilesError()) {
+          <p class="request-error" role="alert">{{ profilesError() }}</p>
+          <ion-button class="secondary-action" fill="outline" expand="block" type="button"
+            (click)="loadProfiles()">
+            Tentar novamente
+          </ion-button>
+        } @else {
+          <div class="field-input" [class.invalid]="form.controls.perfil.invalid && form.controls.perfil.touched">
+            <select id="user-profile" formControlName="perfil">
+              <option [ngValue]="null" disabled>Selecione o perfil</option>
+              @for (profile of profiles(); track profile.id) {
+                <option [ngValue]="profile.id">{{ profile.descricao }}</option>
+              }
+            </select>
+          </div>
+          @if (form.controls.perfil.invalid && form.controls.perfil.touched) {
+            <p class="error-message">Selecione o perfil do usuário.</p>
+          }
+        }
+      </section>
+
+      @if (errorMessage()) { <p class="request-error" role="alert">{{ errorMessage() }}</p> }
+
+      <div class="form-actions">
+        <ion-button class="primary-action" expand="block" type="submit"
+          [disabled]="form.invalid || saving() || loadingProfiles() || !!profilesError()">
+          @if (saving()) { <ion-spinner name="crescent" /> } @else { Cadastrar usuário }
+        </ion-button>
+      </div>
+    </form>
+  </main>
+</ion-content>
