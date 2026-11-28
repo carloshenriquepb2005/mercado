@@ -12,6 +12,7 @@ import br.com.mercado.precificacao.core.exception.SenhaCaixaInvalidaException;
 import br.com.mercado.precificacao.core.exception.ServidorNaoValidadoException;
 import br.com.mercado.precificacao.core.exception.UsuarioInvalidoException;
 import br.com.mercado.precificacao.core.exception.UsuarioJaExisteException;
+import br.com.mercado.precificacao.core.exception.UsuarioNaoEncontradoException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
@@ -61,6 +62,12 @@ public class GlobalExceptionHandler {
     ResponseEntity<ApiErrorResponse> handleUserAlreadyExists(UsuarioJaExisteException exception,
                                                              HttpServletRequest request) {
         return error(HttpStatus.CONFLICT, "USUARIO_JA_EXISTE", exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(UsuarioNaoEncontradoException.class)
+    ResponseEntity<ApiErrorResponse> handleUserNotFound(UsuarioNaoEncontradoException exception,
+                                                        HttpServletRequest request) {
+        return error(HttpStatus.NOT_FOUND, "USUARIO_NAO_ENCONTRADO", exception.getMessage(), request);
     }
 
     @ExceptionHandler(ProdutoNaoEncontradoException.class)

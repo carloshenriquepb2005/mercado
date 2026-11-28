@@ -2,19 +2,26 @@ package br.com.mercado.precificacao.adapter.output.persistence;
 
 import br.com.mercado.precificacao.adapter.output.persistence.entity.UsuarioJpaEntity;
 import br.com.mercado.precificacao.adapter.output.persistence.repository.UsuarioJpaRepository;
+import br.com.mercado.precificacao.adapter.output.persistence.repository.UsuarioResumo;
 import br.com.mercado.precificacao.core.model.NovoUsuario;
 import br.com.mercado.precificacao.core.model.Usuario;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -59,6 +66,57 @@ class UsuarioPersistenceAdapterTest {
         assertNull(captor.getValue().getCodigo());
         assertEquals("Maria", captor.getValue().getNome());
         assertEquals(2, captor.getValue().getPerfil());
+    }
+
+    @Test
+    void deveListarUsuariosPelaProjecaoSemSenha() {
+        when(repository.findAllByOrderByNomeAsc()).thenReturn(List.of(resumo(7L, "ANA", 2), resumo(1L, "ADMIN", 3)));
+
+        assertEquals(List.of(new Usuario(7L, "ANA", 2), new Usuario(1L, "ADMIN", 3)), adapter.listar());
+    }
+
+    @Test
+    void deveBuscarUsuarioPorCodigoPelaProjecao() {
+        when(repository.findByCodigo(7L)).thenReturn(Optional.of(resumo(7L, "ANA", 2)));
+        when(repository.findByCodigo(99L)).thenReturn(Optional.empty());
+
+        assertEquals(new Usuario(7L, "ANA", 2), adapter.buscarPorCodigo(7L).orElseThrow());
+        assertTrue(adapter.buscarPorCodigo(99L).isEmpty());
+    }
+
+    @Test
+    void deveAtualizarSomentePerfilQuandoNaoHouverNovaSenha() {
+        when(repository.atualizarPerfilPorCodigo(7L, 2)).thenReturn(1);
+
+        assertTrue(adapter.atualizar(7L, null, 2));
+
+        verify(repository).atualizarPerfilPorCodigo(7L, 2);
+        verify(repository, never()).atualizarSenhaEPerfilPorCodigo(anyLong(), anyString(), anyInt());
+    }
+
+    @Test
+    void deveAtualizarSenhaEPerfilQuandoHouverNovaSenha() {
+        when(repository.atualizarSenhaEPerfilPorCodigo(7L, "nova", 2)).thenReturn(1);
+
+        assertTrue(adapter.atualizar(7L, "nova", 2));
+
+        verify(repository).atualizarSenhaEPerfilPorCodigo(7L, "nova", 2);
+        verify(repository, never()).atualizarPerfilPorCodigo(anyLong(), anyInt());
+    }
+
+    @Test
+    void deveInformarQuandoNenhumaLinhaForAtualizada() {
+        when(repository.atualizarPerfilPorCodigo(99L, 2)).thenReturn(0);
+
+        assertFalse(adapter.atualizar(99L, null, 2));
+    }
+
+    /** Implementação simples da projeção (os componentes do record são os getters da interface). */
+    private record ResumoFake(Long getCodigo, String getNome, Integer getPerfil) implements UsuarioResumo {
+    }
+
+    private static UsuarioResumo resumo(Long codigo, String nome, Integer perfil) {
+        return new ResumoFake(codigo, nome, perfil);
     }
 
     @Test

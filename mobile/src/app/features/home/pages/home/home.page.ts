@@ -5,12 +5,11 @@ import { IonContent, IonIcon, Platform } from '@ionic/angular/standalone';
 import type { ViewDidEnter, ViewWillLeave } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
-  barcodeOutline, calculatorOutline, cubeOutline, downloadOutline, logOut, personAddOutline, pricetagOutline
+  barcodeOutline, downloadOutline, logOut, peopleOutline, pricetagOutline
 } from 'ionicons/icons';
 import type { Subscription } from 'rxjs';
 import { AuthSessionService } from '../../../../core/auth/auth-session.service';
 import { ConnectivityService } from '../../../../core/connectivity/connectivity.service';
-import { NotificationService } from '../../../../core/feedback/notification.service';
 import { AppHeaderComponent } from '../../../../shared/ui/app-header/app-header.component';
 import { BottomNavigationComponent } from '../../../../shared/ui/bottom-navigation/bottom-navigation.component';
 import { ConnectionStatusComponent } from '../../../../shared/ui/connection-status/connection-status.component';
@@ -32,15 +31,14 @@ export class HomePage implements OnInit, ViewDidEnter, ViewWillLeave {
   readonly connectivity = inject(ConnectivityService);
   readonly session = inject(AuthSessionService);
   readonly logoutModalOpen = signal(false);
-  readonly registrationModalOpen = signal(false);
+  readonly userManagementModalOpen = signal(false);
   readonly isAdministrator = computed(() => this.session.user()?.perfil === 3);
   private readonly router = inject(Router);
-  private readonly notifications = inject(NotificationService);
   private readonly platform = inject(Platform);
   private backButtonSubscription: Subscription | null = null;
 
   constructor() {
-    addIcons({ barcodeOutline, calculatorOutline, cubeOutline, downloadOutline, logOut, personAddOutline, pricetagOutline });
+    addIcons({ barcodeOutline, downloadOutline, logOut, peopleOutline, pricetagOutline });
   }
 
   ngOnInit(): void {
@@ -50,8 +48,8 @@ export class HomePage implements OnInit, ViewDidEnter, ViewWillLeave {
   ionViewDidEnter(): void {
     this.backButtonSubscription?.unsubscribe();
     this.backButtonSubscription = this.platform.backButton.subscribeWithPriority(10, () => {
-      if (this.registrationModalOpen()) {
-        this.closeUserRegistration();
+      if (this.userManagementModalOpen()) {
+        this.closeUserManagement();
         return;
       }
       if (this.logoutModalOpen()) {
@@ -66,20 +64,20 @@ export class HomePage implements OnInit, ViewDidEnter, ViewWillLeave {
     this.backButtonSubscription?.unsubscribe();
     this.backButtonSubscription = null;
     this.cancelLogout();
-    this.closeUserRegistration();
+    this.closeUserManagement();
   }
 
-  openUserRegistration(): void {
-    if (this.isAdministrator()) this.registrationModalOpen.set(true);
+  openUserManagement(): void {
+    if (this.isAdministrator()) this.userManagementModalOpen.set(true);
   }
 
-  closeUserRegistration(): void {
-    this.registrationModalOpen.set(false);
+  closeUserManagement(): void {
+    this.userManagementModalOpen.set(false);
   }
 
-  confirmUserRegistrationAccess(): void {
-    this.closeUserRegistration();
-    void this.router.navigateByUrl('/cadastro-usuario');
+  confirmUserManagementAccess(): void {
+    this.closeUserManagement();
+    void this.router.navigateByUrl('/usuarios');
   }
 
   requestLogout(): void {
@@ -94,12 +92,5 @@ export class HomePage implements OnInit, ViewDidEnter, ViewWillLeave {
     this.cancelLogout();
     this.session.end();
     void this.router.navigateByUrl('/login', { replaceUrl: true });
-  }
-
-  async comingSoon(feature: string): Promise<void> {
-    await this.notifications.show(
-      `${feature} estará disponível em uma próxima versão.`,
-      { duration: 2600 }
-    );
   }
 }

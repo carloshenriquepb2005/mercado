@@ -33,9 +33,4 @@ describe('SettingsPage', () => {
     expect(page.modalOpen()).toBeFalse();
     expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
-
-  it('não oferece o cadastro de usuário em Ajustes', () => {
-    const page = TestBed.createComponent(SettingsPage).componentInstance;
-    expect('openUserRegistration' in page).toBeFalse();
-  });
 });

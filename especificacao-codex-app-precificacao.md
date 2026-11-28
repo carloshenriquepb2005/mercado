@@ -221,14 +221,16 @@ Não existe tabela de idempotência e não é permitido criá-la. Para evitar so
 
 ---
 
-# 16. Feature — Cadastro de Usuário
+# 16. Feature — Cadastro e Edição de Usuário
 
 ## 16.1 Fluxo
 
-1. Na **Home**, usuários logados com `PERFIL = 3` veem o card **Cadastro de usuário**, que substitui o antigo card "Configurações" (a reconfiguração do servidor continua em **Ajustes**, pelo menu inferior). Para os demais perfis o card não aparece e a rota `/cadastro-usuario` redireciona para `/home`.
-2. Ao tocar na opção, o app pede a **senha do caixa** (mesmo modal da Configuração do servidor).
-3. O app abre o formulário com **nome**, **senha** e **perfil** (combobox preenchida com `perfil_acesso`).
-4. Ao confirmar, a API valida o administrador logado, valida os dados e grava o usuário em `usuarios`.
+1. Na **Home**, usuários logados com `PERFIL = 3` veem o card **Usuários**, que substitui o antigo card "Configurações" (a reconfiguração do servidor continua em **Ajustes**, pelo menu inferior). Para os demais perfis o card não aparece e a rota `/usuarios` redireciona para `/home`.
+2. Ao tocar no card, o app pede a **senha do caixa** (mesmo modal da Configuração do servidor) e abre `/usuarios`.
+3. A tela mostra, de cima para baixo: o botão **"Novo usuário"** (destacado, na largura da tela), a busca por nome, **filtros rápidos por perfil** ("Todos" e um chip por perfil de `perfil_acesso`, com a quantidade; tocar no chip ativo remove o filtro) e a **tabela** com todos os usuários (nome e perfil), ordenada por nome. A tabela é **paginada de 20 em 20 quando o filtro atual tem mais de 20 usuários**; busca e filtro voltam à primeira página. O usuário logado aparece com "(você)".
+4. **"Novo usuário"** abre uma folha inferior com o formulário em modo cadastro: **nome**, **senha** e **perfil** (combobox preenchida com `perfil_acesso`), todos obrigatórios.
+5. **Tocar numa linha** abre a **mesma folha** em modo edição: nome somente leitura, **senha** opcional (vazia mantém a atual) e **perfil**. O botão só habilita quando algo mudou. Na própria linha do administrador, o perfil fica desabilitado.
+6. Ao salvar, a folha fecha, a lista é recarregada da API e o app exibe o aviso de sucesso. Erros aparecem dentro da folha.
 
 ## 16.2 Mapeamento do banco legado
 
@@ -248,7 +250,14 @@ ID         int(10) unsigned, PK, auto increment
 DESCRICAO  varchar(45), not null
 ```
 
-Escrita autorizada: **um `INSERT` em `usuarios`** (`NOME`, `SENHA`, `PERFIL`; `CODIGO` é gerado pelo banco). Proibido `UPDATE`/`DELETE` em `usuarios`, qualquer escrita em `perfil_acesso`, alteração de schema e migrations.
+Escritas autorizadas em `usuarios`:
+
+- **cadastro:** um `INSERT` (`NOME`, `SENHA`, `PERFIL`; `CODIGO` é gerado pelo banco);
+- **edição:** um `UPDATE` explícito pelo `CODIGO`, alterando **somente** `SENHA` e `PERFIL`. `SENHA` só entra no `SET` quando o usuário informou uma senha nova; sem input, a coluna **não aparece no `UPDATE`** e mantém o valor atual. O `NOME` nunca é alterado.
+
+Leitura: a listagem lê somente `CODIGO`, `NOME` e `PERFIL` (projeção que **não seleciona `SENHA`**). A senha nunca é devolvida pela API.
+
+Proibido: `DELETE` em `usuarios`, qualquer escrita em `perfil_acesso`, alteração de schema e migrations.
 
 ## 16.3 Contrato da API
 
@@ -262,11 +271,35 @@ Body: { "nome": "Maria", "senha": "1234", "perfil": 2,
 
 GET /api/usuarios/perfis-acesso
 200: [ { "id": 1, "descricao": "..." }, ... ]            (ordenado por ID)
+
+POST /api/usuarios/consulta                               (POST para levar as credenciais no corpo)
+Body: { "administrador": { "username": "Carlos", "password": "***" } }
+200: [ { "codigo": 7, "nome": "ANA", "perfil": 2 }, ... ] (ordenado por nome; sem senha)
+401 CREDENCIAIS_INVALIDAS | 403 ACESSO_NEGADO | 503 BANCO_INDISPONIVEL
+
+PATCH /api/usuarios/{codigo}
+Body: { "senha": "nova", "perfil": 2,
+        "administrador": { "username": "Carlos", "password": "***" } }
+      ("senha" omitida, nula ou vazia = manter a senha atual)
+200: { "codigo": 7, "nome": "ANA", "perfil": 2 }
+400 DADOS_INVALIDOS | 401 CREDENCIAIS_INVALIDAS | 403 ACESSO_NEGADO
+404 USUARIO_NAO_ENCONTRADO | 503 BANCO_INDISPONIVEL
 ```
 
 ## 16.4 Regras de negócio (somente em UseCase e Service)
 
-Ordem de verificação no UseCase:
+**Listagem:** autentica o administrador (`401`), exige `PERFIL = 3` (`403`) e lista os usuários por nome.
+
+**Edição**, ordem de verificação no UseCase:
+
+1. Autentica o administrador (`401`) e exige `PERFIL = 3` (`403`).
+2. O usuário alvo (`codigo`) deve existir. Falha: `404`.
+3. `perfil`: obrigatório e existente em `perfil_acesso`. Falha: `400`.
+4. **Auto-edição:** o administrador pode trocar a própria senha, mas **não o próprio perfil**. Se o alvo é o próprio administrador e o perfil informado difere do atual: `403`.
+5. `senha`: nula ou vazia significa manter. Se informada, vale a mesma regra do cadastro (não só espaços, no máximo 10 caracteres, só latin1). Falha: `400`.
+6. Grava `PERFIL` (e `SENHA`, se informada) e devolve `codigo`, `nome` e `perfil`.
+
+**Cadastro**, ordem de verificação no UseCase:
 
 1. Autentica o administrador (`administrador.username` + `administrador.password`) como no login. Falha: `401`.
 2. O administrador deve ter `PERFIL = 3`. Caso contrário: `403`.
@@ -278,8 +311,9 @@ Ordem de verificação no UseCase:
 ## 16.5 Segurança e logs
 
 - A senha do administrador fica **somente em memória** no app (nunca em `sessionStorage`/`localStorage`) e é descartada no logout. Sessão restaurada sem a senha em memória exige novo login.
-- A senha continua em texto puro (requisito atual) e a API continua sem token; a API revalida o administrador a cada cadastro.
-- Log em `info` apenas de `codigo` e `perfil` do usuário criado. Nunca registrar senha (própria ou do administrador).
+- A senha continua em texto puro (requisito atual) e a API continua sem token; a API revalida o administrador a cada cadastro, edição e listagem.
+- Se o administrador troca a própria senha, o app atualiza a senha mantida em memória. Se a senha ou o perfil de **outro** administrador for alterado, a sessão dele fica defasada: a próxima chamada recebe `401`/`403` e o app pede novo login.
+- Log em `info` apenas de `codigo`, `perfil` (e, na edição, `senhaAlterada=true|false`). Nunca registrar senha (própria ou do administrador).
 
 ---
 
@@ -362,7 +396,7 @@ Não se deve:
 - criar migrations;
 - cadastrar produtos;
 - excluir produtos;
-- gravar em `usuarios` além do `INSERT` de `NOME`/`SENHA`/`PERFIL` do cadastro de usuário (seção 16), ou gravar em `perfil_acesso`;
+- gravar em `usuarios` além do `INSERT` de `NOME`/`SENHA`/`PERFIL` e do `UPDATE` de `SENHA`/`PERFIL` pelo `CODIGO` (seção 16), alterar o `NOME` de um usuário, excluir usuários, ler ou devolver `SENHA` na listagem, ou gravar em `perfil_acesso`;
 - alterar preço de custo fora do fluxo de Entrada no Estoque (seção 15);
 - gravar em colunas diferentes de `PRECO_UNITARIO` (alteração de preço) e de `ESTOQUE_ATUAL`/`PRECO_CUSTO`/`DATA_ATUALIZACAO`/`DATA_VENCIMENTO` (entrada no estoque);
 - gravar `DATA_VENCIMENTO` quando o usuário não informou a data (a coluna deve permanecer inalterada);

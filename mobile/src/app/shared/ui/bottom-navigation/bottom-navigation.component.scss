@@ -1,7 +1,7 @@
 :host { display: block; height: calc(68px + env(safe-area-inset-bottom)); }
 .bottom-navigation {
   position: fixed; z-index: 30; right: 0; bottom: 0; left: 0;
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
   padding: 7px 12px calc(7px + env(safe-area-inset-bottom));
   border-radius: 16px 16px 0 0; background: #fff;
   box-shadow: 0 -3px 14px rgb(16 24 40 / 9%);

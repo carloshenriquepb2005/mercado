@@ -1,0 +1,20 @@
+.sheet-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; align-items: end; padding: 12px; background: rgb(8 28 69 / 48%); }
+.sheet { width: min(100%, 480px); max-height: calc(100dvh - 24px); margin: 0 auto calc(env(safe-area-inset-bottom) + 4px); padding: 18px 18px 20px; overflow-y: auto; border-radius: 22px; background: #fff; box-shadow: 0 20px 54px rgb(0 0 0 / 28%); }
+header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+h2 { margin: 0; color: var(--app-on-surface); font-size: 21px; }
+.close-button { display: grid; width: 40px; height: 40px; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--app-on-surface-variant); font-size: 24px; }
+form { display: grid; gap: 14px; }
+.field label { display: block; margin: 0 0 6px 3px; color: var(--ion-color-primary); font-size: 13px; font-weight: 700; }
+.field-input { display: flex; align-items: center; min-height: 54px; padding: 0 16px; border: 2px solid var(--ion-color-primary); border-radius: 13px; background: white; }
+.field-input.invalid { border-color: var(--ion-color-danger); }
+.field-input.locked { border-color: var(--app-outline-variant); background: var(--app-surface-low); }
+.field-input input, .field-input select { flex: 1; min-width: 0; width: 100%; height: 50px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--app-on-surface); font: 750 18px/1 var(--ion-font-family); }
+.field-input input:disabled, .field-input select:disabled { color: var(--app-on-surface-variant); }
+.field-input select { font-size: 17px; }
+.toggle { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; border: 0; background: transparent; color: var(--app-on-surface-variant); font-size: 21px; }
+.field-help { margin: 6px 3px 0; color: var(--app-outline); font-size: 12px; }
+.error-message { margin: 6px 3px 0; color: var(--ion-color-danger); font-size: 12px; }
+.request-error { margin: 0; padding: 12px 14px; border-radius: 10px; background: #ffdad6; color: #7f1616; font-size: 13px; line-height: 18px; }
+.submit-button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; margin-top: 4px; border: 0; border-radius: 12px; background: var(--ion-color-primary); color: #fff; font: 750 14px/1 var(--ion-font-family); }
+.submit-button:disabled { opacity: .5; }
+@media (min-width: 600px) { .sheet-backdrop { align-items: center; } }

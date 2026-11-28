@@ -3,7 +3,7 @@
 - Leia `especificacao-codex-app-precificacao.md` antes de alterar o projeto.
 - Não altere o schema legado e não adicione migrations.
 - As únicas escritas permitidas no legado são, sempre pelo `ID` de `produtos`: `PRECO_UNITARIO` (alteração de preço) e `ESTOQUE_ATUAL` + `PRECO_CUSTO` + `DATA_ATUALIZACAO` e, somente quando o usuário informar, `DATA_VENCIMENTO` (entrada no estoque, seção 15 da especificação). Não utilize outras colunas sem autorização expressa.
-- Cadastro de usuário (seção 16 da especificação): é autorizado um único `INSERT` em `usuarios`, somente nas colunas `NOME`, `SENHA` e `PERFIL` (`CODIGO` é gerado pelo banco), e a leitura de `perfil_acesso` (`ID`, `DESCRICAO`). Nenhum `UPDATE` ou `DELETE` em `usuarios`.
+- Cadastro e edição de usuário (seção 16 da especificação): são autorizados um `INSERT` em `usuarios`, somente nas colunas `NOME`, `SENHA` e `PERFIL` (`CODIGO` é gerado pelo banco), e um `UPDATE` em `usuarios` somente das colunas `SENHA` e `PERFIL`, sempre pelo `CODIGO` (o `NOME` nunca é alterado). A listagem lê somente `CODIGO`, `NOME` e `PERFIL`; `SENHA` nunca é lida para listagem nem devolvida. É autorizada a leitura de `perfil_acesso` (`ID`, `DESCRICAO`). Nenhum `DELETE` em `usuarios`.
 - Não utilize o banco real em testes.
 - Preserve a arquitetura hexagonal moderada e mantenha domínio/aplicação sem Spring/JPA.
 - Controllers devem possuir classe de swagger individuais.

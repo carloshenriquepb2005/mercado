@@ -1,88 +1,88 @@
-<app-header title="Cadastro de usuário" backHref="/home" />
+<app-header title="Usuários" backHref="/home" />
 
 <ion-content class="page-content">
-  <main class="page-shell registration-shell">
-    <section class="intro">
-      <h1>Novo usuário</h1>
-      <p>Informe os dados de acesso e o perfil do novo usuário.</p>
+  <main class="page-shell management-shell">
+    <button class="new-button" type="button" (click)="openNew()" [disabled]="profiles().length === 0">
+      <ion-icon name="add-circle" />
+      <span>Novo usuário</span>
+    </button>
+
+    <section class="toolbar" aria-label="Busca e filtros">
+      <label class="search">
+        <ion-icon name="search-outline" />
+        <input type="search" placeholder="Buscar por nome" aria-label="Buscar usuário por nome"
+          autocomplete="off" [value]="query()" (input)="search($event)" />
+      </label>
+
+      <div class="filters" role="group" aria-label="Filtrar por perfil">
+        <button type="button" class="filter-chip" [class.active]="profileFilter() === null"
+          [attr.aria-pressed]="profileFilter() === null" (click)="selectProfile(null)">
+          Todos <small>{{ users().length }}</small>
+        </button>
+        @for (option of profileOptions(); track option.id) {
+          <button type="button" class="filter-chip" [class.active]="profileFilter() === option.id"
+            [attr.aria-pressed]="profileFilter() === option.id" (click)="selectProfile(option.id)">
+            {{ option.label }} <small>{{ option.count }}</small>
+          </button>
+        }
+      </div>
+
+      <span class="count" role="status">{{ countLabel() }}</span>
     </section>
 
-    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <section class="field">
-        <label for="user-name">Nome</label>
-        <div class="field-input" [class.invalid]="form.controls.nome.invalid && form.controls.nome.touched">
-          <input id="user-name" formControlName="nome" type="text" [maxLength]="nameMaxLength"
-            autocomplete="off" autocapitalize="off" spellcheck="false" />
-        </div>
-        @if (form.controls.nome.invalid && form.controls.nome.touched) {
-          <p class="error-message">
-            @if (form.controls.nome.hasError('required') || form.controls.nome.hasError('blank')) {
-              Informe o nome do usuário.
-            } @else if (form.controls.nome.hasError('maxlength')) {
-              O nome deve ter no máximo {{ nameMaxLength }} caracteres.
-            } @else {
-              O nome contém caracteres não suportados.
+    @if (loadError()) {
+      <section class="state" role="alert">
+        <p>{{ loadError() }}</p>
+        <button class="retry-button" type="button" (click)="load()">Tentar novamente</button>
+      </section>
+    } @else if (loading() && users().length === 0) {
+      <p class="state" role="status">Carregando usuários…</p>
+    } @else if (filtered().length === 0) {
+      <p class="state">Nenhum usuário encontrado.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Nome</th>
+              <th scope="col">Perfil</th>
+              <th scope="col"><span class="sr-only">Editar</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of pageItems(); track user.codigo) {
+              <tr tabindex="0" (click)="openEdit(user)" (keydown.enter)="openEdit(user)">
+                <td class="name">
+                  {{ user.nome }}
+                  @if (user.codigo === currentUserCode()) { <small>(você)</small> }
+                </td>
+                <td>
+                  <span class="chip" [class.admin]="user.perfil === administratorProfile">
+                    {{ profileLabel(user.perfil) }}
+                  </span>
+                </td>
+                <td class="chevron"><ion-icon name="chevron-forward-outline" /></td>
+              </tr>
             }
-          </p>
-        }
-      </section>
-
-      <section class="field">
-        <label for="user-password">Senha</label>
-        <div class="field-input" [class.invalid]="form.controls.senha.invalid && form.controls.senha.touched">
-          <input id="user-password" formControlName="senha" [type]="showPassword() ? 'text' : 'password'"
-            [maxLength]="passwordMaxLength" autocomplete="new-password" autocapitalize="off" spellcheck="false" />
-          <button type="button" class="toggle" (click)="togglePassword()"
-            [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'">
-            <ion-icon [name]="showPassword() ? 'eye-off-outline' : 'eye-outline'" />
-          </button>
-        </div>
-        @if (form.controls.senha.invalid && form.controls.senha.touched) {
-          <p class="error-message">
-            @if (form.controls.senha.hasError('required') || form.controls.senha.hasError('blank')) {
-              Informe a senha do usuário.
-            } @else if (form.controls.senha.hasError('maxlength')) {
-              A senha deve ter no máximo {{ passwordMaxLength }} caracteres.
-            } @else {
-              A senha contém caracteres não suportados.
-            }
-          </p>
-        }
-      </section>
-
-      <section class="field">
-        <label for="user-profile">Perfil</label>
-        @if (loadingProfiles()) {
-          <p class="field-help" role="status">Carregando perfis…</p>
-        } @else if (profilesError()) {
-          <p class="request-error" role="alert">{{ profilesError() }}</p>
-          <ion-button class="secondary-action" fill="outline" expand="block" type="button"
-            (click)="loadProfiles()">
-            Tentar novamente
-          </ion-button>
-        } @else {
-          <div class="field-input" [class.invalid]="form.controls.perfil.invalid && form.controls.perfil.touched">
-            <select id="user-profile" formControlName="perfil">
-              <option [ngValue]="null" disabled>Selecione o perfil</option>
-              @for (profile of profiles(); track profile.id) {
-                <option [ngValue]="profile.id">{{ profile.descricao }}</option>
-              }
-            </select>
-          </div>
-          @if (form.controls.perfil.invalid && form.controls.perfil.touched) {
-            <p class="error-message">Selecione o perfil do usuário.</p>
-          }
-        }
-      </section>
-
-      @if (errorMessage()) { <p class="request-error" role="alert">{{ errorMessage() }}</p> }
-
-      <div class="form-actions">
-        <ion-button class="primary-action" expand="block" type="submit"
-          [disabled]="form.invalid || saving() || loadingProfiles() || !!profilesError()">
-          @if (saving()) { <ion-spinner name="crescent" /> } @else { Cadastrar usuário }
-        </ion-button>
+          </tbody>
+        </table>
       </div>
-    </form>
+
+      @if (paginated()) {
+        <nav class="pager" aria-label="Paginação da tabela">
+          <button type="button" (click)="previousPage()" [disabled]="currentPage() === 0">Anterior</button>
+          <span>
+            <strong>{{ rangeLabel() }}</strong>
+            <small>Página {{ currentPage() + 1 }} de {{ totalPages() }}</small>
+          </span>
+          <button type="button" (click)="nextPage()" [disabled]="currentPage() >= totalPages() - 1">Próxima</button>
+        </nav>
+      }
+    }
   </main>
 </ion-content>
+
+@if (sheetOpen()) {
+  <app-user-form-sheet [user]="editing()" [profiles]="profiles()" [currentUserCode]="currentUserCode()"
+    (saved)="onSaved($event)" (closed)="closeSheet()" (sessionExpired)="requireNewLogin()" />
+}

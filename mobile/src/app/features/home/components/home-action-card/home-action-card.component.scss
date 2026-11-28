@@ -2,12 +2,12 @@
 .action-card:not(:disabled):active { transform: scale(.97); }
 .featured { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 180px; padding: 22px; overflow: hidden; border: 0; background: linear-gradient(135deg, var(--ion-color-primary), var(--app-brand-dark)); color: #e6f2ff; box-shadow: 0 12px 26px rgb(var(--ion-color-primary-rgb) / 24%); text-align: left; }
 .featured::after { position: absolute; top: -26px; right: -16px; width: 100px; height: 100px; border: 18px solid rgb(255 255 255 / 8%); border-radius: 50%; content: ''; }
-.icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 13px; background: rgb(var(--ion-color-primary-rgb) / 14%); color: var(--ion-color-primary); }
-.icon ion-icon { font-size: 25px; }
-.featured .icon { width: 54px; height: 54px; border-radius: 50%; background: rgb(255 255 255 / 16%); color: inherit; }
+/* Todos os ícones usam o mesmo "selo": fundo azul claro preenchido, borda e ícone na cor primária. */
+.icon { display: grid; place-items: center; width: 48px; height: 48px; border: 2px solid var(--ion-color-primary); border-radius: 13px; background: var(--app-surface-high); color: var(--ion-color-primary); }
+.icon ion-icon { --ionicon-stroke-width: 40px; font-size: 25px; }
+.featured .icon { width: 54px; height: 54px; border-color: #fff; border-radius: 50%; }
 .featured .icon ion-icon { font-size: 30px; }
-.icon.orange { background: #ffdbd1; color: #843f29; }
-.icon.muted { background: var(--app-surface-high); color: var(--app-outline); }
+.icon.orange { border-color: #843f29; background: #ffdbd1; color: #843f29; }
 .featured h2 { margin: 18px 0 4px; color: #fff; font-size: 21px; }
 .featured p { max-width: 380px; margin: 0; color: rgb(255 255 255 / 78%); font-size: 14px; line-height: 20px; }
 .compact { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 126px; padding: 14px; text-align: center; }

@@ -1,9 +1,11 @@
 package br.com.mercado.precificacao.core.service;
 
 import br.com.mercado.precificacao.core.exception.UsuarioInvalidoException;
+import br.com.mercado.precificacao.core.model.PerfilAcesso;
 import br.com.mercado.precificacao.core.model.Usuario;
 
 import java.nio.charset.Charset;
+import java.util.List;
 import java.util.Locale;
 
 public final class UsuarioService {
@@ -40,6 +42,25 @@ public final class UsuarioService {
         }
         validarCaracteres(senha, "A senha");
         return senha;
+    }
+
+    /** Na edição, senha nula ou vazia significa "manter a atual" e devolve nulo. */
+    public String validarSenhaEdicao(String senha) {
+        if (senha == null || senha.isEmpty()) {
+            return null;
+        }
+        return validarSenha(senha);
+    }
+
+    public void validarPerfilExistente(int perfil, List<PerfilAcesso> perfisDisponiveis) {
+        if (perfisDisponiveis.stream().noneMatch(perfilAcesso -> perfilAcesso.id() == perfil)) {
+            throw new UsuarioInvalidoException("O perfil informado não existe.");
+        }
+    }
+
+    /** O administrador pode trocar a própria senha, mas não o próprio perfil. */
+    public boolean alteraProprioPerfil(Usuario administrador, Usuario alvo, int novoPerfil) {
+        return administrador.codigo().equals(alvo.codigo()) && novoPerfil != alvo.perfil();
     }
 
     public int validarPerfil(Integer perfil) {

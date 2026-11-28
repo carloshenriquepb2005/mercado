@@ -12,7 +12,7 @@ describe('HomeActionCardComponent', () => {
 
   it('emite a seleção de uma ação habilitada', () => {
     const fixture = TestBed.createComponent(HomeActionCardComponent);
-    fixture.componentRef.setInput('title', 'Promoções');
+    fixture.componentRef.setInput('title', 'Usuários');
     fixture.componentRef.setInput('icon', 'calculator-outline');
     let selected = false;
     fixture.componentInstance.selected.subscribe(() => selected = true);

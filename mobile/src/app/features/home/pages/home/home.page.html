@@ -17,15 +17,11 @@
         description="Consulte código, descrição, preço, NCM e estoque atual."
         icon="barcode-outline" variant="featured" link="/scanner/consulta" />
       <app-home-action-card title="Alterar Preço" icon="pricetag-outline" link="/scanner/alteracao" />
-      <app-home-action-card title="Promoções" icon="calculator-outline" tone="orange"
-        (selected)="comingSoon('Promoções')" />
       <app-home-action-card title="Entrada no Estoque" icon="download-outline" link="/scanner/entrada" />
-      <app-home-action-card title="Inventário" icon="cube-outline" tone="muted"
-        badge="Em breve" [disabled]="true" />
       @if (isAdministrator()) {
-        <app-home-action-card class="user-registration-card" title="Cadastro de usuário"
-          description="Novo usuário e perfil" icon="person-add-outline" tone="muted" variant="wide"
-          (selected)="openUserRegistration()" />
+        <app-home-action-card class="user-management-card" title="Usuários"
+          description="Cadastrar e editar" icon="people-outline" tone="muted" variant="wide"
+          (selected)="openUserManagement()" />
       }
     </section>
 
@@ -33,10 +29,10 @@
   <app-bottom-navigation active="home" />
 </ion-content>
 
-@if (registrationModalOpen()) {
-  <app-cashier-password-modal icon="person-add-outline"
-    description="Informe a senha do caixa para abrir o cadastro de usuário."
-    (confirmed)="confirmUserRegistrationAccess()" (closed)="closeUserRegistration()" />
+@if (userManagementModalOpen()) {
+  <app-cashier-password-modal icon="people-outline"
+    description="Informe a senha do caixa para abrir os usuários."
+    (confirmed)="confirmUserManagementAccess()" (closed)="closeUserManagement()" />
 }
 
 @if (logoutModalOpen()) {

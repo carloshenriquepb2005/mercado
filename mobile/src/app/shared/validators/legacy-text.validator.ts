@@ -10,5 +10,11 @@ const LATIN1_PATTERN = new RegExp(
 export const notBlankValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
   typeof control.value === 'string' && control.value.trim().length === 0 ? { blank: true } : null;
 
+/** Vazio é aceito (campo opcional); texto só com espaços não. */
+export const optionalNotBlankValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
+  typeof control.value === 'string' && control.value.length > 0 && control.value.trim().length === 0
+    ? { blank: true }
+    : null;
+
 export const latin1Validator: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
   typeof control.value === 'string' && !LATIN1_PATTERN.test(control.value) ? { latin1: true } : null;

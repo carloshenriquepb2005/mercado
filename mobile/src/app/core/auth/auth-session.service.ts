@@ -22,6 +22,11 @@ export class AuthSessionService {
       : null;
   }
 
+  /** Mantém em memória a nova senha quando o próprio administrador a troca. */
+  updateAdminPassword(password: string): void {
+    if (this.currentUser() !== null) this.sessionPassword = password;
+  }
+
   start(user: AuthUser, rememberUsername: boolean, password: string): void {
     this.currentUser.set(user);
     this.sessionPassword = password;

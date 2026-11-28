@@ -1,11 +1,15 @@
 package br.com.mercado.precificacao.core.service;
 
 import br.com.mercado.precificacao.core.exception.UsuarioInvalidoException;
+import br.com.mercado.precificacao.core.model.PerfilAcesso;
 import br.com.mercado.precificacao.core.model.Usuario;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -66,6 +70,30 @@ class UsuarioServiceTest {
         assertThrows(UsuarioInvalidoException.class, () -> service.validarSenha("   "));
         assertThrows(UsuarioInvalidoException.class, () -> service.validarSenha("12345678901"));
         assertThrows(UsuarioInvalidoException.class, () -> service.validarSenha("abc中"));
+    }
+
+    @Test
+    void naEdicaoSenhaNulaOuVaziaSignificaManter() {
+        assertNull(service.validarSenhaEdicao(null));
+        assertNull(service.validarSenhaEdicao(""));
+        assertEquals("nova", service.validarSenhaEdicao("nova"));
+        assertThrows(UsuarioInvalidoException.class, () -> service.validarSenhaEdicao("   "));
+        assertThrows(UsuarioInvalidoException.class, () -> service.validarSenhaEdicao("12345678901"));
+    }
+
+    @Test
+    void deveConferirSeOPerfilExisteEmPerfilAcesso() {
+        List<PerfilAcesso> perfis = List.of(new PerfilAcesso(1, "Usuário"), new PerfilAcesso(3, "Admin"));
+        service.validarPerfilExistente(3, perfis);
+        assertThrows(UsuarioInvalidoException.class, () -> service.validarPerfilExistente(2, perfis));
+    }
+
+    @Test
+    void soConsideraAlteracaoDoProprioPerfilQuandoOAlvoForOAdministradorEOPerfilMudar() {
+        Usuario admin = new Usuario(1L, "ADMIN", 3);
+        assertTrue(service.alteraProprioPerfil(admin, new Usuario(1L, "ADMIN", 3), 2));
+        assertFalse(service.alteraProprioPerfil(admin, new Usuario(1L, "ADMIN", 3), 3));
+        assertFalse(service.alteraProprioPerfil(admin, new Usuario(7L, "ANA", 1), 2));
     }
 
     @Test

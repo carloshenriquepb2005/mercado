@@ -6,7 +6,7 @@ import { SettingsAccessService } from './settings-access.service';
 
 const ADMINISTRATOR_PROFILE = 3;
 
-export const userRegistrationGuard: CanActivateFn = () => {
+export const userManagementGuard: CanActivateFn = () => {
   const router = inject(Router);
   if (inject(AuthSessionService).user()?.perfil !== ADMINISTRATOR_PROFILE) {
     return router.createUrlTree(['/home']);

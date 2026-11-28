@@ -2,7 +2,7 @@ import type { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { configurationGuard } from './core/config/configuration.guard';
 import { serverConfigurationGuard } from './core/config/server-configuration.guard';
-import { userRegistrationGuard } from './core/config/user-registration.guard';
+import { userManagementGuard } from './core/config/user-management.guard';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -71,11 +71,11 @@ export const routes: Routes = [
       import('./features/settings/pages/settings/settings.page').then((m) => m.SettingsPage)
   },
   {
-    path: 'cadastro-usuario',
-    canActivate: [configurationGuard, authGuard, userRegistrationGuard],
+    path: 'usuarios',
+    canActivate: [configurationGuard, authGuard, userManagementGuard],
     loadComponent: () =>
-      import('./features/user-registration/pages/user-registration/user-registration.page')
-        .then((m) => m.UserRegistrationPage)
+      import('./features/user-management/pages/user-management/user-management.page')
+        .then((m) => m.UserManagementPage)
   },
   { path: '**', redirectTo: 'login' }
 ];

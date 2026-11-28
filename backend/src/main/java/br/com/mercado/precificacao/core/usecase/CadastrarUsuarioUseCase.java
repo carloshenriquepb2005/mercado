@@ -1,7 +1,6 @@
 package br.com.mercado.precificacao.core.usecase;
 
 import br.com.mercado.precificacao.core.exception.AcessoNegadoException;
-import br.com.mercado.precificacao.core.exception.UsuarioInvalidoException;
 import br.com.mercado.precificacao.core.exception.UsuarioJaExisteException;
 import br.com.mercado.precificacao.core.model.NovoUsuario;
 import br.com.mercado.precificacao.core.model.Usuario;
@@ -38,11 +37,7 @@ public final class CadastrarUsuarioUseCase implements CadastrarUsuarioInputPort 
         String nomeValido = usuarioService.validarNome(nome);
         String senhaValida = usuarioService.validarSenha(senha);
         int perfilValido = usuarioService.validarPerfil(perfil);
-        boolean perfilExiste = listarPerfisAcessoOutputPort.listar().stream()
-                .anyMatch(perfilAcesso -> perfilAcesso.id() == perfilValido);
-        if (!perfilExiste) {
-            throw new UsuarioInvalidoException("O perfil informado não existe.");
-        }
+        usuarioService.validarPerfilExistente(perfilValido, listarPerfisAcessoOutputPort.listar());
 
         if (cadastrarUsuarioOutputPort.existePorNome(nomeValido)) {
             throw new UsuarioJaExisteException();

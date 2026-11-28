@@ -1,5 +1,5 @@
 import { FormControl } from '@angular/forms';
-import { latin1Validator, notBlankValidator } from './legacy-text.validator';
+import { latin1Validator, notBlankValidator, optionalNotBlankValidator } from './legacy-text.validator';
 
 describe('legacy text validators', () => {
   it('recusa texto vazio ou só com espaços', () => {
@@ -7,6 +7,13 @@ describe('legacy text validators', () => {
     expect(notBlankValidator(new FormControl(''))).toEqual({ blank: true });
     expect(notBlankValidator(new FormControl(' ab '))).toBeNull();
     expect(notBlankValidator(new FormControl(null))).toBeNull();
+  });
+
+  it('aceita vazio em campo opcional, mas não texto só com espaços', () => {
+    expect(optionalNotBlankValidator(new FormControl(''))).toBeNull();
+    expect(optionalNotBlankValidator(new FormControl(null))).toBeNull();
+    expect(optionalNotBlankValidator(new FormControl('nova'))).toBeNull();
+    expect(optionalNotBlankValidator(new FormControl('   '))).toEqual({ blank: true });
   });
 
   it('aceita caracteres do latin1 e recusa os demais', () => {

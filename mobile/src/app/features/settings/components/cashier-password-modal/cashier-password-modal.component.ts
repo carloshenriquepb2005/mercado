@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, output, signal } fro
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { IonIcon, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { closeOutline, eyeOffOutline, eyeOutline, personAddOutline, serverOutline } from 'ionicons/icons';
+import { closeOutline, eyeOffOutline, eyeOutline, peopleOutline, serverOutline } from 'ionicons/icons';
 import { finalize } from 'rxjs';
 import { SettingsAccessService } from '../../../../core/config/settings-access.service';
 import { ConfigurationApiService } from '../../data-access/configuration-api.service';
@@ -20,7 +20,7 @@ export class CashierPasswordModalComponent {
   private readonly access = inject(SettingsAccessService);
 
   readonly description = input.required<string>();
-  readonly icon = input<'server-outline' | 'person-add-outline'>('server-outline');
+  readonly icon = input<'server-outline' | 'people-outline'>('server-outline');
   readonly confirmed = output<void>();
   readonly closed = output<void>();
 
@@ -33,7 +33,7 @@ export class CashierPasswordModalComponent {
   });
 
   constructor() {
-    addIcons({ closeOutline, eyeOffOutline, eyeOutline, personAddOutline, serverOutline });
+    addIcons({ closeOutline, eyeOffOutline, eyeOutline, peopleOutline, serverOutline });
   }
 
   close(): void {

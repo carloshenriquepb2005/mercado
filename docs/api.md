@@ -4,7 +4,7 @@
 
 Corpo: `{ "username": "Carlos", "password": "senha" }`. Valida `username` contra `usuarios.nome` e `password` contra `usuarios.senha`, retornando `codigo`, `username`, `displayName` e `perfil`. Os perfis 1, 2 e 3 são aceitos no login sem distinção. Campos inválidos retornam `400`; credenciais incorretas retornam `401` com o código `CREDENCIAIS_INVALIDAS`.
 
-O requisito atual usa comparação simples, sem hash. A senha não é devolvida pela API. O único endpoint que grava em `usuarios` é o cadastro (`POST /api/usuarios`), descrito abaixo; não existem endpoints para alterar ou excluir usuários.
+O requisito atual usa comparação simples, sem hash. A senha não é devolvida pela API. Os únicos endpoints que gravam em `usuarios` são o cadastro (`POST /api/usuarios`) e a edição de senha e perfil (`PATCH /api/usuarios/{codigo}`), descritos abaixo; não existe endpoint para excluir usuários nem para alterar o nome.
 
 ## `POST /api/usuarios`
 
@@ -21,9 +21,25 @@ Nome já existente em `usuarios` (sem diferenciar maiúsculas de minúsculas) re
 
 Grava somente `NOME`, `SENHA` e `PERFIL` em um único `INSERT`; `CODIGO` é gerado pelo banco.
 
+## `POST /api/usuarios/consulta`
+
+Lista os usuários. Corpo: `{ "administrador": { "username": "Carlos", "password": "senha" } }`. É um `POST` apenas para levar as credenciais do administrador no **corpo** (nunca em URL ou cabeçalho), revalidadas a cada chamada: `401` com `CREDENCIAIS_INVALIDAS` se inválidas, `403` com `ACESSO_NEGADO` se não for perfil 3 e `400` se o corpo não trouxer o administrador.
+
+Retorna `200` com `[ { "codigo": 7, "nome": "ANA", "perfil": 2 } ]`, ordenado por nome. A leitura usa uma projeção de `CODIGO`, `NOME` e `PERFIL`: **a coluna `SENHA` não é selecionada nem devolvida**. Banco indisponível retorna `503`.
+
+## `PATCH /api/usuarios/{codigo}`
+
+Edita senha e perfil de um usuário. Corpo: `{ "senha": "nova", "perfil": 2, "administrador": { "username": "Carlos", "password": "senha" } }`. `senha` omitida, nula ou vazia **mantém a senha atual**.
+
+Ordem das regras: administrador autenticado (`401`) e com perfil 3 (`403`); usuário alvo existente (`404` com `USUARIO_NAO_ENCONTRADO`); `perfil` obrigatório e existente em `perfil_acesso` (`400`); o administrador **pode trocar a própria senha, mas não o próprio perfil** (`403` com `ACESSO_NEGADO`); senha, quando informada, com as mesmas regras do cadastro (`400`).
+
+Grava somente `PERFIL` e, se informada, `SENHA`, em um único `UPDATE` pelo `CODIGO`; o `NOME` nunca é alterado e `SENHA` não aparece no `UPDATE` quando não foi informada. Retorna `200` com `{ "codigo": 7, "nome": "ANA", "perfil": 2 }`; a senha nunca é devolvida nem registrada em log (o log registra só `codigo`, `perfil` e `senhaAlterada`). Banco indisponível retorna `503`.
+
+Se a senha ou o perfil de **outro** administrador for alterado, a sessão dele no app fica defasada: a próxima chamada recebe `401` ou `403` e o app pede novo login.
+
 ## `GET /api/usuarios/perfis-acesso`
 
-Lista, somente para leitura, `ID` e `DESCRICAO` de `perfil_acesso`, ordenados por `ID`: `[ { "id": 1, "descricao": "..." } ]`. Alimenta a combobox do cadastro de usuário. Banco indisponível retorna `503`.
+Lista, somente para leitura, `ID` e `DESCRICAO` de `perfil_acesso`, ordenados por `ID`: `[ { "id": 1, "descricao": "..." } ]`. Alimenta a combobox do formulário de usuário e a descrição do perfil na tabela. Banco indisponível retorna `503`.
 
 ## `GET /api/configuracoes/conexao`
 

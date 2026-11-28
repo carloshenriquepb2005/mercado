@@ -7,7 +7,6 @@ import type { Subscription } from 'rxjs';
 import { AuthSessionService } from '../../../../core/auth/auth-session.service';
 import { ConnectivityService } from '../../../../core/connectivity/connectivity.service';
 import { SettingsAccessService } from '../../../../core/config/settings-access.service';
-import { NotificationService } from '../../../../core/feedback/notification.service';
 import { ConfigurationApiService } from '../../../settings/data-access/configuration-api.service';
 import { HomePage } from './home.page';
 
@@ -25,7 +24,6 @@ describe('HomePage', () => {
   const configurationApi = jasmine.createSpyObj<ConfigurationApiService>('configurationApi',
     ['validateCashierPassword']);
   const access = jasmine.createSpyObj<SettingsAccessService>('access', ['unlock']);
-  const notifications = jasmine.createSpyObj<NotificationService>('notifications', ['show']);
   const backSubscription = jasmine.createSpyObj<Subscription>('backSubscription', ['unsubscribe']);
   const backButton = {
     subscribeWithPriority: jasmine.createSpy().and.returnValue(backSubscription)
@@ -38,7 +36,6 @@ describe('HomePage', () => {
       providers: [provideIonicAngular(), provideRouter([]),
         { provide: ConnectivityService, useValue: connectivity },
         { provide: AuthSessionService, useValue: session },
-        { provide: NotificationService, useValue: notifications },
         { provide: ConfigurationApiService, useValue: configurationApi },
         { provide: SettingsAccessService, useValue: access },
         { provide: Platform, useValue: platform }]
@@ -64,68 +61,82 @@ describe('HomePage', () => {
     expect(fixture.nativeElement.querySelector('.sync-card')).toBeNull();
   });
 
-  it('exibe o card ativo Entrada no Estoque no lugar de Etiquetas', () => {
+  it('exibe o card ativo Entrada no Estoque', () => {
     const fixture = TestBed.createComponent(HomePage);
     fixture.detectChanges();
 
     const links = Array.from(fixture.nativeElement.querySelectorAll('a')) as HTMLAnchorElement[];
     const entryLink = links.find((link) => link.textContent?.includes('Entrada no Estoque'));
-    const text = (fixture.nativeElement.querySelector('.bento-grid') as HTMLElement).textContent as string;
 
     expect(entryLink?.getAttribute('href')).toBe('/scanner/entrada');
     expect(entryLink?.classList).toContain('compact');
-    expect(text).not.toContain('Etiquetas');
-    expect(text).toContain('Inventário');
   });
 
-  it('não exibe o card de configurações nem o cadastro de usuário para perfis diferentes de 3', () => {
+  it('não exibe os cards Promoções e Inventário nem o botão Etiquetas', () => {
+    const fixture = TestBed.createComponent(HomePage);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const grid = element.querySelector('.bento-grid') as HTMLElement;
+    expect(grid.textContent).not.toContain('Promoções');
+    expect(grid.textContent).not.toContain('Inventário');
+    expect(grid.textContent).not.toContain('Em breve');
+    expect(grid.querySelectorAll('app-home-action-card').length).toBe(3);
+
+    const navigation = element.querySelector('.bottom-navigation') as HTMLElement;
+    expect(navigation.textContent).not.toContain('Etiquetas');
+    expect(navigation.querySelectorAll('button').length).toBe(3);
+  });
+
+  it('não exibe o card de configurações nem o de usuários para perfis diferentes de 3', () => {
     for (const perfil of [1, 2]) {
       session.user.set({ displayName: 'Atendente', perfil });
       const fixture = TestBed.createComponent(HomePage);
       fixture.detectChanges();
 
       const text = (fixture.nativeElement.querySelector('.bento-grid') as HTMLElement).textContent as string;
-      expect(text).not.toContain('Cadastro de usuário');
+      expect(text).not.toContain('Usuários');
       expect(text).not.toContain('Configurações');
       expect(fixture.componentInstance.isAdministrator()).toBeFalse();
     }
   });
 
-  it('exibe o cadastro de usuário no lugar de Configurações para o perfil 3 e pede a senha do caixa', () => {
+  it('exibe o card Usuários (cadastro e edição) no lugar de Configurações para o perfil 3 e pede a senha do caixa', () => {
     session.user.set(administrator);
     const fixture = TestBed.createComponent(HomePage);
     fixture.detectChanges();
 
     const grid = fixture.nativeElement.querySelector('.bento-grid') as HTMLElement;
-    expect(grid.textContent).toContain('Cadastro de usuário');
+    expect(grid.textContent).toContain('Usuários');
+    expect(grid.textContent).toContain('Cadastrar e editar');
     expect(grid.textContent).not.toContain('Configurações');
     expect(fixture.nativeElement.querySelector('app-cashier-password-modal')).toBeNull();
 
     const card = Array.from(grid.querySelectorAll('button'))
-      .find((button) => button.textContent?.includes('Cadastro de usuário')) as HTMLButtonElement;
+      .find((button) => button.textContent?.includes('Usuários')) as HTMLButtonElement;
     card.click();
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.registrationModalOpen()).toBeTrue();
+    expect(fixture.componentInstance.userManagementModalOpen()).toBeTrue();
     expect(fixture.nativeElement.querySelector('app-cashier-password-modal')).not.toBeNull();
   });
 
-  it('abre o cadastro de usuário somente depois da senha do caixa', () => {
+  it('abre a tela de usuários somente depois da senha do caixa', () => {
     const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
     session.user.set(administrator);
     const page = TestBed.createComponent(HomePage).componentInstance;
-    page.openUserRegistration();
+    page.openUserManagement();
     expect(navigate).not.toHaveBeenCalled();
 
-    page.confirmUserRegistrationAccess();
-    expect(page.registrationModalOpen()).toBeFalse();
-    expect(navigate).toHaveBeenCalledWith('/cadastro-usuario');
+    page.confirmUserManagementAccess();
+    expect(page.userManagementModalOpen()).toBeFalse();
+    expect(navigate).toHaveBeenCalledWith('/usuarios');
   });
 
-  it('ignora o pedido de cadastro de usuário para quem não é administrador', () => {
+  it('ignora o pedido de gestão de usuários para quem não é administrador', () => {
     const page = TestBed.createComponent(HomePage).componentInstance;
-    page.openUserRegistration();
-    expect(page.registrationModalOpen()).toBeFalse();
+    page.openUserManagement();
+    expect(page.userManagementModalOpen()).toBeFalse();
   });
 
   it('fecha o diálogo da senha do caixa com o botão voltar e ao sair da página', () => {
@@ -134,14 +145,14 @@ describe('HomePage', () => {
     page.ionViewDidEnter();
     const handleBackButton = backButton.subscribeWithPriority.calls.mostRecent().args[1];
 
-    page.openUserRegistration();
+    page.openUserManagement();
     handleBackButton(() => undefined);
-    expect(page.registrationModalOpen()).toBeFalse();
+    expect(page.userManagementModalOpen()).toBeFalse();
     expect(page.logoutModalOpen()).toBeFalse();
 
-    page.openUserRegistration();
+    page.openUserManagement();
     page.ionViewWillLeave();
-    expect(page.registrationModalOpen()).toBeFalse();
+    expect(page.userManagementModalOpen()).toBeFalse();
   });
 
   it('solicita confirmação antes de encerrar a sessão pelo botão', () => {

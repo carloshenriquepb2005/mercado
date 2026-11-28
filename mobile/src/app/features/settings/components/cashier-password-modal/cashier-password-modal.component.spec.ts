@@ -81,11 +81,11 @@ describe('CashierPasswordModalComponent', () => {
 
   it('exibe a descrição recebida e o ícone escolhido', () => {
     const { fixture } = createModal();
-    fixture.componentRef.setInput('icon', 'person-add-outline');
+    fixture.componentRef.setInput('icon', 'people-outline');
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('.password-modal > p')?.textContent).toContain('Informe a senha do caixa.');
-    expect(fixture.componentInstance.icon()).toBe('person-add-outline');
+    expect(fixture.componentInstance.icon()).toBe('people-outline');
     expect(element.querySelector('.modal-icon ion-icon')).not.toBeNull();
   });
 });

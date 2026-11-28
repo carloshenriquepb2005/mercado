@@ -1,156 +1,298 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { provideIonicAngular } from '@ionic/angular/standalone';
+import { Platform, provideIonicAngular } from '@ionic/angular/standalone';
 import { of, throwError } from 'rxjs';
+import type { Subscription } from 'rxjs';
 import { AuthSessionService } from '../../../../core/auth/auth-session.service';
 import { NotificationService } from '../../../../core/feedback/notification.service';
 import { AppError } from '../../../../core/http/app-error';
 import { UserApiService } from '../../data-access/user-api.service';
-import { UserRegistrationPage } from './user-registration.page';
+import type { Usuario } from '../../models/user-management';
+import { UserManagementPage } from './user-management.page';
 
-describe('UserRegistrationPage', () => {
-  const api = jasmine.createSpyObj<UserApiService>('api', ['listarPerfis', 'cadastrar']);
-  const session = jasmine.createSpyObj<AuthSessionService>('session', ['adminCredentials', 'end']);
+describe('UserManagementPage', () => {
+  const api = jasmine.createSpyObj<UserApiService>('api', ['listarPerfis', 'listarUsuarios']);
+  const session = jasmine.createSpyObj<AuthSessionService>('session', ['adminCredentials', 'end', 'user']);
   const router = jasmine.createSpyObj<Router>('router', ['navigateByUrl']);
   const notifications = jasmine.createSpyObj<NotificationService>('notifications', ['show']);
-  const credentials = { username: 'Admin', password: 'segredo' };
-  const profiles = [{ id: 1, descricao: 'Usuário' }, { id: 3, descricao: 'Administrador' }];
+  const backSubscription = jasmine.createSpyObj<Subscription>('backSubscription', ['unsubscribe']);
+  const backButton = { subscribeWithPriority: jasmine.createSpy().and.returnValue(backSubscription) };
+  const credentials = { username: 'ADMIN', password: 'segredo' };
+  const profiles = [{ id: 1, descricao: 'Usuário' }, { id: 2, descricao: 'Gerencial' }, { id: 3, descricao: 'Admin' }];
+  const users: Usuario[] = [
+    { codigo: 7, nome: 'ANA PAULA', perfil: 2 },
+    { codigo: 1, nome: 'ADMIN', perfil: 3 },
+    { codigo: 9, nome: 'JOSÉ', perfil: 1 }
+  ];
 
-  function createPage(): UserRegistrationPage {
-    const page = TestBed.createComponent(UserRegistrationPage).componentInstance;
+  function createPage(): UserManagementPage {
+    const page = TestBed.createComponent(UserManagementPage).componentInstance;
     page.ngOnInit();
     return page;
   }
 
   beforeEach(() => {
     api.listarPerfis.and.returnValue(of(profiles));
-    api.cadastrar.and.returnValue(of({ codigo: 60, nome: 'Maria', perfil: 1 }));
+    api.listarUsuarios.and.returnValue(of(users));
     session.adminCredentials.and.returnValue(credentials);
+    session.user.and.returnValue({ codigo: 1, username: 'ADMIN', displayName: 'ADMIN', perfil: 3 });
     router.navigateByUrl.and.resolveTo(true);
     notifications.show.and.resolveTo();
     TestBed.configureTestingModule({
-      imports: [UserRegistrationPage],
+      imports: [UserManagementPage],
       providers: [provideIonicAngular(),
         { provide: UserApiService, useValue: api },
         { provide: AuthSessionService, useValue: session },
         { provide: Router, useValue: router },
-        { provide: NotificationService, useValue: notifications }]
+        { provide: NotificationService, useValue: notifications },
+        { provide: Platform, useValue: { backButton } }]
     });
   });
 
   afterEach(() => {
-    for (const spy of [api.listarPerfis, api.cadastrar, session.adminCredentials, session.end,
-      router.navigateByUrl, notifications.show]) {
+    for (const spy of [api.listarPerfis, api.listarUsuarios, session.adminCredentials, session.end,
+      router.navigateByUrl, notifications.show, backButton.subscribeWithPriority, backSubscription.unsubscribe]) {
       spy.calls.reset();
     }
   });
 
-  it('carrega os perfis de acesso ao abrir', () => {
+  it('carrega perfis e usuários com as credenciais do administrador', () => {
     const page = createPage();
-    expect(api.listarPerfis).toHaveBeenCalled();
+    expect(api.listarUsuarios).toHaveBeenCalledWith(credentials);
+    expect(page.users()).toEqual(users);
     expect(page.profiles()).toEqual(profiles);
-    expect(page.loadingProfiles()).toBeFalse();
+    expect(page.loading()).toBeFalse();
+    expect(page.loadError()).toBe('');
+    expect(page.countLabel()).toBe('3 usuários');
   });
 
   it('exige novo login quando a senha do administrador não está em memória', () => {
     session.adminCredentials.and.returnValue(null);
     createPage();
-    expect(api.listarPerfis).not.toHaveBeenCalled();
+    expect(api.listarUsuarios).not.toHaveBeenCalled();
     expect(session.end).toHaveBeenCalled();
-    expect(notifications.show).toHaveBeenCalledWith('Entre novamente para cadastrar usuários.', { duration: 3200 });
+    expect(notifications.show).toHaveBeenCalledWith('Entre novamente para gerenciar usuários.', { duration: 3200 });
     expect(router.navigateByUrl).toHaveBeenCalledWith('/login', { replaceUrl: true });
   });
 
-  it('cadastra com as credenciais do administrador, limpa o formulário e avisa o sucesso', () => {
+  it('traduz o perfil e identifica o usuário logado', () => {
     const page = createPage();
-    page.form.setValue({ nome: '  Maria ', senha: '1234', perfil: 1 });
-    page.togglePassword();
-    page.save();
+    expect(page.profileLabel(2)).toBe('Gerencial');
+    expect(page.profileLabel(9)).toBe('Perfil 9');
+    expect(page.currentUserCode()).toBe(1);
 
-    expect(api.cadastrar).toHaveBeenCalledWith({
-      nome: 'Maria', senha: '1234', perfil: 1, administrador: credentials
+    session.user.and.returnValue(null);
+    expect(TestBed.createComponent(UserManagementPage).componentInstance.currentUserCode()).toBeNull();
+  });
+
+  it('filtra por nome ignorando maiúsculas e acentos e atualiza o contador', () => {
+    const page = createPage();
+    page.search({ target: { value: 'jose' } } as unknown as Event);
+    expect(page.filtered()).toEqual([users[2]]);
+    expect(page.countLabel()).toBe('1 de 3 usuários');
+
+    page.search({ target: { value: '  ana ' } } as unknown as Event);
+    expect(page.filtered()).toEqual([users[0]]);
+
+    page.search({ target: { value: 'zzz' } } as unknown as Event);
+    expect(page.filtered()).toEqual([]);
+
+    page.search({ target: { value: '' } } as unknown as Event);
+    expect(page.filtered().length).toBe(3);
+  });
+
+  it('oferece filtros rápidos por perfil com a quantidade de usuários de cada um', () => {
+    const page = createPage();
+    expect(page.profileOptions()).toEqual([
+      { id: 1, label: 'Usuário', count: 1 },
+      { id: 2, label: 'Gerencial', count: 1 },
+      { id: 3, label: 'Admin', count: 1 }
+    ]);
+    expect(page.profileFilter()).toBeNull();
+  });
+
+  it('filtra por perfil, combina com a busca e remove o filtro ao tocar de novo', () => {
+    const page = createPage();
+    page.selectProfile(2);
+    expect(page.filtered()).toEqual([users[0]]);
+    expect(page.countLabel()).toBe('1 de 3 usuários');
+
+    page.search({ target: { value: 'admin' } } as unknown as Event);
+    expect(page.filtered()).toEqual([]);
+
+    page.search({ target: { value: 'ana' } } as unknown as Event);
+    expect(page.filtered()).toEqual([users[0]]);
+
+    page.selectProfile(2);
+    expect(page.profileFilter()).toBeNull();
+    expect(page.filtered()).toEqual([users[0]]);
+  });
+
+  it('"Todos" limpa o filtro de perfil ativo', () => {
+    const page = createPage();
+    page.selectProfile(1);
+    page.selectProfile(null);
+    expect(page.profileFilter()).toBeNull();
+    expect(page.filtered().length).toBe(3);
+  });
+
+  describe('paginação', () => {
+    const many = (total: number): Usuario[] =>
+      Array.from({ length: total }, (_, index) => ({
+        codigo: index + 100, nome: `USUARIO ${String(index + 1).padStart(2, '0')}`, perfil: index % 2 === 0 ? 1 : 2
+      }));
+
+    it('não pagina com até 20 usuários', () => {
+      api.listarUsuarios.and.returnValue(of(many(20)));
+      const page = createPage();
+      expect(page.paginated()).toBeFalse();
+      expect(page.totalPages()).toBe(1);
+      expect(page.pageItems().length).toBe(20);
     });
-    expect(page.form.getRawValue()).toEqual({ nome: '', senha: '', perfil: null });
-    expect(page.showPassword()).toBeFalse();
-    expect(page.saving()).toBeFalse();
-    expect(notifications.show).toHaveBeenCalledWith('Usuário cadastrado com sucesso!', { color: 'success' });
+
+    it('pagina de 20 em 20 a partir de 21 usuários e limita a navegação', () => {
+      api.listarUsuarios.and.returnValue(of(many(45)));
+      const page = createPage();
+      expect(page.paginated()).toBeTrue();
+      expect(page.totalPages()).toBe(3);
+      expect(page.pageItems().length).toBe(20);
+      expect(page.rangeLabel()).toBe('1–20 de 45');
+
+      page.previousPage();
+      expect(page.currentPage()).toBe(0);
+
+      page.nextPage();
+      expect(page.rangeLabel()).toBe('21–40 de 45');
+      page.nextPage();
+      expect(page.rangeLabel()).toBe('41–45 de 45');
+      expect(page.pageItems().length).toBe(5);
+      page.nextPage();
+      expect(page.currentPage()).toBe(2);
+
+      page.previousPage();
+      expect(page.currentPage()).toBe(1);
+      expect(page.pageItems()[0].nome).toBe('USUARIO 21');
+    });
+
+    it('volta à primeira página ao buscar ou filtrar', () => {
+      api.listarUsuarios.and.returnValue(of(many(45)));
+      const page = createPage();
+      page.nextPage();
+      page.search({ target: { value: 'usuario' } } as unknown as Event);
+      expect(page.currentPage()).toBe(0);
+
+      page.nextPage();
+      page.selectProfile(2);
+      expect(page.currentPage()).toBe(0);
+      expect(page.filtered().length).toBe(22);
+      expect(page.paginated()).toBeTrue();
+      expect(page.totalPages()).toBe(2);
+    });
+
+    it('remove a paginação quando o filtro deixa até 20 usuários', () => {
+      api.listarUsuarios.and.returnValue(of(many(45)));
+      const page = createPage();
+      page.search({ target: { value: 'usuario 0' } } as unknown as Event);
+      expect(page.filtered().length).toBe(9);
+      expect(page.paginated()).toBeFalse();
+      expect(page.rangeLabel()).toBe('1–9 de 9');
+    });
+
+    it('ajusta a página atual quando a lista encolhe após recarregar', () => {
+      api.listarUsuarios.and.returnValue(of(many(45)));
+      const page = createPage();
+      page.nextPage();
+      page.nextPage();
+      expect(page.currentPage()).toBe(2);
+
+      api.listarUsuarios.and.returnValue(of(many(25)));
+      page.load();
+      expect(page.totalPages()).toBe(2);
+      expect(page.currentPage()).toBe(1);
+      expect(page.pageItems().length).toBe(5);
+    });
   });
 
-  it('não envia dados inválidos', () => {
-    const page = createPage();
-    page.save();
-    expect(api.cadastrar).not.toHaveBeenCalled();
-    expect(page.form.controls.nome.touched).toBeTrue();
-
-    page.form.setValue({ nome: '1234567890123456', senha: '12345678901', perfil: 1 });
-    expect(page.form.controls.nome.hasError('maxlength')).toBeTrue();
-    expect(page.form.controls.senha.hasError('maxlength')).toBeTrue();
-
-    page.form.setValue({ nome: 'Maria 😀', senha: '   ', perfil: 1 });
-    expect(page.form.controls.nome.hasError('latin1')).toBeTrue();
-    expect(page.form.controls.senha.hasError('blank')).toBeTrue();
-    page.save();
-    expect(api.cadastrar).not.toHaveBeenCalled();
+  it('usa o singular com um único usuário', () => {
+    api.listarUsuarios.and.returnValue(of([users[1]]));
+    expect(createPage().countLabel()).toBe('1 usuário');
   });
 
-  it('não envia novamente enquanto salva', () => {
-    const page = createPage();
-    page.form.setValue({ nome: 'Maria', senha: '1234', perfil: 1 });
-    page.saving.set(true);
-    page.save();
-    expect(api.cadastrar).not.toHaveBeenCalled();
-  });
-
-  it('exige novo login se a senha sumir da memória antes de salvar', () => {
-    const page = createPage();
-    page.form.setValue({ nome: 'Maria', senha: '1234', perfil: 1 });
-    session.adminCredentials.and.returnValue(null);
-    page.save();
-    expect(api.cadastrar).not.toHaveBeenCalled();
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/login', { replaceUrl: true });
-  });
-
-  it('mostra mensagens por status e mantém o formulário preenchido', () => {
-    const page = createPage();
-    page.form.setValue({ nome: 'Maria', senha: '1234', perfil: 1 });
+  it('mostra erros de carga por status e permite tentar novamente', () => {
     const cases: [number, string][] = [
-      [400, 'Confira o nome (até 15 caracteres), a senha (até 10) e o perfil informados.'],
       [401, 'Não foi possível validar o administrador. Entre novamente para continuar.'],
-      [403, 'Você não tem permissão para cadastrar usuários.'],
-      [409, 'Já existe um usuário com este nome.'],
+      [403, 'Você não tem permissão para ver os usuários.'],
       [503, 'Servidor ou banco de dados indisponível.']
     ];
+    const page = createPage();
     for (const [status, message] of cases) {
-      api.cadastrar.and.returnValue(throwError(() => new AppError(status, 'Servidor ou banco de dados indisponível.')));
-      page.save();
-      expect(page.errorMessage()).toBe(message);
-      expect(page.form.controls.nome.value).toBe('Maria');
+      api.listarUsuarios.and.returnValue(throwError(() => new AppError(status, 'Servidor ou banco de dados indisponível.')));
+      page.load();
+      expect(page.loadError()).toBe(message);
     }
 
-    api.cadastrar.and.returnValue(throwError(() => new Error('falha')));
-    page.save();
-    expect(page.errorMessage()).toBe('Não foi possível cadastrar o usuário.');
-    expect(notifications.show).not.toHaveBeenCalled();
+    api.listarUsuarios.and.returnValue(throwError(() => new Error('falha')));
+    page.load();
+    expect(page.loadError()).toBe('Não foi possível carregar os usuários.');
+
+    api.listarUsuarios.and.returnValue(of(users));
+    page.load();
+    expect(page.loadError()).toBe('');
+    expect(page.users()).toEqual(users);
   });
 
-  it('permite tentar novamente quando os perfis não carregam', () => {
-    api.listarPerfis.and.returnValue(throwError(() => new AppError(503, 'Servidor ou banco de dados indisponível.')));
+  it('abre a folha em modo cadastro e em modo edição e fecha sem recarregar', () => {
     const page = createPage();
-    expect(page.profilesError()).toBe('Servidor ou banco de dados indisponível.');
+    api.listarUsuarios.calls.reset();
 
-    api.listarPerfis.and.returnValue(throwError(() => new Error('falha')));
-    page.loadProfiles();
-    expect(page.profilesError()).toBe('Não foi possível carregar os perfis.');
+    page.openNew();
+    expect(page.sheetOpen()).toBeTrue();
+    expect(page.editing()).toBeNull();
 
-    api.listarPerfis.and.returnValue(of(profiles));
-    page.loadProfiles();
-    expect(page.profilesError()).toBe('');
-    expect(page.profiles()).toEqual(profiles);
+    page.openEdit(users[0]);
+    expect(page.editing()).toEqual(users[0]);
+
+    page.closeSheet();
+    expect(page.sheetOpen()).toBeFalse();
+    expect(page.editing()).toBeNull();
+    expect(api.listarUsuarios).not.toHaveBeenCalled();
   });
 
-  it('alterna a visibilidade da senha', () => {
+  it('recarrega a lista e avisa depois de cadastrar ou editar', () => {
     const page = createPage();
-    page.togglePassword();
-    expect(page.showPassword()).toBeTrue();
+    page.openNew();
+    api.listarUsuarios.calls.reset();
+
+    page.onSaved({ user: { codigo: 60, nome: 'MARIA', perfil: 1 }, created: true });
+    expect(page.sheetOpen()).toBeFalse();
+    expect(notifications.show).toHaveBeenCalledWith('Usuário cadastrado com sucesso!', { color: 'success' });
+    expect(api.listarUsuarios).toHaveBeenCalledTimes(1);
+
+    page.onSaved({ user: users[0], created: false });
+    expect(notifications.show).toHaveBeenCalledWith('Usuário atualizado com sucesso!', { color: 'success' });
+    expect(api.listarUsuarios).toHaveBeenCalledTimes(2);
+  });
+
+  it('fecha a folha com o botão voltar do Android e deixa a navegação padrão quando fechada', () => {
+    const page = createPage();
+    page.ionViewDidEnter();
+    expect(backButton.subscribeWithPriority).toHaveBeenCalledWith(10, jasmine.any(Function));
+    const handleBackButton = backButton.subscribeWithPriority.calls.mostRecent().args[1];
+
+    const processNext = jasmine.createSpy('processNext');
+    handleBackButton(processNext);
+    expect(processNext).toHaveBeenCalledTimes(1);
+
+    page.sheetOpen.set(true);
+    const closeSheet = jasmine.createSpy('close');
+    spyOn(page, 'sheet').and.returnValue({ close: closeSheet } as never);
+    handleBackButton(processNext);
+    expect(closeSheet).toHaveBeenCalledTimes(1);
+    expect(processNext).toHaveBeenCalledTimes(1);
+
+    page.ionViewDidEnter();
+    expect(backSubscription.unsubscribe).toHaveBeenCalledTimes(1);
+    page.ionViewWillLeave();
+    expect(backSubscription.unsubscribe).toHaveBeenCalledTimes(2);
   });
 });

@@ -55,7 +55,7 @@ app/
 │   ├── scanner/
 │   ├── settings/
 │   ├── stock-entry/
-│   └── user-registration/
+│   └── user-management/
 ├── shared/     # UI, pipes, validadores e utilitários reutilizáveis
 ├── app.component.ts
 ├── app.config.ts

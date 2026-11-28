@@ -1,0 +1,88 @@
+<div class="sheet-backdrop" role="presentation" (click)="close()">
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="userSheetTitle"
+    (click)="$event.stopPropagation()">
+    <header>
+      <h2 id="userSheetTitle">{{ isEdit() ? 'Editar usuário' : 'Novo usuário' }}</h2>
+      <button class="close-button" type="button" (click)="close()" aria-label="Fechar">
+        <ion-icon name="close-outline" />
+      </button>
+    </header>
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <section class="field">
+        <label for="user-name">Nome</label>
+        <div class="field-input" [class.invalid]="form.controls.nome.invalid && form.controls.nome.touched"
+          [class.locked]="isEdit()">
+          <input id="user-name" formControlName="nome" type="text" [maxLength]="nameMaxLength"
+            autocomplete="off" autocapitalize="off" spellcheck="false" />
+        </div>
+        @if (isEdit()) {
+          <p class="field-help">O nome não pode ser alterado.</p>
+        }
+        @if (form.controls.nome.invalid && form.controls.nome.touched) {
+          <p class="error-message">
+            @if (form.controls.nome.hasError('required') || form.controls.nome.hasError('blank')) {
+              Informe o nome do usuário.
+            } @else if (form.controls.nome.hasError('maxlength')) {
+              O nome deve ter no máximo {{ nameMaxLength }} caracteres.
+            } @else {
+              O nome contém caracteres não suportados.
+            }
+          </p>
+        }
+      </section>
+
+      <section class="field">
+        <label for="user-password">{{ isEdit() ? 'Nova senha' : 'Senha' }}</label>
+        <div class="field-input" [class.invalid]="form.controls.senha.invalid && form.controls.senha.touched">
+          <input id="user-password" formControlName="senha" [type]="showPassword() ? 'text' : 'password'"
+            [maxLength]="passwordMaxLength" autocomplete="new-password" autocapitalize="off" spellcheck="false" />
+          <button type="button" class="toggle" (click)="togglePassword()"
+            [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'">
+            <ion-icon [name]="showPassword() ? 'eye-off-outline' : 'eye-outline'" />
+          </button>
+        </div>
+        @if (isEdit()) {
+          <p class="field-help">Deixe em branco para manter a senha atual.</p>
+        }
+        @if (form.controls.senha.invalid && form.controls.senha.touched) {
+          <p class="error-message">
+            @if (form.controls.senha.hasError('required') || form.controls.senha.hasError('blank')) {
+              Informe a senha do usuário.
+            } @else if (form.controls.senha.hasError('maxlength')) {
+              A senha deve ter no máximo {{ passwordMaxLength }} caracteres.
+            } @else {
+              A senha contém caracteres não suportados.
+            }
+          </p>
+        }
+      </section>
+
+      <section class="field">
+        <label for="user-profile">Perfil</label>
+        <div class="field-input" [class.invalid]="form.controls.perfil.invalid && form.controls.perfil.touched"
+          [class.locked]="isSelf()">
+          <select id="user-profile" formControlName="perfil">
+            <option [ngValue]="null" disabled>Selecione o perfil</option>
+            @for (profile of profiles(); track profile.id) {
+              <option [ngValue]="profile.id">{{ profile.descricao }}</option>
+            }
+          </select>
+        </div>
+        @if (isSelf()) {
+          <p class="field-help">Você não pode alterar o próprio perfil.</p>
+        }
+        @if (form.controls.perfil.invalid && form.controls.perfil.touched) {
+          <p class="error-message">Selecione o perfil do usuário.</p>
+        }
+      </section>
+
+      @if (errorMessage()) { <p class="request-error" role="alert">{{ errorMessage() }}</p> }
+
+      <button class="submit-button" type="submit" [disabled]="!canSubmit()">
+        @if (saving()) { <ion-spinner name="crescent" /> }
+        {{ isEdit() ? 'Salvar alterações' : 'Cadastrar usuário' }}
+      </button>
+    </form>
+  </section>
+</div>

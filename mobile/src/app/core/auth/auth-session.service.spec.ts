@@ -33,6 +33,22 @@ describe('AuthSessionService', () => {
     expect(session.isAuthenticated()).toBeFalse();
   });
 
+  it('atualiza a senha em memória quando o administrador troca a própria senha', () => {
+    const session = TestBed.inject(AuthSessionService);
+    session.start(admin, false, 'segredo');
+    session.updateAdminPassword('nova');
+
+    expect(session.adminCredentials()).toEqual({ username: 'Admin', password: 'nova' });
+    expect(JSON.stringify({ ...sessionStorage }) + JSON.stringify({ ...localStorage })).not.toContain('nova');
+  });
+
+  it('não guarda senha sem sessão iniciada', () => {
+    const session = TestBed.inject(AuthSessionService);
+    session.updateAdminPassword('nova');
+
+    expect(session.adminCredentials()).toBeNull();
+  });
+
   it('restaura o usuário sem a senha quando a página é recarregada', () => {
     TestBed.inject(AuthSessionService).start(admin, false, 'segredo');
 
