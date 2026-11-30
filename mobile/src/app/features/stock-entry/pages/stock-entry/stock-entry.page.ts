@@ -83,6 +83,12 @@ export class StockEntryPage implements OnInit {
     this.loadProduct();
   }
 
+  /** Quantidade com duas casas fixas e até sete dígitos inteiros (limite do validador). */
+  formatQuantity(rawValue: string | null | undefined): void {
+    if (this.saving()) return;
+    this.form.controls.quantidade.setValue(maskPriceDigits(rawValue, 9));
+  }
+
   formatCost(rawValue: string | null | undefined): void {
     if (this.saving()) return;
     const masked = maskPriceDigits(rawValue);

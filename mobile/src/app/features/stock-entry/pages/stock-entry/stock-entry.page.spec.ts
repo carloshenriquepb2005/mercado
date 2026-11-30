@@ -274,6 +274,20 @@ describe('StockEntryPage', () => {
     expect(page.form.controls.precoCusto.value).toBe('');
   });
 
+  it('formata os dígitos da quantidade com duas casas decimais fixas e atualiza a prévia', () => {
+    const page = createPage();
+    page.formatQuantity('5');
+    expect(page.form.controls.quantidade.value).toBe('0,05');
+    page.formatQuantity('1250');
+    expect(page.form.controls.quantidade.value).toBe('12,50');
+    expect(page.projectedStock()).toBe(31);
+    page.formatQuantity('99999999999');
+    expect(page.form.controls.quantidade.value).toBe('9999999,99');
+    expect(page.form.controls.quantidade.valid).toBeTrue();
+    page.formatQuantity('');
+    expect(page.form.controls.quantidade.value).toBe('');
+  });
+
   it('volta ao scanner de entrada ao cancelar', () => {
     createPage().cancel();
     expect(router.navigateByUrl).toHaveBeenCalledWith('/scanner/entrada');

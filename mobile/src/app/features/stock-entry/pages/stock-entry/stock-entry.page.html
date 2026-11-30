@@ -60,13 +60,13 @@
         <section class="field">
           <label for="entry-quantity">Quantidade comprada</label>
           <div class="field-input" [class.invalid]="form.controls.quantidade.invalid && form.controls.quantidade.touched">
-            <ion-input id="entry-quantity" formControlName="quantidade" inputmode="decimal" placeholder="0"
-              aria-describedby="quantity-help" />
+            <ion-input id="entry-quantity" formControlName="quantidade" inputmode="numeric" placeholder="0,00"
+              aria-describedby="quantity-help" (ionInput)="formatQuantity($event.detail.value)" />
             <span>{{ currentProduct.unidade }}</span>
           </div>
-          <p id="quantity-help" class="field-help">Use até três casas decimais (ex.: 12,5).</p>
+          <p id="quantity-help" class="field-help">Digite apenas os números. As casas decimais são preenchidas automaticamente.</p>
           @if (form.controls.quantidade.invalid && form.controls.quantidade.touched) {
-            <p class="error-message">Informe uma quantidade maior que zero, com até três casas decimais.</p>
+            <p class="error-message">Informe uma quantidade maior que zero, com até duas casas decimais.</p>
           }
           @if (projectedStock() !== null) {
             <p class="projection">Estoque ficará: <strong>{{ currentProduct.estoqueAtual ?? 0 }} → {{ projectedStock() }}</strong></p>

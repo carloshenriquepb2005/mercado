@@ -1,13 +1,13 @@
 /**
  * Converte o texto digitado em um preço com duas casas fixas: mantém só dígitos,
- * descarta zeros à esquerda, limita a dez dígitos (oito inteiros + centavos)
+ * descarta zeros à esquerda, limita a `maxDigits` dígitos (padrão dez: oito inteiros + centavos)
  * e desloca a vírgula automaticamente. Retorna '' quando não há dígitos.
  */
-export const maskPriceDigits = (rawValue: string | null | undefined): string => {
+export const maskPriceDigits = (rawValue: string | null | undefined, maxDigits = 10): string => {
   const digits = String(rawValue ?? '')
     .replace(/\D/g, '')
     .replace(/^0+/, '')
-    .slice(0, 10);
+    .slice(0, maxDigits);
   if (!digits) return '';
 
   const paddedDigits = digits.padStart(3, '0');
