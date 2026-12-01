@@ -6,8 +6,8 @@ import { of } from 'rxjs';
 import type { Subscription } from 'rxjs';
 import { AuthSessionService } from '../../../../core/auth/auth-session.service';
 import { ConnectivityService } from '../../../../core/connectivity/connectivity.service';
-import { SettingsAccessService } from '../../../../core/config/settings-access.service';
-import { ConfigurationApiService } from '../../../settings/data-access/configuration-api.service';
+import { MenuAccessService } from '../../../../core/config/menu-access.service';
+import { ConfigurationApiService } from '../../../menu/data-access/configuration-api.service';
 import { HomePage } from './home.page';
 
 describe('HomePage', () => {
@@ -23,7 +23,7 @@ describe('HomePage', () => {
   };
   const configurationApi = jasmine.createSpyObj<ConfigurationApiService>('configurationApi',
     ['validateCashierPassword']);
-  const access = jasmine.createSpyObj<SettingsAccessService>('access', ['unlock']);
+  const access = jasmine.createSpyObj<MenuAccessService>('access', ['unlock']);
   const backSubscription = jasmine.createSpyObj<Subscription>('backSubscription', ['unsubscribe']);
   const backButton = {
     subscribeWithPriority: jasmine.createSpy().and.returnValue(backSubscription)
@@ -37,7 +37,7 @@ describe('HomePage', () => {
         { provide: ConnectivityService, useValue: connectivity },
         { provide: AuthSessionService, useValue: session },
         { provide: ConfigurationApiService, useValue: configurationApi },
-        { provide: SettingsAccessService, useValue: access },
+        { provide: MenuAccessService, useValue: access },
         { provide: Platform, useValue: platform }]
     });
     session.user.set(attendant);

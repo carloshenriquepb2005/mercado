@@ -86,6 +86,77 @@ describe('ProductPricePage', () => {
     expect(api.atualizarPreco).not.toHaveBeenCalled();
   });
 
+  it('avisa e bloqueia o envio quando o novo preço é igual ao preço atual', () => {
+    const fixture = TestBed.createComponent(ProductPricePage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    const element = fixture.nativeElement as HTMLElement;
+    const saveButton = (): HTMLIonButtonElement => element.querySelector('ion-button.primary-action') as HTMLIonButtonElement;
+
+    page.formatPrice('950');
+    fixture.detectChanges();
+
+    expect(page.form.controls.novoPreco.value).toBe('9,50');
+    expect(page.samePrice()).toBeTrue();
+    expect(element.querySelector('.same-price-warning')?.textContent).toContain('igual ao preço atual');
+    expect(saveButton().disabled).toBeTrue();
+
+    page.save();
+    expect(api.atualizarPreco).not.toHaveBeenCalled();
+  });
+
+  it('libera o envio e remove o aviso quando o preço digitado passa a ser diferente', () => {
+    const fixture = TestBed.createComponent(ProductPricePage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    const element = fixture.nativeElement as HTMLElement;
+
+    page.formatPrice('950');
+    fixture.detectChanges();
+    expect(page.samePrice()).toBeTrue();
+
+    page.formatPrice('9501');
+    fixture.detectChanges();
+
+    expect(page.form.controls.novoPreco.value).toBe('95,01');
+    expect(page.samePrice()).toBeFalse();
+    expect(element.querySelector('.same-price-warning')).toBeNull();
+    expect((element.querySelector('ion-button.primary-action') as HTMLIonButtonElement).disabled).toBeFalse();
+  });
+
+  it('compara o preço em centavos, aceitando o mesmo valor escrito de formas diferentes', () => {
+    const page = TestBed.createComponent(ProductPricePage).componentInstance;
+    page.ngOnInit();
+
+    for (const typed of ['9,50', '9.50', '9,5']) {
+      page.form.controls.novoPreco.setValue(typed);
+      expect(page.samePrice()).withContext(typed).toBeTrue();
+    }
+    page.form.controls.novoPreco.setValue('9,51');
+    expect(page.samePrice()).toBeFalse();
+  });
+
+  it('não avisa com o campo vazio, com valor inválido ou sem produto carregado', () => {
+    const page = TestBed.createComponent(ProductPricePage).componentInstance;
+    expect(page.samePrice()).toBeFalse();
+
+    page.ngOnInit();
+    expect(page.samePrice()).toBeFalse();
+    page.form.controls.novoPreco.setValue('0');
+    expect(page.samePrice()).toBeFalse();
+    page.form.controls.novoPreco.setValue('abc');
+    expect(page.samePrice()).toBeFalse();
+  });
+
+  it('não avisa quando o produto não tem preço atual', () => {
+    api.buscarPorCodigo.and.returnValue(of({ ...product, precoVenda: null } as unknown as ProdutoResponse));
+    const page = TestBed.createComponent(ProductPricePage).componentInstance;
+    page.ngOnInit();
+    page.form.controls.novoPreco.setValue('9,50');
+
+    expect(page.samePrice()).toBeFalse();
+  });
+
   it('formata os dígitos como preço com duas casas decimais fixas', () => {
     const page = TestBed.createComponent(ProductPricePage).componentInstance;
     page.formatPrice('1');

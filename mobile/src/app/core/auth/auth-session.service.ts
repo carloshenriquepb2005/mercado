@@ -15,11 +15,16 @@ export class AuthSessionService {
     return this.currentUser() !== null;
   }
 
-  adminCredentials(): { username: string; password: string } | null {
+  /** Credenciais do usuário logado (qualquer perfil); nulas se a senha em memória se perdeu. */
+  userCredentials(): { username: string; password: string } | null {
     const user = this.currentUser();
     return user !== null && this.sessionPassword !== null
       ? { username: user.username, password: this.sessionPassword }
       : null;
+  }
+
+  adminCredentials(): { username: string; password: string } | null {
+    return this.userCredentials();
   }
 
   /** Mantém em memória a nova senha quando o próprio administrador a troca. */

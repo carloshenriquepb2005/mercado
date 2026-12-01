@@ -2,6 +2,8 @@
 
 1. No computador de desenvolvimento, execute `deploy\windows\Gerar Pacote.bat`. Ele roda `mvnw package` (sem testes) e monta `dist\PrecificacaoAPI` com `app-precificacao-api.jar`, `env.example` e os scripts de `deploy/windows/pacote/`. O pacote não contém credenciais.
 2. Crie um usuário MySQL exclusivo. Conceda apenas `SELECT` em `produtos`, `produtos_similares`, `usuarios` e `senha`, além de `UPDATE (PRECO_UNITARIO)` em `produtos`. Revise os comandos com o administrador; o app não os executa.
+   - **Auditoria (obrigatório antes de atualizar a API):** o DBA executa uma única vez `docs/sql/logs_alteracoes.sql` no banco do legado e concede ao usuário do app `GRANT SELECT, INSERT ON <banco>.logs_alteracoes` (nunca `UPDATE` nem `DELETE`). Sem a tabela e a permissão, as alterações de preço e as entradas no estoque retornam `503`, pois o log é gravado na mesma transação. A permissão de `UPDATE` em `produtos` para a entrada no estoque (`ESTOQUE_ATUAL`, `PRECO_CUSTO`, `DATA_ATUALIZACAO`, `DATA_VENCIMENTO`) segue a seção 15 da especificação.
+   - Ao publicar esta versão, atualize API e APK juntos: os endpoints de preço e de entrada no estoque agora exigem `usuario` no corpo, e um APK antigo receberia `400`.
 3. Em cada máquina servidora, copie a pasta `PrecificacaoAPI` para `C:\PrecificacaoAPI` (IP fixo recomendado) e dê dois cliques em `1 - Instalar` (pede permissão de administrador). O instalador:
    - localiza o Java 17+ ou o baixa (winget; se indisponível, MSI do Temurin 21 pela API da Adoptium);
    - cria o `.env` a partir de `env.example` e abre o Bloco de Notas para preencher as variáveis `DB_*`;
@@ -10,7 +12,7 @@
 4. Valide com `5 - Ver Status` ou `/actuator/health`. Operação: `2 - Iniciar`, `3 - Parar`, `4 - Reiniciar`, `6 - Desinstalar` (mantém `.env` e logs). Para atualizar a versão: `3 - Parar`, substitua o JAR (mesmo nome, sem tocar no `.env`) e `2 - Iniciar`.
 5. Instale JDK 21+ e Android SDK 35, gere o build e execute `npx cap sync android`; o APK não recebe IP durante o build.
 6. Abra o projeto Android, gere um APK assinado, instale nos aparelhos e conceda câmera.
-7. Na primeira abertura, informe o IPv4 do servidor, teste a conexão e salve. Depois valide login para usuários dos perfis 1, 2 e 3, consulta principal, similar, 404, atualização, tela de Sucesso e reflexo no PDV.
+7. Na primeira abertura, informe o IPv4 do servidor, teste a conexão e salve. Depois valide login para usuários dos perfis 1, 2 e 3, consulta principal, similar, 404, atualização, tela de Sucesso e reflexo no PDV. Confira também que uma alteração de preço e uma entrada no estoque geraram linhas em `logs_alteracoes` e que **Menu › Logs de alterações** só abre para o perfil 3 (com a senha do caixa) e que **Menu › Meu histórico** mostra a cada usuário somente as próprias alterações.
 
 O MySQL não deve ser exposto à rede dos celulares. Mantenha `ddl-auto: none`, faça backup do legado e monitore o arquivo definido por `LOG_FILE`.
 

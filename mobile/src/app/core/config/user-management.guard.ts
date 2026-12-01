@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import type { CanActivateFn } from '@angular/router';
 import { Router } from '@angular/router';
 import { AuthSessionService } from '../auth/auth-session.service';
-import { SettingsAccessService } from './settings-access.service';
+import { MenuAccessService } from './menu-access.service';
 
 const ADMINISTRATOR_PROFILE = 3;
 
@@ -12,7 +12,7 @@ export const userManagementGuard: CanActivateFn = () => {
     return router.createUrlTree(['/home']);
   }
 
-  return inject(SettingsAccessService).consume()
+  return inject(MenuAccessService).consume()
     ? true
     : router.createUrlTree(['/home']);
 };

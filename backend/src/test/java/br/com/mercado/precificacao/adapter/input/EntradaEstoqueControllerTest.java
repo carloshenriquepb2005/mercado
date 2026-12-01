@@ -4,6 +4,7 @@ import br.com.mercado.precificacao.adapter.exception.GlobalExceptionHandler;
 import br.com.mercado.precificacao.adapter.input.controller.EntradaEstoqueController;
 import br.com.mercado.precificacao.adapter.input.mapper.EntradaEstoqueInputMapper;
 import br.com.mercado.precificacao.adapter.input.request.RegistrarEntradaEstoqueRequest;
+import br.com.mercado.precificacao.core.exception.CredenciaisInvalidasException;
 import br.com.mercado.precificacao.core.exception.EstoqueLimiteExcedidoException;
 import br.com.mercado.precificacao.core.exception.ProdutoNaoEncontradoException;
 import br.com.mercado.precificacao.core.model.EntradaEstoque;
@@ -36,6 +37,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class EntradaEstoqueControllerTest {
     private static final String URL = "/api/produtos/15/entrada-estoque";
+    private static final String USUARIO = "\"usuario\":{\"username\":\"Maria\",\"password\":\"1234\"}";
+    private static final String CORPO_MINIMO = "{\"quantidade\":1,\"precoCusto\":1," + USUARIO + "}";
 
     private RegistrarEntradaEstoqueInputPort registrar;
     private MockMvc mockMvc;
@@ -52,13 +55,13 @@ class EntradaEstoqueControllerTest {
     @Test
     void deveRetornar200ComValoresAnterioresEAtuais() throws Exception {
         // Arrange
-        when(registrar.executar(15L, new BigDecimal("12.500"), new BigDecimal("7.35"), null))
+        when(registrar.executar("Maria", "1234", 15L, new BigDecimal("12.500"), new BigDecimal("7.35"), null))
                 .thenReturn(new EntradaEstoque(15L, new BigDecimal("18.500"), new BigDecimal("31.000"),
                         new BigDecimal("6.90"), new BigDecimal("7.35")));
 
         // Act / Assert
         mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"quantidade\":12.500,\"precoCusto\":7.35}"))
+                        .content("{\"quantidade\":12.500,\"precoCusto\":7.35," + USUARIO + "}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.produtoId").value(15))
                 .andExpect(jsonPath("$.estoqueAnterior").value(18.500))
@@ -70,78 +73,94 @@ class EntradaEstoqueControllerTest {
     @Test
     void deveRepassarDataDeVencimentoInformada() throws Exception {
         // Arrange
-        when(registrar.executar(any(), any(), any(), any())).thenReturn(
+        when(registrar.executar(any(), any(), any(), any(), any(), any())).thenReturn(
                 new EntradaEstoque(15L, BigDecimal.ZERO, BigDecimal.ONE, null, BigDecimal.ONE));
 
         // Act
         mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"quantidade\":1,\"precoCusto\":1,\"dataVencimento\":\"2027-03-15\"}"))
+                        .content("{\"quantidade\":1,\"precoCusto\":1,\"dataVencimento\":\"2027-03-15\","
+                                + USUARIO + "}"))
                 .andExpect(status().isOk());
 
         // Assert
-        verify(registrar).executar(15L, new BigDecimal("1"), new BigDecimal("1"), LocalDate.of(2027, 3, 15));
+        verify(registrar).executar("Maria", "1234", 15L, new BigDecimal("1"), new BigDecimal("1"),
+                LocalDate.of(2027, 3, 15));
     }
 
     @Test
     void deveTratarDataDeVencimentoOmitidaNulaOuVaziaComoNaoInformada() throws Exception {
         // Arrange
-        when(registrar.executar(any(), any(), any(), any())).thenReturn(
+        when(registrar.executar(any(), any(), any(), any(), any(), any())).thenReturn(
                 new EntradaEstoque(15L, BigDecimal.ZERO, BigDecimal.ONE, null, BigDecimal.ONE));
 
         // Act
         for (String body : new String[]{
-                "{\"quantidade\":1,\"precoCusto\":1}",
-                "{\"quantidade\":1,\"precoCusto\":1,\"dataVencimento\":null}",
-                "{\"quantidade\":1,\"precoCusto\":1,\"dataVencimento\":\"\"}"}) {
+                "{\"quantidade\":1,\"precoCusto\":1," + USUARIO + "}",
+                "{\"quantidade\":1,\"precoCusto\":1,\"dataVencimento\":null," + USUARIO + "}",
+                "{\"quantidade\":1,\"precoCusto\":1,\"dataVencimento\":\"\"," + USUARIO + "}"}) {
             mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(body))
                     .andExpect(status().isOk());
         }
 
         // Assert
         verify(registrar, org.mockito.Mockito.times(3))
-                .executar(15L, new BigDecimal("1"), new BigDecimal("1"), null);
+                .executar("Maria", "1234", 15L, new BigDecimal("1"), new BigDecimal("1"), null);
     }
 
     @Test
     void deveRejeitarDadosInvalidosCom400SemChamarOUseCase() throws Exception {
         for (String body : new String[]{
                 "{}",
-                "{\"precoCusto\":1}",
-                "{\"quantidade\":1}",
-                "{\"quantidade\":0,\"precoCusto\":1}",
-                "{\"quantidade\":-1,\"precoCusto\":1}",
-                "{\"quantidade\":1.0001,\"precoCusto\":1}",
-                "{\"quantidade\":10000000,\"precoCusto\":1}",
-                "{\"quantidade\":1,\"precoCusto\":0}",
-                "{\"quantidade\":1,\"precoCusto\":1.001}",
-                "{\"quantidade\":1,\"precoCusto\":100000000}",
-                "{\"quantidade\":1,\"precoCusto\":1,\"dataVencimento\":\"15/03/2027\"}",
-                "{\"quantidade\":1,\"precoCusto\":1,\"dataVencimento\":\"2027-02-30\"}",
-                "{\"quantidade\":\"abc\",\"precoCusto\":1}",
+                "{\"precoCusto\":1," + USUARIO + "}",
+                "{\"quantidade\":1," + USUARIO + "}",
+                "{\"quantidade\":1,\"precoCusto\":1}",
+                "{\"quantidade\":0,\"precoCusto\":1," + USUARIO + "}",
+                "{\"quantidade\":-1,\"precoCusto\":1," + USUARIO + "}",
+                "{\"quantidade\":1.0001,\"precoCusto\":1," + USUARIO + "}",
+                "{\"quantidade\":10000000,\"precoCusto\":1," + USUARIO + "}",
+                "{\"quantidade\":1,\"precoCusto\":0," + USUARIO + "}",
+                "{\"quantidade\":1,\"precoCusto\":1.001," + USUARIO + "}",
+                "{\"quantidade\":1,\"precoCusto\":100000000," + USUARIO + "}",
+                "{\"quantidade\":1,\"precoCusto\":1,\"dataVencimento\":\"15/03/2027\"," + USUARIO + "}",
+                "{\"quantidade\":1,\"precoCusto\":1,\"dataVencimento\":\"2027-02-30\"," + USUARIO + "}",
+                "{\"quantidade\":\"abc\",\"precoCusto\":1," + USUARIO + "}",
                 "nao-e-json"}) {
             mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(body))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("DADOS_INVALIDOS"))
                     .andExpect(content().string(not(containsString("stackTrace"))));
         }
-        verify(registrar, never()).executar(any(), any(), any(), any());
+        verify(registrar, never()).executar(any(), any(), any(), any(), any(), any());
     }
 
     @Test
     void deveRejeitarIdNaoNumericoCom400() throws Exception {
         mockMvc.perform(post("/api/produtos/abc/entrada-estoque").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"quantidade\":1,\"precoCusto\":1}"))
+                        .content(CORPO_MINIMO))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void deveRetornar401SemExporASenhaQuandoCredenciaisForemInvalidas() throws Exception {
+        // Arrange
+        when(registrar.executar(any(), any(), any(), any(), any(), any()))
+                .thenThrow(new CredenciaisInvalidasException());
+
+        // Act / Assert
+        mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(CORPO_MINIMO))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("CREDENCIAIS_INVALIDAS"))
+                .andExpect(content().string(not(containsString("1234"))));
     }
 
     @Test
     void deveRetornar404QuandoProdutoNaoExiste() throws Exception {
         // Arrange
-        when(registrar.executar(any(), any(), any(), any())).thenThrow(new ProdutoNaoEncontradoException());
+        when(registrar.executar(any(), any(), any(), any(), any(), any()))
+                .thenThrow(new ProdutoNaoEncontradoException());
 
         // Act / Assert
-        mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"quantidade\":1,\"precoCusto\":1}"))
+        mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(CORPO_MINIMO))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("PRODUTO_NAO_ENCONTRADO"));
     }
@@ -149,11 +168,11 @@ class EntradaEstoqueControllerTest {
     @Test
     void deveRetornar400QuandoLimiteDeEstoqueForExcedido() throws Exception {
         // Arrange
-        when(registrar.executar(any(), any(), any(), any())).thenThrow(new EstoqueLimiteExcedidoException());
+        when(registrar.executar(any(), any(), any(), any(), any(), any()))
+                .thenThrow(new EstoqueLimiteExcedidoException());
 
         // Act / Assert
-        mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"quantidade\":1,\"precoCusto\":1}"))
+        mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(CORPO_MINIMO))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("DADOS_INVALIDOS"));
     }
@@ -161,12 +180,11 @@ class EntradaEstoqueControllerTest {
     @Test
     void deveRetornar503QuandoBancoIndisponivel() throws Exception {
         // Arrange
-        when(registrar.executar(any(), any(), any(), any()))
+        when(registrar.executar(any(), any(), any(), any(), any(), any()))
                 .thenThrow(new DataAccessResourceFailureException("jdbc://segredo"));
 
         // Act / Assert
-        mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"quantidade\":1,\"precoCusto\":1}"))
+        mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(CORPO_MINIMO))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.code").value("BANCO_INDISPONIVEL"))
                 .andExpect(content().string(not(containsString("segredo"))));
@@ -184,10 +202,11 @@ class EntradaEstoqueControllerTest {
         try (var factory = Validation.buildDefaultValidatorFactory()) {
             Validator validator = factory.getValidator();
             var violacoes = validator.forExecutables().validateParameters(
-                    controller, metodo, new Object[]{0L, new RegistrarEntradaEstoqueRequest(null, null, null)});
+                    controller, metodo,
+                    new Object[]{0L, new RegistrarEntradaEstoqueRequest(null, null, null, null)});
 
-            // Assert: id não positivo + quantidade e custo obrigatórios
-            assertThat(violacoes).hasSize(3);
+            // Assert: id não positivo + quantidade, custo e credenciais obrigatórios
+            assertThat(violacoes).hasSize(4);
         }
     }
 }

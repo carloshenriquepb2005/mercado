@@ -15,13 +15,19 @@ import jakarta.validation.constraints.Positive;
 public interface EntradaEstoqueControllerSwagger {
     @Operation(summary = "Registra a entrada no estoque de um produto pelo ID",
             description = "Soma a quantidade ao ESTOQUE_ATUAL e grava PRECO_CUSTO e DATA_ATUALIZACAO "
-                    + "em uma única instrução. DATA_VENCIMENTO só é gravada quando informada.")
+                    + "em uma única instrução. DATA_VENCIMENTO só é gravada quando informada. "
+                    + "Exige as credenciais do usuário (qualquer perfil), revalidadas a cada chamada. "
+                    + "Grava em logs_alteracoes (ENTRADA_ESTOQUE_APP) na mesma transação: uma linha para "
+                    + "ESTOQUE_ATUAL, uma para PRECO_CUSTO se mudou e uma para DATA_VENCIMENTO se informada.")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(
             content = @Content(examples = @ExampleObject(
-                    value = "{\"quantidade\":12.500,\"precoCusto\":7.35,\"dataVencimento\":\"2027-03-15\"}")))
+                    value = "{\"quantidade\":12.500,\"precoCusto\":7.35,\"dataVencimento\":\"2027-03-15\","
+                            + "\"usuario\":{\"username\":\"Maria\",\"password\":\"senha\"}}")))
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Entrada registrada"),
             @ApiResponse(responseCode = "400", description = "ID, quantidade, custo ou data inválidos",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Credenciais do usuário inválidas",
                     content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
             @ApiResponse(responseCode = "404", description = "Produto não encontrado",
                     content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),

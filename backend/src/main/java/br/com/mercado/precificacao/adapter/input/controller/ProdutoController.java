@@ -42,7 +42,8 @@ public class ProdutoController implements ProdutoControllerSwagger {
     public ResponseEntity<Void> atualizar(
             @PathVariable Long id,
             @RequestBody AtualizarPrecoRequest request) {
-        atualizarPrecoInputPort.executar(id, request.novoPreco());
+        atualizarPrecoInputPort.executar(
+                request.usuario().username(), request.usuario().password(), id, request.novoPreco());
         return ResponseEntity.noContent().build();
     }
 }

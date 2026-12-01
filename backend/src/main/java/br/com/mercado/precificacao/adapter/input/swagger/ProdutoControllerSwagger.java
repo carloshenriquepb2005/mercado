@@ -26,12 +26,18 @@ public interface ProdutoControllerSwagger {
     })
     ProdutoResponse buscar(String ean);
 
-    @Operation(summary = "Atualiza somente o preço de venda pelo ID do produto")
+    @Operation(summary = "Atualiza somente o preço de venda pelo ID do produto",
+            description = "Exige as credenciais do usuário (qualquer perfil), revalidadas a cada chamada. "
+                    + "Grava uma linha em logs_alteracoes (ALTERACAO_PRECO_APP) na mesma transação, "
+                    + "exceto quando o novo preço é igual ao atual.")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(
-            content = @Content(examples = @ExampleObject(value = "{\"novoPreco\":10.50}")))
+            content = @Content(examples = @ExampleObject(
+                    value = "{\"novoPreco\":10.50,\"usuario\":{\"username\":\"Maria\",\"password\":\"senha\"}}")))
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Preço atualizado"),
             @ApiResponse(responseCode = "400", description = "ID ou preço inválido",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Credenciais do usuário inválidas",
                     content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
             @ApiResponse(responseCode = "404", description = "Produto não encontrado",
                     content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),

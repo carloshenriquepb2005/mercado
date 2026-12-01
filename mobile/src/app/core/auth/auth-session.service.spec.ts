@@ -42,6 +42,17 @@ describe('AuthSessionService', () => {
     expect(JSON.stringify({ ...sessionStorage }) + JSON.stringify({ ...localStorage })).not.toContain('nova');
   });
 
+  it('expõe as credenciais do usuário logado de qualquer perfil', () => {
+    const session = TestBed.inject(AuthSessionService);
+    session.start({ codigo: 7, username: 'Maria', displayName: 'Maria', perfil: 1 }, false, '1234');
+
+    expect(session.userCredentials()).toEqual({ username: 'Maria', password: '1234' });
+  });
+
+  it('não expõe credenciais sem sessão iniciada', () => {
+    expect(TestBed.inject(AuthSessionService).userCredentials()).toBeNull();
+  });
+
   it('não guarda senha sem sessão iniciada', () => {
     const session = TestBed.inject(AuthSessionService);
     session.updateAdminPassword('nova');

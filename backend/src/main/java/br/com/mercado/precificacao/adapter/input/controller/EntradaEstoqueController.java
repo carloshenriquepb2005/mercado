@@ -31,6 +31,7 @@ public class EntradaEstoqueController implements EntradaEstoqueControllerSwagger
             @PathVariable Long id,
             @RequestBody RegistrarEntradaEstoqueRequest request) {
         return entradaEstoqueInputMapper.toResponse(registrarEntradaInputPort.executar(
-                id, request.quantidade(), request.precoCusto(), request.dataVencimento()));
+                request.usuario().username(), request.usuario().password(), id,
+                request.quantidade(), request.precoCusto(), request.dataVencimento()));
     }
 }

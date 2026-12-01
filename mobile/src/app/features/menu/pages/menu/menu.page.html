@@ -1,0 +1,52 @@
+<app-header title="Menu" backHref="/home" />
+
+<ion-content class="page-content">
+  <main class="menu-shell">
+    <section class="intro">
+      <h1>Configurações do aplicativo</h1>
+      <p>Gerencie o dispositivo e sua conexão com o servidor local.</p>
+    </section>
+
+    <section class="menu-group" aria-label="Configurações de conexão">
+      <button type="button" (click)="openServerConfiguration()">
+        <span class="option-icon"><ion-icon name="server-outline" /></span>
+        <span class="option-copy">
+          <strong>Configuração do servidor</strong>
+          <small>Alterar IP e testar a conexão</small>
+        </span>
+        <ion-icon name="chevron-forward-outline" />
+      </button>
+      <button type="button" class="history-option" (click)="openMyHistory()">
+        <span class="option-icon"><ion-icon name="time-outline" /></span>
+        <span class="option-copy">
+          <strong>Meu histórico</strong>
+          <small>Suas alterações de preço e estoque</small>
+        </span>
+        <ion-icon name="chevron-forward-outline" />
+      </button>
+      @if (isAdministrator()) {
+        <button type="button" class="logs-option" (click)="openChangeLogs()">
+          <span class="option-icon"><ion-icon name="document-text-outline" /></span>
+          <span class="option-copy">
+            <strong>Logs de alterações</strong>
+            <small>Consultar alterações de preço e estoque</small>
+          </span>
+          <ion-icon name="chevron-forward-outline" />
+        </button>
+      }
+    </section>
+  </main>
+  <app-bottom-navigation active="menu" />
+</ion-content>
+
+@if (logsModalOpen()) {
+  <app-cashier-password-modal icon="document-text-outline"
+    description="Informe a senha do caixa para abrir os logs de alterações."
+    (confirmed)="confirmLogsAccess()" (closed)="closeLogsModal()" />
+}
+
+@if (modalOpen()) {
+  <app-cashier-password-modal icon="server-outline"
+    description="Informe a senha do caixa para abrir a configuração do servidor."
+    (confirmed)="confirmAccess()" (closed)="closeModal()" />
+}

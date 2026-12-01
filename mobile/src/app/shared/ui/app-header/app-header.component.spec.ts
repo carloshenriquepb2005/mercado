@@ -22,11 +22,11 @@ describe('AppHeaderComponent', () => {
 
   it('preserva título específico e botão de voltar', () => {
     const fixture = TestBed.createComponent(AppHeaderComponent);
-    fixture.componentRef.setInput('title', 'Ajustes');
+    fixture.componentRef.setInput('title', 'Menu');
     fixture.componentRef.setInput('backHref', '/home');
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Ajustes');
+    expect(fixture.nativeElement.textContent).toContain('Menu');
     expect(fixture.nativeElement.querySelector('.brand-logo')).toBeNull();
     const backButton = fixture.nativeElement.querySelector('ion-back-button') as HTMLIonBackButtonElement;
     expect(backButton.defaultHref).toBe('/home');

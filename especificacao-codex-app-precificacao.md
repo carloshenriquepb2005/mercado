@@ -178,7 +178,7 @@ CODIGO_PRODUTO    varchar(13)
 - O incremento do estoque deve ser feito no banco (`ESTOQUE_ATUAL = COALESCE(ESTOQUE_ATUAL, 0) + :quantidade`), nunca por "ler, somar em memória e gravar", pois o sistema legado também altera `ESTOQUE_ATUAL` (vendas).
 - Estoque e custo são alterados na mesma instrução: ou ambos, ou nenhum.
 - Não alterar `PRECO_UNITARIO` nem qualquer outra coluna nesta operação. Em especial, **não** atualizar `DATA_ULTIMA_COMPRA`. A alteração de preço (fluxo existente) continua gravando somente `PRECO_UNITARIO`, sem `DATA_ATUALIZACAO`.
-- Proibido: `INSERT`, `DELETE`, alteração de schema e migrations.
+- Proibido em `produtos`: `INSERT`, `DELETE`, alteração de schema e migrations. A única outra escrita da operação é o registro de auditoria em `logs_alteracoes`, na **mesma transação** do `UPDATE` (seção 17).
 
 ## 15.3 Regras de negócio (somente em UseCase e Service)
 
@@ -195,13 +195,15 @@ CODIGO_PRODUTO    varchar(13)
 
 ```text
 POST /api/produtos/{id}/entrada-estoque
-Body: { "quantidade": 12.500, "precoCusto": 7.35, "dataVencimento": "2027-03-15" }
-      ("dataVencimento" é opcional; omitido ou nulo = coluna não alterada)
+Body: { "quantidade": 12.500, "precoCusto": 7.35, "dataVencimento": "2027-03-15",
+        "usuario": { "username": "Maria", "password": "1234" } }
+      ("dataVencimento" é opcional; omitido ou nulo = coluna não alterada;
+       "usuario" é obrigatório e vale qualquer perfil — ver seção 17)
 
 200: { "produtoId": 150,
        "estoqueAnterior": 18.500, "estoqueAtual": 31.000,
        "precoCustoAnterior": 6.90, "precoCustoAtual": 7.35 }
-400 DADOS_INVALIDOS | 404 PRODUTO_NAO_ENCONTRADO | 503 BANCO_INDISPONIVEL
+400 DADOS_INVALIDOS | 401 CREDENCIAIS_INVALIDAS | 404 PRODUTO_NAO_ENCONTRADO | 503 BANCO_INDISPONIVEL
 ```
 
 `GET /api/produtos/{ean}` passa a retornar também `precoCusto`, mapeado de `PRECO_CUSTO`.
@@ -216,8 +218,8 @@ Não existe tabela de idempotência e não é permitido criá-la. Para evitar so
 
 ## 15.6 Fora de escopo desta feature
 
-- Alterações em logs: nenhum log novo é criado nesta fase, e os logs existentes são mantidos como estão. O registro em log do sucesso da entrada fica para uma etapa futura.
-- Histórico de entradas em banco, cadastro/exclusão de produtos, alteração de `PRECO_UNITARIO`, cache offline.
+- O registro de auditoria do sucesso da entrada é a feature da seção 17.
+- Cadastro/exclusão de produtos, alteração de `PRECO_UNITARIO` neste fluxo, cache offline.
 
 ---
 
@@ -225,7 +227,7 @@ Não existe tabela de idempotência e não é permitido criá-la. Para evitar so
 
 ## 16.1 Fluxo
 
-1. Na **Home**, usuários logados com `PERFIL = 3` veem o card **Usuários**, que substitui o antigo card "Configurações" (a reconfiguração do servidor continua em **Ajustes**, pelo menu inferior). Para os demais perfis o card não aparece e a rota `/usuarios` redireciona para `/home`.
+1. Na **Home**, usuários logados com `PERFIL = 3` veem o card **Usuários**, que substitui o antigo card "Configurações" (a reconfiguração do servidor continua no **Menu**, pelo botão inferior). Para os demais perfis o card não aparece e a rota `/usuarios` redireciona para `/home`.
 2. Ao tocar no card, o app pede a **senha do caixa** (mesmo modal da Configuração do servidor) e abre `/usuarios`.
 3. A tela mostra, de cima para baixo: o botão **"Novo usuário"** (destacado, na largura da tela), a busca por nome, **filtros rápidos por perfil** ("Todos" e um chip por perfil de `perfil_acesso`, com a quantidade; tocar no chip ativo remove o filtro) e a **tabela** com todos os usuários (nome e perfil), ordenada por nome. A tabela é **paginada de 20 em 20 quando o filtro atual tem mais de 20 usuários**; busca e filtro voltam à primeira página. O usuário logado aparece com "(você)".
 4. **"Novo usuário"** abre uma folha inferior com o formulário em modo cadastro: **nome**, **senha** e **perfil** (combobox preenchida com `perfil_acesso`), todos obrigatórios.
@@ -314,6 +316,97 @@ Body: { "senha": "nova", "perfil": 2,
 - A senha continua em texto puro (requisito atual) e a API continua sem token; a API revalida o administrador a cada cadastro, edição e listagem.
 - Se o administrador troca a própria senha, o app atualiza a senha mantida em memória. Se a senha ou o perfil de **outro** administrador for alterado, a sessão dele fica defasada: a próxima chamada recebe `401`/`403` e o app pede novo login.
 - Log em `info` apenas de `codigo`, `perfil` (e, na edição, `senhaAlterada=true|false`). Nunca registrar senha (própria ou do administrador).
+- O mesmo modelo de credenciais no corpo, revalidadas a cada chamada, vale para a alteração de preço, a entrada no estoque e a consulta de logs (seção 17).
+
+---
+
+# 17. Feature — Auditoria de alterações de preço e estoque
+
+## 17.1 Objetivo
+
+Registrar, em tabela própria do app, **somente as alterações bem-sucedidas** de preço (`PATCH /api/produtos/{id}`) e de entrada no estoque (`POST /api/produtos/{id}/entrada-estoque`), com quem fez, quando, em qual produto e os valores antigo e novo. O administrador (`PERFIL = 3`) consulta esses registros em **Menu › Logs de alterações**, e cada usuário vê as próprias alterações em **Menu › Meu histórico** (seção 17.7).
+
+## 17.2 Tabela `logs_alteracoes` (nova, exclusiva do app)
+
+Não é tabela legada: foi criada para o app por exceção autorizada às restrições da seção 50. O DDL fica em `docs/sql/logs_alteracoes.sql` e é executado **manualmente** pelo DBA (sem migrations; `ddl-auto: none`). MySQL 5.5, `InnoDB`, `latin1`.
+
+| Coluna | Tipo | Conteúdo |
+|---|---|---|
+| `ID` | `int(10) unsigned` PK, auto_increment | gerado pelo banco |
+| `DATA_HORA` | `datetime` NOT NULL | gravada pelo app (`Clock`, `America/Sao_Paulo`); igual em todas as linhas de uma operação |
+| `USUARIO` | `varchar(15)` NOT NULL | `usuarios.NOME` autenticado na requisição |
+| `TABELA` | `varchar(50)` NOT NULL | `produtos` |
+| `CODIGO_PRODUTO` | `varchar(13)` NOT NULL | cópia de `produtos.CODIGO_PRODUTO` |
+| `DESCRICAO_PRODUTO` | `varchar(60)` NOT NULL | cópia de `produtos.DESCRICAO` |
+| `ACAO` | `varchar(30)` NOT NULL | enum `AcaoLog`: `ALTERACAO_PRECO_APP` ou `ENTRADA_ESTOQUE_APP` (sufixo `_APP` identifica os registros do app) |
+| `CAMPO` | `varchar(30)` NOT NULL | coluna alterada: `PRECO_UNITARIO`, `ESTOQUE_ATUAL`, `PRECO_CUSTO` ou `DATA_VENCIMENTO` |
+| `VALOR_ANTIGO` / `VALOR_NOVO` | `varchar(255)` NULL | texto: preços com 2 casas (`9.50`), estoque com 3 (`31.000`), data `yyyy-MM-dd` |
+
+Sem chave estrangeira para tabelas legadas. Índices: `DATA_HORA`, (`CODIGO_PRODUTO`, `DATA_HORA`) e (`USUARIO`, `DATA_HORA`). O usuário do banco recebe `GRANT SELECT, INSERT` na tabela; **nunca** `UPDATE` ou `DELETE`.
+
+## 17.3 O que é gravado
+
+Uma linha por **campo que de fato mudou**, todas com o mesmo `DATA_HORA`:
+
+- **Alteração de preço:** uma linha `PRECO_UNITARIO`. Se o novo preço for numericamente igual ao atual, a API responde `204` como antes e **nenhuma linha é gravada**. O app evita esse caso na origem: ao digitar o mesmo preço, a tela exibe o aviso "o novo preço é igual ao preço atual" e mantém o botão de salvar desabilitado (a API segue tolerante a clientes que enviem o mesmo valor). Preço antigo nulo grava `VALOR_ANTIGO = NULL`.
+- **Entrada no estoque:** `ESTOQUE_ATUAL` sempre (a quantidade é maior que zero, então há ao menos uma linha); `PRECO_CUSTO` somente se mudou; `DATA_VENCIMENTO` somente se informada, com `VALOR_ANTIGO = NULL` porque a coluna é somente de escrita no legado. Estoque nulo conta como `0.000`.
+- Operações que falham (credenciais, dados inválidos, produto inexistente, limite de estoque, banco) **não** geram log.
+
+## 17.4 Identidade e transação
+
+- Os dois endpoints passam a exigir `"usuario": { "username", "password" }` no corpo (qualquer perfil). A API autentica como no login (`401` `CREDENCIAIS_INVALIDAS`) e grava o `NOME` confirmado. A senha nunca é registrada. Corpo sem `usuario` retorna `400`.
+- Na API, o caso de uso executa tudo em **uma transação** (`ExecutarEmTransacaoOutputPort`): leitura do produto com bloqueio (`SELECT ... FOR UPDATE`, para o valor antigo ser exato), `UPDATE` em `produtos` e `INSERT` do log. Se o log falhar, a alteração é desfeita (`503`). Todo sucesso tem log.
+- A hora e as linhas são montadas pelo `LogAlteracaoService`; os adapters apenas persistem.
+
+## 17.5 Consulta (somente perfil 3)
+
+```text
+POST /api/logs-alteracoes/consulta
+Body: { "administrador": { "username": "Carlos", "password": "senha" },
+        "busca": "maria", "acao": "ALTERACAO_PRECO_APP",
+        "dataInicial": "2026-11-01", "horaInicial": "08:00",
+        "dataFinal": "2026-11-30", "horaFinal": "18:30",
+        "pagina": 0, "tamanho": 20 }
+      (todos os filtros são opcionais)
+
+200: { "itens": [ { "id", "dataHora", "usuario", "tabela", "codigoProduto", "descricaoProduto",
+                    "acao", "campo", "valorAntigo", "valorNovo" } ],
+       "pagina": 0, "tamanho": 20, "totalElementos": 41, "totalPaginas": 3 }
+400 DADOS_INVALIDOS | 401 CREDENCIAIS_INVALIDAS | 403 ACESSO_NEGADO | 503 BANCO_INDISPONIVEL
+```
+
+Ordenação `DATA_HORA` e `ID` decrescentes. Paginação no servidor: página a partir de 0, tamanho padrão 20 e máximo 50. Somente leitura.
+
+Regras de filtro (somente em `LogAlteracaoService`):
+
+- **`busca`:** texto livre único, com `trim` e no máximo 60 caracteres. Procura, de forma **parcial e sem diferenciar maiúsculas**, em `USUARIO`, `CODIGO_PRODUTO` e `DESCRICAO_PRODUTO` (basta casar em um dos três). `%`, `_` e `\` digitados valem como texto comum. Não existem mais filtros separados de usuário e de código do produto.
+- **Período com hora (`HH:mm`):** a hora exige a data correspondente (`horaInicial` sem `dataInicial`, ou `horaFinal` sem `dataFinal`, retorna `400`). Sem `horaInicial` o período começa às 00:00; sem `horaFinal` ele vai até o fim do dia final; com `horaFinal`, o **minuto informado é incluído** (segundos são descartados).
+- **`400`** para: busca maior que 60 caracteres, hora sem data, início do período posterior ao fim, página negativa e tamanho fora de 1–50.
+- O filtro por nome exato de usuário existe apenas internamente, para o histórico pessoal (seção 17.7); a requisição do administrador não o aceita.
+
+## 17.6 App
+
+- No **Menu** (botão inferior, com ícone de menu), o item "Logs de alterações" **só é exibido para `perfil === 3`**; os demais perfis não o veem na tela, e a rota `/menu/logs` também os devolve ao Menu. Ao tocar no item, o app pede a **senha do caixa** (validada em `senha.SENHA_CAIXA`, de uso único, como na gestão de usuários) e só então abre `/menu/logs`. A rota é protegida por guard: exige perfil 3 **e** a senha do caixa recém-validada; sem uma das duas, volta ao Menu (recarregar a tela exige a senha de novo).
+- A tela da consulta tem, de cima para baixo: (1) uma **barra de pesquisa única** ("Buscar por usuário, código ou produto"), aplicada sozinha 400 ms depois de parar de digitar ou na hora com Enter; (2) uma linha com os **filtros rápidos de ação** ("Todas", "Alteração de preço" e "Entrada no estoque", aplicados ao tocar) e o **ícone de funil** (`funnel-outline`), que abre o modal de **filtros avançados**. **Por padrão o período é o mês atual**, do primeiro ao último dia (data do aparelho), aplicado já na primeira consulta; a linha "Período: 01/11/2026 a 30/11/2026" mostra o que está filtrado. O modal tem o período com **data e hora** de início ("De") e de fim ("Até"), o atalho "Usar o mês atual" (preenche o rascunho) e os botões "Aplicar" e "Todas as datas" (remove o período e mostra registros de qualquer data); fechar sem aplicar descarta o rascunho. O funil mostra uma bolinha com a quantidade de datas ativas (inicial e final) Abaixo ficam os cartões com data/hora, ação, produto, campo e valores antigo → novo, e a paginação de 20 em 20 feita pela API. Busca, ação e período se combinam.
+- Validação no modal (e na API): hora só com a data correspondente e início do período não posterior ao fim. Uma nova consulta cancela a anterior, para uma resposta antiga não sobrescrever a mais recente.
+- As telas de alteração de preço e de entrada no estoque enviam as credenciais do usuário logado (mantidas só em memória). Sem a senha em memória a ação falha com "Sua sessão expirou" e a tela de logs pede novo login. Na entrada no estoque, `401` é tratado como "nada foi gravado" (não dispara a recarga do produto).
+
+## 17.7 Histórico pessoal ("Meu histórico")
+
+Qualquer usuário (perfis 1, 2 e 3) vê **somente as próprias** alterações, no **Menu › Meu histórico**, sem senha do caixa (é o histórico do próprio usuário e a API revalida a senha dele a cada consulta). Não altera a tabela nem o `GRANT`: é o mesmo `SELECT` da seção 17.5, filtrado pelo usuário autenticado.
+
+```text
+POST /api/logs-alteracoes/meu-historico
+Body: { "usuario": { "username": "Maria", "password": "1234" }, "pagina": 0, "tamanho": 20 }
+      ("pagina" e "tamanho" são opcionais)
+
+200: o mesmo formato da seção 17.5 ({ "itens": [...], "pagina", "tamanho", "totalElementos", "totalPaginas" })
+400 DADOS_INVALIDOS | 401 CREDENCIAIS_INVALIDAS | 503 BANCO_INDISPONIVEL
+```
+
+- **Segurança:** o corpo não tem campo de filtro. O caso de uso autentica e filtra por `usuarios.NOME` do usuário autenticado, sem datas, produto nem ação; ninguém consulta o histórico de outro, nem o perfil 3 por este endpoint. Não há `403`. Ordenação `DATA_HORA` e `ID` decrescentes; página a partir de 0, tamanho padrão 20 e máximo 50.
+- **Tela:** cada operação é um cartão com data/hora, produto (descrição e código), rótulo da ação e **somente os campos que mudaram** ("Campo: antigo → novo"). As linhas de uma operação (até 3 numa entrada no estoque) chegam contíguas e o app as agrupa por (`dataHora`, `codigoProduto`). A lista usa "Carregar mais" e, se uma operação ficar dividida entre duas páginas, o app a junta ao anexar a página seguinte. Sem registros: "Você ainda não fez alterações.". Sem a senha em memória, o app pede novo login.
+- A rota `/menu/historico` exige apenas sessão e servidor configurados (sem guard de perfil nem de senha do caixa).
 
 ---
 
@@ -349,6 +442,7 @@ Registrar:
 - indisponibilidade do banco;
 - tentativas de atualização;
 - atualizações do banco concluídas com sucesso;
+- quantidade de linhas de auditoria gravadas (seção 17), sem credenciais;
 - erros inesperados.
 
 Não registrar:
@@ -392,8 +486,9 @@ Gerar APK assinado.
 
 Não se deve:
 
-- alterar tabelas;
-- criar migrations;
+- alterar tabelas legadas;
+- criar migrations (a tabela `logs_alteracoes` é criada somente pelo script manual `docs/sql/logs_alteracoes.sql`, executado pelo DBA);
+- gravar em `logs_alteracoes` além de `INSERT`, ou executar `UPDATE`/`DELETE` nela (seção 17);
 - cadastrar produtos;
 - excluir produtos;
 - gravar em `usuarios` além do `INSERT` de `NOME`/`SENHA`/`PERFIL` e do `UPDATE` de `SENHA`/`PERFIL` pelo `CODIGO` (seção 16), alterar o `NOME` de um usuário, excluir usuários, ler ou devolver `SENHA` na listagem, ou gravar em `perfil_acesso`;

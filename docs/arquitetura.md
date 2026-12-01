@@ -53,7 +53,7 @@ app/
 │   ├── home/
 │   ├── product-pricing/
 │   ├── scanner/
-│   ├── settings/
+│   ├── menu/
 │   ├── stock-entry/
 │   └── user-management/
 ├── shared/     # UI, pipes, validadores e utilitários reutilizáveis

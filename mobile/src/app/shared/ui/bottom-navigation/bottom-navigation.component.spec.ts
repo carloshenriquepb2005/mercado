@@ -16,18 +16,18 @@ describe('BottomNavigationComponent', () => {
 
   afterEach(() => router.navigateByUrl.calls.reset());
 
-  it('exibe somente Início, Scanner e Ajustes, sem o botão Etiquetas', () => {
+  it('exibe somente Início, Scanner e Menu, sem o botão Etiquetas', () => {
     const fixture = TestBed.createComponent(BottomNavigationComponent);
     fixture.detectChanges();
 
     const labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'))
       .map((button) => button.textContent?.trim());
-    expect(labels).toEqual(['Início', 'Scanner', 'Ajustes']);
+    expect(labels).toEqual(['Início', 'Scanner', 'Menu']);
   });
 
   it('marca o item ativo e navega pelos botões', () => {
     const fixture = TestBed.createComponent(BottomNavigationComponent);
-    fixture.componentRef.setInput('active', 'settings');
+    fixture.componentRef.setInput('active', 'menu');
     fixture.detectChanges();
 
     const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'));
@@ -37,6 +37,6 @@ describe('BottomNavigationComponent', () => {
     buttons[0].click();
     buttons[1].click();
     buttons[2].click();
-    expect(router.navigateByUrl.calls.allArgs()).toEqual([['/home'], ['/scanner/consulta'], ['/ajustes']]);
+    expect(router.navigateByUrl.calls.allArgs()).toEqual([['/home'], ['/scanner/consulta'], ['/menu']]);
   });
 });

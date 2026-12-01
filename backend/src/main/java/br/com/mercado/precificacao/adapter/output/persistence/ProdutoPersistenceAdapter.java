@@ -48,6 +48,12 @@ public class ProdutoPersistenceAdapter
     }
 
     @Override
+    @Transactional
+    public Optional<Produto> buscarPorIdBloqueando(Long id) {
+        return produtoRepository.buscarPorIdBloqueando(Math.toIntExact(id)).map(mapper::toDomain);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public Optional<String> buscarCodigoPrincipal(String codigoSimilar) {
         return similarRepository.buscarCodigoPrincipal(codigoSimilar);

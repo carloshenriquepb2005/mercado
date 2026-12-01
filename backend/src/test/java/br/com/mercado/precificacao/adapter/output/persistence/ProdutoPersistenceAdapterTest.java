@@ -45,6 +45,18 @@ class ProdutoPersistenceAdapterTest {
     }
 
     @Test
+    void deveBuscarPorIdBloqueandoALinha() {
+        // Arrange
+        when(produtoRepository.buscarPorIdBloqueando(1)).thenReturn(Optional.of(entity()));
+        when(produtoRepository.buscarPorIdBloqueando(2)).thenReturn(Optional.empty());
+
+        // Act / Assert
+        assertThat(adapter.buscarPorIdBloqueando(1L)).get().extracting("id").isEqualTo(1L);
+        assertThat(adapter.buscarPorIdBloqueando(2L)).isEmpty();
+        verify(produtoRepository, never()).findById(any());
+    }
+
+    @Test
     void deveBuscarSimilar() {
         when(similarRepository.buscarCodigoPrincipal("999")).thenReturn(Optional.of("123"));
         assertThat(adapter.buscarCodigoPrincipal("999")).contains("123");

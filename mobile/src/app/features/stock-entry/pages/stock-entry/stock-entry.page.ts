@@ -23,6 +23,9 @@ import { StockEntrySuccessStore } from '../../state/stock-entry-success.store';
 
 export const REFRESH_NOTICE = 'Confira o estoque atual antes de registrar novamente.';
 
+/** Respostas em que a API garante que nada foi gravado (dados, credenciais ou produto inválidos). */
+const NOTHING_WRITTEN_STATUSES: readonly number[] = [400, 401, 404];
+
 @Component({
   selector: 'app-stock-entry-page',
   standalone: true,
@@ -153,13 +156,13 @@ export class StockEntryPage implements OnInit {
   }
 
   /**
-   * Erros 400/404 indicam que nada foi gravado. Qualquer outro erro (rede, timeout, 5xx) é ambíguo:
+   * Erros 400/401/404 indicam que nada foi gravado. Qualquer outro erro (rede, timeout, 5xx) é ambíguo:
    * a entrada pode ter sido gravada, então o produto é recarregado, a quantidade é limpa e o
    * novo envio exige confirmação do atendente. Nunca há reenvio automático.
    */
   private handleSaveError(error: unknown): void {
     this.errorMessage.set(this.messageFrom(error));
-    if (error instanceof AppError && (error.status === 400 || error.status === 404)) return;
+    if (error instanceof AppError && NOTHING_WRITTEN_STATUSES.includes(error.status)) return;
 
     this.awaitingRefresh.set(true);
     this.refreshNotice.set(REFRESH_NOTICE);

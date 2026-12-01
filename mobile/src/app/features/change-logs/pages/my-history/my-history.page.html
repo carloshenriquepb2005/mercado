@@ -1,0 +1,47 @@
+<app-header title="Meu histórico" backHref="/menu" />
+
+<ion-content class="page-content">
+  <main class="page-shell history-shell">
+    @if (groups().length > 0) {
+      <ul class="history-list">
+        @for (group of groups(); track group.key) {
+          <li class="history-card">
+            <div class="top">
+              <time>{{ formatDateTime(group.dataHora) }}</time>
+              <span class="chip" [class.stock]="group.acao === 'ENTRADA_ESTOQUE_APP'">{{ actionLabel(group.acao) }}</span>
+            </div>
+            <strong class="product">{{ group.descricaoProduto }}</strong>
+            <small class="code">{{ group.codigoProduto }}</small>
+            <ul class="changes">
+              @for (change of group.changes; track change.id) {
+                <li>
+                  <span class="field">{{ formatField(change.campo) }}</span>
+                  <span class="values">
+                    <s>{{ formatValue(change.campo, change.valorAntigo) }}</s>
+                    <b aria-hidden="true">→</b>
+                    <strong>{{ formatValue(change.campo, change.valorNovo) }}</strong>
+                  </span>
+                </li>
+              }
+            </ul>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (errorMessage()) {
+      <section class="state" role="alert">
+        <p>{{ errorMessage() }}</p>
+        <button class="secondary" type="button" (click)="loadNext()">Tentar novamente</button>
+      </section>
+    } @else if (loading() && groups().length === 0) {
+      <p class="state" role="status">Carregando histórico…</p>
+    } @else if (!loading() && groups().length === 0) {
+      <p class="state">Você ainda não fez alterações.</p>
+    } @else if (hasMore()) {
+      <button class="secondary more" type="button" [disabled]="loading()" (click)="loadNext()">
+        {{ loading() ? 'Carregando…' : 'Carregar mais' }}
+      </button>
+    }
+  </main>
+</ion-content>

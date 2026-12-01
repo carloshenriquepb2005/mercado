@@ -165,8 +165,8 @@ describe('StockEntryPage', () => {
     expect(page.saving()).toBeFalse();
   });
 
-  it('em erro 400 ou 404 exibe a mensagem sem recarregar o produto nem limpar o formulário', () => {
-    for (const status of [400, 404]) {
+  it('em erro 400, 401 ou 404 exibe a mensagem sem recarregar o produto nem limpar o formulário', () => {
+    for (const status of [400, 401, 404]) {
       api.buscarPorCodigo.calls.reset();
       api.registrarEntradaEstoque.and.returnValue(throwError(() => new AppError(status, 'Falha de validação.')));
       const page = createPage();

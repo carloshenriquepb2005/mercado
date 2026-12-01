@@ -1,5 +1,6 @@
 import type { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
+import { changeLogsGuard } from './core/config/change-logs.guard';
 import { configurationGuard } from './core/config/configuration.guard';
 import { serverConfigurationGuard } from './core/config/server-configuration.guard';
 import { userManagementGuard } from './core/config/user-management.guard';
@@ -10,7 +11,7 @@ export const routes: Routes = [
     path: 'configuracao-servidor',
     canActivate: [serverConfigurationGuard],
     loadComponent: () =>
-      import('./features/settings/pages/server-configuration/server-configuration.page')
+      import('./features/menu/pages/server-configuration/server-configuration.page')
         .then((m) => m.ServerConfigurationPage)
   },
   {
@@ -65,10 +66,22 @@ export const routes: Routes = [
         .then((m) => m.StockEntrySuccessPage)
   },
   {
-    path: 'ajustes',
+    path: 'menu',
     canActivate: [configurationGuard, authGuard],
     loadComponent: () =>
-      import('./features/settings/pages/settings/settings.page').then((m) => m.SettingsPage)
+      import('./features/menu/pages/menu/menu.page').then((m) => m.MenuPage)
+  },
+  {
+    path: 'menu/historico',
+    canActivate: [configurationGuard, authGuard],
+    loadComponent: () =>
+      import('./features/change-logs/pages/my-history/my-history.page').then((m) => m.MyHistoryPage)
+  },
+  {
+    path: 'menu/logs',
+    canActivate: [configurationGuard, authGuard, changeLogsGuard],
+    loadComponent: () =>
+      import('./features/change-logs/pages/change-logs/change-logs.page').then((m) => m.ChangeLogsPage)
   },
   {
     path: 'usuarios',

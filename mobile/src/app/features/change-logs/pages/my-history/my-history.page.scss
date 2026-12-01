@@ -1,0 +1,21 @@
+.history-shell { display: flex; flex-direction: column; gap: 14px; align-items: stretch; padding-top: 18px; padding-bottom: 28px; }
+.history-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.history-card { display: grid; gap: 4px; padding: 13px 14px; border: 1px solid var(--app-outline-variant); border-radius: 16px; background: #fff; box-shadow: 0 3px 10px rgb(16 24 40 / 6%); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.top time { color: var(--app-on-surface); font-size: 13px; font-weight: 750; }
+.chip { padding: 4px 10px; border-radius: 999px; background: var(--app-brand-soft); color: var(--ion-color-primary); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.chip.stock { background: var(--app-surface-low); color: var(--app-on-surface-variant); }
+.product { color: var(--app-on-surface); font-size: 15px; overflow-wrap: anywhere; }
+.code { color: var(--app-on-surface-variant); font-size: 12px; }
+.changes { display: grid; gap: 6px; margin: 6px 0 0; padding: 8px 0 0; border-top: 1px solid var(--app-outline-variant); list-style: none; }
+.changes li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.field { color: var(--app-on-surface-variant); font-size: 12px; font-weight: 700; }
+.values { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.values s { color: var(--app-on-surface-variant); }
+.values b { color: var(--app-outline); }
+.values strong { color: var(--app-on-surface); }
+.secondary { min-height: 46px; padding: 0 18px; border: 1px solid var(--ion-color-primary); border-radius: 12px; background: #fff; color: var(--ion-color-primary); font: 750 14px/1 var(--ion-font-family); }
+.secondary:disabled { opacity: .55; }
+.more { width: 100%; }
+.state { margin: 12px 0 0; padding: 24px 16px; border: 1px dashed var(--app-outline-variant); border-radius: 16px; color: var(--app-on-surface-variant); font-size: 14px; text-align: center; }
+.state p { margin: 0 0 12px; }

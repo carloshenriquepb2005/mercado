@@ -5,6 +5,7 @@ import br.com.mercado.precificacao.adapter.input.controller.ProdutoController;
 import br.com.mercado.precificacao.adapter.input.mapper.ProdutoInputMapper;
 import br.com.mercado.precificacao.adapter.input.request.AtualizarPrecoRequest;
 import br.com.mercado.precificacao.core.exception.CodigoBarrasInvalidoException;
+import br.com.mercado.precificacao.core.exception.CredenciaisInvalidasException;
 import br.com.mercado.precificacao.core.exception.ProdutoNaoEncontradoException;
 import br.com.mercado.precificacao.core.model.Produto;
 import br.com.mercado.precificacao.port.input.AtualizarPrecoProdutoInputPort;
@@ -26,6 +27,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -35,6 +37,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class ProdutoControllerTest {
+    private static final String USUARIO = "\"usuario\":{\"username\":\"Maria\",\"password\":\"1234\"}";
+
     private BuscarProdutoPorCodigoInputPort buscar;
     private AtualizarPrecoProdutoInputPort atualizar;
     private MockMvc mockMvc;
@@ -82,31 +86,54 @@ class ProdutoControllerTest {
     }
 
     @Test
-    void patchDeveRetornar204EUsarId() throws Exception {
+    void patchDeveRetornar204EUsarIdECredenciaisDoUsuario() throws Exception {
         mockMvc.perform(patch("/api/produtos/15")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"novoPreco\":10.50}"))
+                        .content("{\"novoPreco\":10.50," + USUARIO + "}"))
                 .andExpect(status().isNoContent());
-        verify(atualizar).executar(15L, new BigDecimal("10.50"));
+        verify(atualizar).executar("Maria", "1234", 15L, new BigDecimal("10.50"));
     }
 
     @Test
     void patchDeveRejeitarPrecosInvalidos() throws Exception {
-        for (String body : new String[]{"{}", "{\"novoPreco\":0}", "{\"novoPreco\":-1}",
-                "{\"novoPreco\":1.001}", "{\"novoPreco\":100000000}"}) {
+        for (String body : new String[]{"{" + USUARIO + "}", "{\"novoPreco\":0," + USUARIO + "}",
+                "{\"novoPreco\":-1," + USUARIO + "}", "{\"novoPreco\":1.001," + USUARIO + "}",
+                "{\"novoPreco\":100000000," + USUARIO + "}"}) {
             mockMvc.perform(patch("/api/produtos/15")
                             .contentType(MediaType.APPLICATION_JSON).content(body))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("DADOS_INVALIDOS"));
         }
+        verify(atualizar, never()).executar(any(), any(), any(), any());
+    }
+
+    @Test
+    void patchDeveRejeitarRequisicaoSemCredenciaisDoUsuario() throws Exception {
+        mockMvc.perform(patch("/api/produtos/15")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"novoPreco\":10.50}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("DADOS_INVALIDOS"));
+        verify(atualizar, never()).executar(any(), any(), any(), any());
+    }
+
+    @Test
+    void patchDeveRetornar401SemExporASenhaQuandoCredenciaisForemInvalidas() throws Exception {
+        doThrow(new CredenciaisInvalidasException()).when(atualizar).executar(any(), any(), any(), any());
+        mockMvc.perform(patch("/api/produtos/15")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"novoPreco\":10.50," + USUARIO + "}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("CREDENCIAIS_INVALIDAS"))
+                .andExpect(content().string(not(containsString("1234"))));
     }
 
     @Test
     void patchDeveRetornar404QuandoCasoDeUsoNaoEncontrar() throws Exception {
-        doThrow(new ProdutoNaoEncontradoException()).when(atualizar).executar(any(), any());
+        doThrow(new ProdutoNaoEncontradoException()).when(atualizar).executar(any(), any(), any(), any());
         mockMvc.perform(patch("/api/produtos/99")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"novoPreco\":10.50}"))
+                        .content("{\"novoPreco\":10.50," + USUARIO + "}"))
                 .andExpect(status().isNotFound());
     }
 
@@ -122,8 +149,9 @@ class ProdutoControllerTest {
             validator.forExecutables().validateParameters(controller, buscarMethod, new Object[]{"7898080640413"});
 
             var violations = validator.forExecutables().validateParameters(
-                    controller, atualizarMethod, new Object[]{0L, new AtualizarPrecoRequest(null)});
-            assertEquals(2, violations.size());
+                    controller, atualizarMethod, new Object[]{0L, new AtualizarPrecoRequest(null, null)});
+            // id não positivo + preço obrigatório + credenciais obrigatórias
+            assertEquals(3, violations.size());
         }
     }
 }

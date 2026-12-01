@@ -55,16 +55,32 @@ Retorna `200` com `id`, `codigoBarras`, `descricao`, `unidade`, `precoVenda`, `p
 
 ## `PATCH /api/produtos/{id}`
 
-Corpo: `{ "novoPreco": 10.50 }`. Atualiza apenas `PRECO_UNITARIO` pelo ID e retorna `204`. ID/preço inválidos retornam `400`; produto inexistente retorna `404`.
+Corpo: `{ "novoPreco": 10.50, "usuario": { "username": "Maria", "password": "1234" } }`. Atualiza apenas `PRECO_UNITARIO` pelo ID e retorna `204`. `usuario` é obrigatório (qualquer perfil) e revalidado a cada chamada: credenciais inválidas retornam `401` com `CREDENCIAIS_INVALIDAS`; corpo sem `usuario`, ID ou preço inválidos retornam `400`; produto inexistente retorna `404`.
+
+Na mesma transação do `UPDATE`, grava uma linha em `logs_alteracoes` (`ALTERACAO_PRECO_APP`, campo `PRECO_UNITARIO`, valores antigo e novo). Se o novo preço for igual ao atual, responde `204` mas não grava log. Se o log não puder ser gravado, a alteração é desfeita e a resposta é `503`. Ver `POST /api/logs-alteracoes/consulta`.
 
 ## `POST /api/produtos/{id}/entrada-estoque`
 
-Corpo: `{ "quantidade": 12.500, "precoCusto": 7.35, "dataVencimento": "2027-03-15" }`. `dataVencimento` é opcional (`yyyy-MM-dd`); omitida, nula ou vazia significa "não informada" e a coluna não é alterada.
+Corpo: `{ "quantidade": 12.500, "precoCusto": 7.35, "dataVencimento": "2027-03-15", "usuario": { "username": "Maria", "password": "1234" } }`. `dataVencimento` é opcional (`yyyy-MM-dd`); omitida, nula ou vazia significa "não informada" e a coluna não é alterada. `usuario` é obrigatório (qualquer perfil) e revalidado a cada chamada: credenciais inválidas retornam `401` com `CREDENCIAIS_INVALIDAS`.
 
 Em **uma única instrução `UPDATE`** pelo `ID`, soma `quantidade` a `ESTOQUE_ATUAL` (nulo conta como `0`), grava `PRECO_CUSTO` e `DATA_ATUALIZACAO` (data atual em `America/Sao_Paulo`) e, somente se informada, `DATA_VENCIMENTO`. Nenhuma outra coluna é alterada. A soma é feita no banco, portanto não sobrescreve vendas registradas ao mesmo tempo pelo sistema legado, e a instrução só altera a linha se o estoque resultante não passar de `9999999.999`.
 
 Regras: `quantidade` obrigatória, maior que zero, até 3 casas decimais e no máximo `9999999.999`; `precoCusto` obrigatório, maior que zero, até 2 casas decimais e no máximo `99999999.99`.
 
 Retorna `200` com `produtoId`, `estoqueAnterior`, `estoqueAtual`, `precoCustoAnterior` (pode ser nulo) e `precoCustoAtual`; `estoqueAtual` e `precoCustoAtual` são relidos do banco após a gravação. Dados inválidos (inclusive data inexistente ou estoque acima do limite) retornam `400` com `DADOS_INVALIDOS`; produto inexistente retorna `404`; banco indisponível retorna `503`. A data de vencimento e a de atualização não são devolvidas.
+
+Na mesma transação do `UPDATE` (com leitura bloqueante do produto), grava em `logs_alteracoes` (`ENTRADA_ESTOQUE_APP`) uma linha para `ESTOQUE_ATUAL`, uma para `PRECO_CUSTO` somente se mudou e uma para `DATA_VENCIMENTO` somente se informada. Se o log não puder ser gravado, a entrada é desfeita e a resposta é `503`.
+
+## `POST /api/logs-alteracoes/consulta`
+
+Consulta paginada dos logs de alterações de preço e estoque. Corpo: `{ "administrador": { "username": "Carlos", "password": "senha" }, "busca": "maria", "acao": "ALTERACAO_PRECO_APP", "dataInicial": "2026-11-01", "horaInicial": "08:00", "dataFinal": "2026-11-30", "horaFinal": "18:30", "pagina": 0, "tamanho": 20 }`. Só `administrador` é obrigatório; os demais campos são filtros opcionais e se combinam. `busca` é um texto livre (até 60 caracteres) procurado de forma parcial e sem diferenciar maiúsculas no usuário, no código do produto e na descrição do produto; não há mais filtros separados de usuário e de código. As horas são `HH:mm` e exigem a data correspondente: sem `horaInicial` o período começa às 00:00, sem `horaFinal` vai até o fim do dia final, e com `horaFinal` o minuto informado é incluído. `acao` aceita `ALTERACAO_PRECO_APP` ou `ENTRADA_ESTOQUE_APP`. É um `POST` apenas para levar as credenciais no **corpo**, revalidadas a cada chamada: `401` com `CREDENCIAIS_INVALIDAS` se inválidas e `403` com `ACESSO_NEGADO` se não for perfil 3.
+
+Retorna `200` com `{ "itens": [ { "id", "dataHora", "usuario", "tabela", "codigoProduto", "descricaoProduto", "acao", "campo", "valorAntigo", "valorNovo" } ], "pagina", "tamanho", "totalElementos", "totalPaginas" }`, ordenado por `DATA_HORA` e `ID` decrescentes. Página começa em `0`; `tamanho` padrão `20`, máximo `50`. Busca com mais de 60 caracteres, hora sem data, início do período posterior ao fim, página negativa, tamanho fora de 1–50, `acao` desconhecida, hora em formato inválido ou corpo sem `administrador` retornam `400`. Somente leitura de `logs_alteracoes`. Banco indisponível retorna `503`.
+
+## `POST /api/logs-alteracoes/meu-historico`
+
+Histórico pessoal: devolve somente as alterações feitas pelo próprio usuário. Corpo: `{ "usuario": { "username": "Maria", "password": "1234" }, "pagina": 0, "tamanho": 20 }`; `pagina` e `tamanho` são opcionais. Qualquer perfil (1, 2 ou 3) pode consultar, desde que as credenciais sejam válidas (revalidadas a cada chamada). **Não existe filtro por usuário**: o nome vem da autenticação, nunca da requisição, então ninguém lê o histórico de outro, nem o administrador por este endpoint.
+
+Retorna `200` no mesmo formato de `POST /api/logs-alteracoes/consulta`, ordenado por `DATA_HORA` e `ID` decrescentes (página a partir de `0`; `tamanho` padrão `20`, máximo `50`). Corpo sem `usuario`, página negativa ou tamanho fora de 1–50 retornam `400`; credenciais inválidas retornam `401` com `CREDENCIAIS_INVALIDAS`; banco indisponível retorna `503`. Somente leitura de `logs_alteracoes`.
 
 Erros seguem o contrato `timestamp`, `status`, `error`, `code`, `message` e `path`. Indisponibilidade de banco retorna `503`. A documentação interativa fica em `/swagger-ui.html`.

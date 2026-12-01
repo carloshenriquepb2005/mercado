@@ -5,15 +5,15 @@ import { AuthSessionService } from '../auth/auth-session.service';
 import { ApiConfigService } from './api-config.service';
 import { configurationGuard } from './configuration.guard';
 import { serverConfigurationGuard } from './server-configuration.guard';
-import { SettingsAccessService } from './settings-access.service';
+import { MenuAccessService } from './menu-access.service';
 import { userManagementGuard } from './user-management.guard';
 
 describe('configuration guards', () => {
   const config = jasmine.createSpyObj<ApiConfigService>('config', ['hasSavedConfiguration']);
   const session = jasmine.createSpyObj<AuthSessionService>('session', ['isAuthenticated', 'user']);
-  const access = jasmine.createSpyObj<SettingsAccessService>('access', ['consume']);
+  const access = jasmine.createSpyObj<MenuAccessService>('access', ['consume']);
   const loginTree = {} as UrlTree;
-  const settingsTree = {} as UrlTree;
+  const menuTree = {} as UrlTree;
   const configurationTree = {} as UrlTree;
   const homeTree = {} as UrlTree;
   const router = jasmine.createSpyObj<Router>('router', ['createUrlTree']);
@@ -23,14 +23,14 @@ describe('configuration guards', () => {
   beforeEach(() => {
     router.createUrlTree.and.callFake((commands: unknown[]) => {
       if (commands[0] === '/login') return loginTree;
-      if (commands[0] === '/ajustes') return settingsTree;
+      if (commands[0] === '/menu') return menuTree;
       if (commands[0] === '/home') return homeTree;
       return configurationTree;
     });
     TestBed.configureTestingModule({ providers: [
       { provide: ApiConfigService, useValue: config },
       { provide: AuthSessionService, useValue: session },
-      { provide: SettingsAccessService, useValue: access },
+      { provide: MenuAccessService, useValue: access },
       { provide: Router, useValue: router }
     ] });
   });
@@ -65,7 +65,7 @@ describe('configuration guards', () => {
 
     session.isAuthenticated.and.returnValue(true);
     access.consume.and.returnValue(false);
-    expect(TestBed.runInInjectionContext(() => serverConfigurationGuard(route, state))).toBe(settingsTree);
+    expect(TestBed.runInInjectionContext(() => serverConfigurationGuard(route, state))).toBe(menuTree);
 
     access.consume.and.returnValue(true);
     expect(TestBed.runInInjectionContext(() => serverConfigurationGuard(route, state))).toBeTrue();

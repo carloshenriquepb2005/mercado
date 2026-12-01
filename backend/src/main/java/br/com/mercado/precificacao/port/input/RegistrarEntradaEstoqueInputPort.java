@@ -6,5 +6,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public interface RegistrarEntradaEstoqueInputPort {
-    EntradaEstoque executar(Long produtoId, BigDecimal quantidade, BigDecimal precoCusto, LocalDate dataVencimento);
+    EntradaEstoque executar(String username, String password, Long produtoId, BigDecimal quantidade,
+                            BigDecimal precoCusto, LocalDate dataVencimento);
 }

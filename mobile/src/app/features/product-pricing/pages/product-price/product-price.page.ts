@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -14,12 +15,15 @@ import { AppError } from '../../../../core/http/app-error';
 import { AppHeaderComponent } from '../../../../shared/ui/app-header/app-header.component';
 import { PageStateComponent } from '../../../../shared/ui/page-state/page-state.component';
 import { isValidProductCode } from '../../../../shared/utils/product-code.util';
-import { maskPriceDigits } from '../../../../shared/utils/price-mask.util';
+import { maskPriceDigits, parseDecimal } from '../../../../shared/utils/price-mask.util';
 import { priceValidator } from '../../../../shared/validators/price.validator';
 import { ProductCardComponent } from '../../components/product-card/product-card.component';
 import { ProdutoApiService } from '../../data-access/produto-api.service';
 import type { ProdutoResponse } from '../../models/produto-response';
 import { PricingSuccessStore } from '../../state/pricing-success.store';
+
+/** Compara valores monetários em centavos inteiros, sem erro de ponto flutuante. */
+const toCents = (value: number): number => Math.round(value * 100);
 
 @Component({
   selector: 'app-product-price-page',
@@ -50,6 +54,18 @@ export class ProductPricePage implements OnInit {
     })
   });
 
+  private readonly priceText = toSignal(this.form.controls.novoPreco.valueChanges, { initialValue: '' });
+
+  /** O novo preço digitado é igual ao preço atual: nada mudaria, então o envio fica bloqueado. */
+  readonly samePrice = computed(() => {
+    const product = this.product();
+    const raw = this.priceText();
+    if (!product || typeof product.precoVenda !== 'number' || !raw || priceValidator(this.form.controls.novoPreco)) {
+      return false;
+    }
+    return toCents(parseDecimal(raw)) === toCents(product.precoVenda);
+  });
+
   ngOnInit(): void {
     const code = this.route.snapshot.paramMap.get('codigo') ?? '';
     if (!isValidProductCode(code)) {
@@ -63,12 +79,12 @@ export class ProductPricePage implements OnInit {
   formatPrice(rawValue: string | null | undefined): void {
     if (this.saving()) return;
 
-    this.form.controls.novoPreco.setValue(maskPriceDigits(rawValue), { emitEvent: false });
+    this.form.controls.novoPreco.setValue(maskPriceDigits(rawValue));
   }
 
   save(): void {
     const product = this.product();
-    if (!product || this.form.invalid || this.saving()) {
+    if (!product || this.form.invalid || this.saving() || this.samePrice()) {
       this.form.markAllAsTouched();
       return;
     }

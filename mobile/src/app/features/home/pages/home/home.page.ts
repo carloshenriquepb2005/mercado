@@ -15,7 +15,7 @@ import { BottomNavigationComponent } from '../../../../shared/ui/bottom-navigati
 import { ConnectionStatusComponent } from '../../../../shared/ui/connection-status/connection-status.component';
 import {
   CashierPasswordModalComponent
-} from '../../../settings/components/cashier-password-modal/cashier-password-modal.component';
+} from '../../../menu/components/cashier-password-modal/cashier-password-modal.component';
 import { HomeActionCardComponent } from '../../components/home-action-card/home-action-card.component';
 
 @Component({

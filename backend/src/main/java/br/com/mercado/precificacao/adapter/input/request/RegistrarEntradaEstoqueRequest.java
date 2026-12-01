@@ -1,5 +1,6 @@
 package br.com.mercado.precificacao.adapter.input.request;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -23,6 +24,10 @@ public record RegistrarEntradaEstoqueRequest(
                 message = "O preço de custo deve ter até oito dígitos inteiros e duas casas decimais.")
         BigDecimal precoCusto,
 
-        LocalDate dataVencimento
+        LocalDate dataVencimento,
+
+        @NotNull(message = "Informe as credenciais do usuário.")
+        @Valid
+        CredenciaisUsuarioRequest usuario
 ) {
 }
