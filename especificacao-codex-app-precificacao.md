@@ -397,15 +397,20 @@ Qualquer usuário (perfis 1, 2 e 3) vê **somente as próprias** alterações, n
 
 ```text
 POST /api/logs-alteracoes/meu-historico
-Body: { "usuario": { "username": "Maria", "password": "1234" }, "pagina": 0, "tamanho": 20 }
-      ("pagina" e "tamanho" são opcionais)
+Body: { "usuario": { "username": "Maria", "password": "1234" },
+        "busca": "refri", "acao": "ENTRADA_ESTOQUE_APP",
+        "dataInicial": "2026-11-01", "horaInicial": "08:00",
+        "dataFinal": "2026-11-30", "horaFinal": "18:30",
+        "pagina": 0, "tamanho": 20 }
+      (todos os campos, exceto "usuario", são opcionais; não existe campo de filtro por usuário)
 
 200: o mesmo formato da seção 17.5 ({ "itens": [...], "pagina", "tamanho", "totalElementos", "totalPaginas" })
 400 DADOS_INVALIDOS | 401 CREDENCIAIS_INVALIDAS | 503 BANCO_INDISPONIVEL
 ```
 
-- **Segurança:** o corpo não tem campo de filtro. O caso de uso autentica e filtra por `usuarios.NOME` do usuário autenticado, sem datas, produto nem ação; ninguém consulta o histórico de outro, nem o perfil 3 por este endpoint. Não há `403`. Ordenação `DATA_HORA` e `ID` decrescentes; página a partir de 0, tamanho padrão 20 e máximo 50.
-- **Tela:** cada operação é um cartão com data/hora, produto (descrição e código), rótulo da ação e **somente os campos que mudaram** ("Campo: antigo → novo"). As linhas de uma operação (até 3 numa entrada no estoque) chegam contíguas e o app as agrupa por (`dataHora`, `codigoProduto`). A lista usa "Carregar mais" e, se uma operação ficar dividida entre duas páginas, o app a junta ao anexar a página seguinte. Sem registros: "Você ainda não fez alterações.". Sem a senha em memória, o app pede novo login.
+- **Segurança:** o corpo não tem campo de filtro por usuário. O caso de uso autentica e **sempre** restringe a consulta ao `usuarios.NOME` do usuário autenticado; ninguém consulta o histórico de outro, nem o perfil 3 por este endpoint. Não há `403`.
+- **Filtros:** os mesmos da seção 17.5 e com as mesmas regras e erros `400` (`LogAlteracaoService.montarFiltroPessoal` reaproveita as regras de `montarFiltro`): `busca` (parcial, sem diferenciar maiúsculas; no histórico pessoal o útil é o código ou o nome do produto), `acao` e período com data e hora. Ordenação `DATA_HORA` e `ID` decrescentes; página a partir de 0, tamanho padrão 20 e máximo 50.
+- **Tela:** acima da lista ficam os **mesmos filtros da tela de logs** (componente compartilhado `app-log-filters`): barra de pesquisa ("Buscar por código ou produto"), filtros rápidos de ação e funil com o modal de período (data e hora). **Por padrão o período é o mês atual.** Cada mudança de filtro recomeça a lista na primeira página e descarta uma consulta em andamento. Cada operação é um cartão com data/hora, produto (descrição e código), rótulo da ação e **somente os campos que mudaram** ("Campo: antigo → novo"). As linhas de uma operação (até 3 numa entrada no estoque) chegam contíguas e o app as agrupa por (`dataHora`, `codigoProduto`); como os filtros valem para a operação inteira (mesmo produto e mesma data/hora), um cartão nunca aparece pela metade. A lista usa "Carregar mais" e, se uma operação ficar dividida entre duas páginas, o app a junta ao anexar a página seguinte. Sem registros: "Nenhuma alteração encontrada para os filtros escolhidos." (ou "Você ainda não fez alterações.", sem nenhum filtro). Sem a senha em memória, o app pede novo login.
 - A rota `/menu/historico` exige apenas sessão e servidor configurados (sem guard de perfil nem de senha do caixa).
 
 ---

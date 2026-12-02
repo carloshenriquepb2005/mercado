@@ -1,5 +1,6 @@
 package br.com.mercado.precificacao.core.usecase;
 
+import br.com.mercado.precificacao.core.model.ConsultaLogs;
 import br.com.mercado.precificacao.core.model.PaginaLogs;
 import br.com.mercado.precificacao.core.model.Usuario;
 import br.com.mercado.precificacao.core.service.LogAlteracaoService;
@@ -21,10 +22,10 @@ public final class ConsultarHistoricoPessoalUseCase implements ConsultarHistoric
     }
 
     @Override
-    public PaginaLogs executar(String username, String password, Integer pagina, Integer tamanho) {
+    public PaginaLogs executar(String username, String password, ConsultaLogs consulta) {
         Usuario usuario = autenticarUsuarioInputPort.executar(username, password);
         // O usuário do filtro vem sempre da autenticação, nunca da requisição: ninguém vê o histórico de outro.
         return consultarLogsAlteracaoOutputPort.consultar(
-                logAlteracaoService.montarFiltroPessoal(usuario.nome(), pagina, tamanho));
+                logAlteracaoService.montarFiltroPessoal(usuario.nome(), consulta));
     }
 }

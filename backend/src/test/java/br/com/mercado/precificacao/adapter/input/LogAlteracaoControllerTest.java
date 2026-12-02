@@ -62,11 +62,15 @@ class LogAlteracaoControllerTest {
         LogAlteracao log = new LogAlteracao(10L, LocalDateTime.of(2026, 11, 30, 10, 15, 30), "MARIA",
                 "produtos", "7890000000001", "Refrigerante 2L", AcaoLog.ENTRADA_ESTOQUE_APP,
                 "ESTOQUE_ATUAL", "18.500", "31.000");
-        when(historico.executar("Maria", "1234", 1, 20)).thenReturn(new PaginaLogs(List.of(log), 1, 20, 21, 2));
+        when(historico.executar("Maria", "1234", new ConsultaLogs(LocalDate.of(2026, 11, 1), LocalTime.of(8, 0),
+                LocalDate.of(2026, 11, 30), LocalTime.of(18, 30), "refri", AcaoLog.ENTRADA_ESTOQUE_APP, 1, 20)))
+                .thenReturn(new PaginaLogs(List.of(log), 1, 20, 21, 2));
 
         // Act / Assert
         mockMvc.perform(post(URL_HISTORICO).contentType(MediaType.APPLICATION_JSON)
-                        .content("{" + USUARIO + ",\"pagina\":1,\"tamanho\":20}"))
+                        .content("{" + USUARIO + ",\"dataInicial\":\"2026-11-01\",\"horaInicial\":\"08:00\","
+                                + "\"dataFinal\":\"2026-11-30\",\"horaFinal\":\"18:30\",\"busca\":\"refri\","
+                                + "\"acao\":\"ENTRADA_ESTOQUE_APP\",\"pagina\":1,\"tamanho\":20}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalPaginas").value(2))
                 .andExpect(jsonPath("$.itens[0].usuario").value("MARIA"))
@@ -80,7 +84,8 @@ class LogAlteracaoControllerTest {
     @Test
     void historicoDeveAceitarCorpoSomenteComCredenciais() throws Exception {
         // Arrange
-        when(historico.executar("Maria", "1234", null, null)).thenReturn(new PaginaLogs(List.of(), 0, 20, 0, 0));
+        when(historico.executar("Maria", "1234", new ConsultaLogs(null, null, null, null, null, null, null, null)))
+                .thenReturn(new PaginaLogs(List.of(), 0, 20, 0, 0));
 
         // Act / Assert
         mockMvc.perform(post(URL_HISTORICO).contentType(MediaType.APPLICATION_JSON).content("{" + USUARIO + "}"))
@@ -89,17 +94,32 @@ class LogAlteracaoControllerTest {
     }
 
     @Test
-    void historicoDeveIgnorarQualquerFiltroEnviadoNoCorpo() throws Exception {
-        // Arrange: nenhum campo de filtro existe na requisição, então o usuário só pode ser o autenticado
-        when(historico.executar("Maria", "1234", 0, 20)).thenReturn(new PaginaLogs(List.of(), 0, 20, 0, 0));
+    void historicoNaoTemCampoParaEscolherOutroUsuario() throws Exception {
+        // Arrange: campos desconhecidos (como um nome de outro usuário) são ignorados; o filtro de usuário só
+        // existe no caso de uso, a partir da autenticação
+        ConsultaLogs esperado = new ConsultaLogs(null, null, null, null, null, null, 0, 20);
+        when(historico.executar("Maria", "1234", esperado)).thenReturn(new PaginaLogs(List.of(), 0, 20, 0, 0));
 
         // Act
         mockMvc.perform(post(URL_HISTORICO).contentType(MediaType.APPLICATION_JSON)
-                        .content("{" + USUARIO + ",\"usuario_filtro\":\"OUTRO\",\"pagina\":0,\"tamanho\":20}"))
+                        .content("{" + USUARIO + ",\"usuario_filtro\":\"OUTRO\",\"codigoProduto\":\"123\","
+                                + "\"pagina\":0,\"tamanho\":20}"))
                 .andExpect(status().isOk());
 
         // Assert
-        verify(historico).executar("Maria", "1234", 0, 20);
+        verify(historico).executar("Maria", "1234", esperado);
+    }
+
+    @Test
+    void historicoDeveRejeitarFiltrosEmFormatoInvalidoCom400() throws Exception {
+        for (String body : new String[]{"{" + USUARIO + ",\"acao\":\"OUTRA\"}",
+                "{" + USUARIO + ",\"dataInicial\":\"30/11/2026\"}",
+                "{" + USUARIO + ",\"dataInicial\":\"2026-11-30\",\"horaInicial\":\"8h\"}"}) {
+            mockMvc.perform(post(URL_HISTORICO).contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("DADOS_INVALIDOS"));
+        }
+        verify(historico, never()).executar(any(), any(), any());
     }
 
     @Test
@@ -109,13 +129,13 @@ class LogAlteracaoControllerTest {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("DADOS_INVALIDOS"));
         }
-        verify(historico, never()).executar(any(), any(), any(), any());
+        verify(historico, never()).executar(any(), any(), any());
     }
 
     @Test
     void historicoDeveRetornar401SemExporASenha() throws Exception {
         // Arrange
-        when(historico.executar(any(), any(), any(), any())).thenThrow(new CredenciaisInvalidasException());
+        when(historico.executar(any(), any(), any())).thenThrow(new CredenciaisInvalidasException());
 
         // Act / Assert
         mockMvc.perform(post(URL_HISTORICO).contentType(MediaType.APPLICATION_JSON).content("{" + USUARIO + "}"))
@@ -127,7 +147,7 @@ class LogAlteracaoControllerTest {
     @Test
     void historicoDeveRetornar400QuandoPaginacaoForInvalida() throws Exception {
         // Arrange
-        when(historico.executar(any(), any(), any(), any()))
+        when(historico.executar(any(), any(), any()))
                 .thenThrow(new IllegalArgumentException("O tamanho da página deve estar entre 1 e 50."));
 
         // Act / Assert
@@ -140,7 +160,7 @@ class LogAlteracaoControllerTest {
     @Test
     void historicoDeveRetornar503QuandoBancoIndisponivel() throws Exception {
         // Arrange
-        when(historico.executar(any(), any(), any(), any()))
+        when(historico.executar(any(), any(), any()))
                 .thenThrow(new DataAccessResourceFailureException("jdbc://segredo"));
 
         // Act / Assert

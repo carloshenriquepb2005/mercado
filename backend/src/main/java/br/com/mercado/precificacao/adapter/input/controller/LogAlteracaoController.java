@@ -41,6 +41,6 @@ public class LogAlteracaoController implements LogAlteracaoControllerSwagger {
     public PaginaLogsResponse meuHistorico(@Valid @RequestBody ConsultarHistoricoPessoalRequest request) {
         return logAlteracaoInputMapper.toResponse(consultarHistoricoPessoalInputPort.executar(
                 request.usuario().username(), request.usuario().password(),
-                request.pagina(), request.tamanho()));
+                logAlteracaoInputMapper.toConsulta(request)));
     }
 }

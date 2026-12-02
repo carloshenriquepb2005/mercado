@@ -2,6 +2,9 @@
 
 <ion-content class="page-content">
   <main class="page-shell history-shell">
+    <app-log-filters [filters]="filters()" searchPlaceholder="Buscar por código ou produto"
+      (filtersChange)="onFiltersChange($event)" />
+
     @if (groups().length > 0) {
       <ul class="history-list">
         @for (group of groups(); track group.key) {
@@ -37,7 +40,7 @@
     } @else if (loading() && groups().length === 0) {
       <p class="state" role="status">Carregando histórico…</p>
     } @else if (!loading() && groups().length === 0) {
-      <p class="state">Você ainda não fez alterações.</p>
+      <p class="state">{{ emptyMessage() }}</p>
     } @else if (hasMore()) {
       <button class="secondary more" type="button" [disabled]="loading()" (click)="loadNext()">
         {{ loading() ? 'Carregando…' : 'Carregar mais' }}

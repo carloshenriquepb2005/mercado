@@ -1,0 +1,75 @@
+<form class="search-bar" role="search" (submit)="submitSearch($event)">
+  <ion-icon name="search-outline" />
+  <input type="search" id="log-search" [formControl]="search" maxlength="60" autocomplete="off"
+    enterkeyhint="search" [placeholder]="searchPlaceholder()" [attr.aria-label]="searchPlaceholder()" />
+</form>
+
+<div class="quick-row">
+  <div class="chips" role="group" aria-label="Filtrar por ação">
+    @for (option of actionOptions; track option.value) {
+      <button type="button" class="filter-chip" [class.active]="filters().acao === option.value"
+        [attr.aria-pressed]="filters().acao === option.value" (click)="selectAction(option.value)">
+        {{ option.label }}
+      </button>
+    }
+  </div>
+  <button type="button" class="advanced-button" [class.active]="advancedCount() > 0"
+    aria-label="Filtros avançados" aria-haspopup="dialog" (click)="openAdvanced()">
+    <ion-icon name="funnel-outline" />
+    @if (advancedCount() > 0) { <span class="badge">{{ advancedCount() }}</span> }
+  </button>
+</div>
+
+@if (periodLabel()) {
+  <p class="period" role="status">Período: {{ periodLabel() }}</p>
+}
+
+@if (advancedOpen()) {
+  <div class="modal-backdrop" role="presentation" (click)="closeAdvanced()">
+    <section class="advanced-modal" role="dialog" aria-modal="true" aria-labelledby="advancedTitle"
+      (click)="$event.stopPropagation()">
+      <button class="close-button" type="button" (click)="closeAdvanced()" aria-label="Fechar">
+        <ion-icon name="close-outline" />
+      </button>
+      <h2 id="advancedTitle">Filtros avançados</h2>
+      <p class="modal-help">Período com data e hora. Sem hora, o dia inteiro é considerado.</p>
+      <button type="button" class="month-button" (click)="useCurrentMonth()">Usar o mês atual</button>
+
+      <form [formGroup]="advancedForm" (ngSubmit)="applyAdvanced()">
+        <fieldset>
+          <legend>De</legend>
+          <div class="row">
+            <label>
+              <span>Data</span>
+              <input type="date" id="advanced-start-date" formControlName="dataInicial" />
+            </label>
+            <label>
+              <span>Hora</span>
+              <input type="time" id="advanced-start-time" formControlName="horaInicial" />
+            </label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Até</legend>
+          <div class="row">
+            <label>
+              <span>Data</span>
+              <input type="date" id="advanced-end-date" formControlName="dataFinal" />
+            </label>
+            <label>
+              <span>Hora</span>
+              <input type="time" id="advanced-end-time" formControlName="horaFinal" />
+            </label>
+          </div>
+        </fieldset>
+
+        @if (advancedError()) { <p class="modal-error" role="alert">{{ advancedError() }}</p> }
+
+        <div class="actions">
+          <button type="button" class="secondary" (click)="clearAdvanced()">Todas as datas</button>
+          <button type="submit" class="primary">Aplicar</button>
+        </div>
+      </form>
+    </section>
+  </div>
+}

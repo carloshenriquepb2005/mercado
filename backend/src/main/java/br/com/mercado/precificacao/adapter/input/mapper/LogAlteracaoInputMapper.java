@@ -1,5 +1,6 @@
 package br.com.mercado.precificacao.adapter.input.mapper;
 
+import br.com.mercado.precificacao.adapter.input.request.ConsultarHistoricoPessoalRequest;
 import br.com.mercado.precificacao.adapter.input.request.ConsultarLogsAlteracaoRequest;
 import br.com.mercado.precificacao.adapter.input.response.LogAlteracaoResponse;
 import br.com.mercado.precificacao.adapter.input.response.PaginaLogsResponse;
@@ -9,6 +10,11 @@ import br.com.mercado.precificacao.core.model.PaginaLogs;
 
 public final class LogAlteracaoInputMapper {
     public ConsultaLogs toConsulta(ConsultarLogsAlteracaoRequest request) {
+        return new ConsultaLogs(request.dataInicial(), request.horaInicial(), request.dataFinal(),
+                request.horaFinal(), request.busca(), request.acao(), request.pagina(), request.tamanho());
+    }
+
+    public ConsultaLogs toConsulta(ConsultarHistoricoPessoalRequest request) {
         return new ConsultaLogs(request.dataInicial(), request.horaInicial(), request.dataFinal(),
                 request.horaFinal(), request.busca(), request.acao(), request.pagina(), request.tamanho());
     }

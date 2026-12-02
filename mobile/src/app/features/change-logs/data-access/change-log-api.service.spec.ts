@@ -81,12 +81,26 @@ describe('ChangeLogApiService', () => {
 
   it('consulta o histórico pessoal com as credenciais do usuário no corpo e sem filtro de nome', () => {
     const usuario = { username: 'Maria', password: '1234' };
-    service.meuHistorico(usuario, 1, 20).subscribe((result) => expect(result).toEqual(page));
+    service.meuHistorico(usuario, { pagina: 1, tamanho: 20 }).subscribe((result) => expect(result).toEqual(page));
     const request = http.expectOne('http://servidor:8080/api/logs-alteracoes/meu-historico');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({ usuario, pagina: 1, tamanho: 20 });
     expect(request.request.urlWithParams).not.toContain('1234');
     expect(request.request.headers.keys().length).toBe(0);
+    request.flush(page);
+  });
+
+  it('envia ao histórico pessoal os mesmos filtros, só os preenchidos e nunca um nome de usuário', () => {
+    const usuario = { username: 'Maria', password: '1234' };
+    service.meuHistorico(usuario, {
+      busca: ' refri ', acao: 'ENTRADA_ESTOQUE_APP', dataInicial: '2026-11-01', horaInicial: '08:00',
+      dataFinal: '2026-11-30', horaFinal: '', pagina: 0, tamanho: 20
+    }).subscribe();
+    const request = http.expectOne('http://servidor:8080/api/logs-alteracoes/meu-historico');
+    expect(request.request.body).toEqual({
+      usuario, busca: 'refri', acao: 'ENTRADA_ESTOQUE_APP', dataInicial: '2026-11-01', horaInicial: '08:00',
+      dataFinal: '2026-11-30', pagina: 0, tamanho: 20
+    });
     request.flush(page);
   });
 

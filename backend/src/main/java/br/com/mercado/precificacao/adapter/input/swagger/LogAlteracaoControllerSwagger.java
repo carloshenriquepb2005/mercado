@@ -45,15 +45,19 @@ public interface LogAlteracaoControllerSwagger {
             description = "Devolve somente as alterações feitas pelo próprio usuário, de qualquer perfil. "
                     + "É um POST apenas para levar as credenciais no corpo, revalidadas a cada chamada. "
                     + "Não há filtro por usuário: o nome vem da autenticação, nunca da requisição. "
-                    + "Ordenação: data/hora decrescente. Página começa em 0; tamanho padrão 20, máximo 50. "
-                    + "Somente leitura de logs_alteracoes.")
+                    + "Aceita os mesmos filtros opcionais da consulta do administrador, com as mesmas regras: "
+                    + "\"busca\" (parcial, no código e na descrição do produto), \"acao\" e período com data e "
+                    + "hora (a hora exige a data). Ordenação: data/hora decrescente. Página começa em 0; "
+                    + "tamanho padrão 20, máximo 50. Somente leitura de logs_alteracoes.")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(
             content = @Content(examples = @ExampleObject(
                     value = "{\"usuario\":{\"username\":\"Maria\",\"password\":\"1234\"},"
+                            + "\"busca\":\"refri\",\"acao\":\"ENTRADA_ESTOQUE_APP\","
+                            + "\"dataInicial\":\"2026-11-01\",\"dataFinal\":\"2026-11-30\","
                             + "\"pagina\":0,\"tamanho\":20}")))
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Página do histórico do usuário"),
-            @ApiResponse(responseCode = "400", description = "Credenciais ausentes ou paginação inválida",
+            @ApiResponse(responseCode = "400", description = "Credenciais ausentes, filtros ou paginação inválidos",
                     content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Credenciais do usuário inválidas",
                     content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),

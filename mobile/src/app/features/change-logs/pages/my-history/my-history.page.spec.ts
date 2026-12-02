@@ -7,6 +7,7 @@ import { NotificationService } from '../../../../core/feedback/notification.serv
 import { AppError } from '../../../../core/http/app-error';
 import { ChangeLogApiService } from '../../data-access/change-log-api.service';
 import type { LogAlteracao, PaginaLogs } from '../../models/change-log';
+import { CURRENT_DATE, NO_PERIOD } from '../../utils/change-log-period.util';
 import { MyHistoryPage } from './my-history.page';
 
 describe('MyHistoryPage', () => {
@@ -47,6 +48,7 @@ describe('MyHistoryPage', () => {
         { provide: ChangeLogApiService, useValue: api },
         { provide: AuthSessionService, useValue: session },
         { provide: Router, useValue: router },
+        { provide: CURRENT_DATE, useValue: () => new Date(2026, 10, 15, 12) },
         { provide: NotificationService, useValue: notifications }]
     });
   });
@@ -63,7 +65,9 @@ describe('MyHistoryPage', () => {
     const fixture = TestBed.createComponent(MyHistoryPage);
     fixture.detectChanges();
 
-    expect(api.meuHistorico).toHaveBeenCalledOnceWith(credentials, 0, 20);
+    expect(api.meuHistorico).toHaveBeenCalledOnceWith(credentials, jasmine.objectContaining({
+      pagina: 0, tamanho: 20, dataInicial: '2026-11-01', dataFinal: '2026-11-30'
+    }));
     expect(fixture.componentInstance.groups().length).toBe(1);
     expect(fixture.componentInstance.loading()).toBeFalse();
     expect(fixture.componentInstance.hasMore()).toBeFalse();
@@ -97,12 +101,12 @@ describe('MyHistoryPage', () => {
     expect(content).toContain('15/03/2027');
   });
 
-  it('mostra o estado vazio quando o usuário ainda não fez alterações', () => {
+  it('sem registros no mês atual, avisa que nada foi encontrado com os filtros', () => {
     api.meuHistorico.and.returnValue(of(page([])));
     const fixture = TestBed.createComponent(MyHistoryPage);
     fixture.detectChanges();
 
-    expect(text(fixture)).toContain('Você ainda não fez alterações.');
+    expect(text(fixture)).toContain('Nenhuma alteração encontrada para os filtros escolhidos.');
   });
 
   it('carrega mais páginas anexando à lista e junta a operação dividida entre páginas', () => {
@@ -117,7 +121,7 @@ describe('MyHistoryPage', () => {
     fixture.componentInstance.loadNext();
     fixture.detectChanges();
 
-    expect(api.meuHistorico.calls.allArgs()).toEqual([[credentials, 0, 20], [credentials, 1, 20]]);
+    expect(api.meuHistorico.calls.allArgs().map((args) => args[1].pagina)).toEqual([0, 1]);
     expect(fixture.componentInstance.groups().map((group) => group.changes.length)).toEqual([1, 2, 1]);
     expect(fixture.componentInstance.hasMore()).toBeFalse();
     expect(text(fixture)).not.toContain('Carregar mais');
@@ -174,7 +178,7 @@ describe('MyHistoryPage', () => {
     (fixture.nativeElement.querySelector('.state .secondary') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(api.meuHistorico.calls.allArgs().map((args) => args[1])).toEqual([0, 1, 1]);
+    expect(api.meuHistorico.calls.allArgs().map((args) => args[1].pagina)).toEqual([0, 1, 1]);
     expect(fixture.componentInstance.errorMessage()).toBe('');
     expect(fixture.componentInstance.groups().length).toBe(2);
   });
@@ -188,6 +192,86 @@ describe('MyHistoryPage', () => {
     expect(session.end).toHaveBeenCalled();
     expect(notifications.show).toHaveBeenCalled();
     expect(router.navigateByUrl).toHaveBeenCalledWith('/login', { replaceUrl: true });
+  });
+
+  it('mostra os filtros acima da lista, com a busca por código ou produto e o período do mês', () => {
+    const fixture = TestBed.createComponent(MyHistoryPage);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    const main = element.querySelector('main')!;
+    expect(main.firstElementChild?.tagName.toLowerCase()).toBe('app-log-filters');
+    expect((element.querySelector('input#log-search') as HTMLInputElement).placeholder)
+      .toBe('Buscar por código ou produto');
+    expect(element.querySelectorAll('.filter-chip').length).toBe(3);
+    expect(element.querySelector('.advanced-button ion-icon')?.getAttribute('name')).toBe('funnel-outline');
+    expect(element.querySelector('.period')?.textContent).toContain('01/11/2026 a 30/11/2026');
+  });
+
+  it('recomeça a lista da primeira página com os filtros novos', () => {
+    api.meuHistorico.and.returnValues(
+      of(page([row(2)], 0, 3)), of(page([row(1, { dataHora: '2026-11-01T08:00:00' })], 1, 3)),
+      of(page([row(9, { acao: 'ENTRADA_ESTOQUE_APP', campo: 'ESTOQUE_ATUAL' })], 0, 1)));
+    const logs = TestBed.createComponent(MyHistoryPage).componentInstance;
+    logs.ngOnInit();
+    logs.loadNext();
+    expect(logs.groups().length).toBe(2);
+
+    logs.onFiltersChange({
+      busca: 'refri', acao: 'ENTRADA_ESTOQUE_APP',
+      period: { dataInicial: '2026-11-10', horaInicial: '08:00', dataFinal: '2026-11-20', horaFinal: '' }
+    });
+
+    expect(api.meuHistorico.calls.mostRecent().args[1]).toEqual({
+      busca: 'refri', acao: 'ENTRADA_ESTOQUE_APP', dataInicial: '2026-11-10', horaInicial: '08:00',
+      dataFinal: '2026-11-20', horaFinal: '', pagina: 0, tamanho: 20
+    });
+    expect(logs.groups().map((group) => group.changes[0].id)).toEqual([9]);
+    expect(logs.hasMore()).toBeFalse();
+  });
+
+  it('não envia a ação quando "Todas" está selecionada', () => {
+    const logs = TestBed.createComponent(MyHistoryPage).componentInstance;
+    logs.onFiltersChange({ busca: '', acao: '', period: NO_PERIOD });
+
+    expect('acao' in api.meuHistorico.calls.mostRecent().args[1]).toBeFalse();
+  });
+
+  it('aplica o filtro rápido tocado na tela', () => {
+    const fixture = TestBed.createComponent(MyHistoryPage);
+    fixture.detectChanges();
+    api.meuHistorico.calls.reset();
+
+    ((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.filter-chip')[1]).click();
+    fixture.detectChanges();
+
+    expect(api.meuHistorico).toHaveBeenCalledOnceWith(credentials,
+      jasmine.objectContaining({ acao: 'ALTERACAO_PRECO_APP', pagina: 0 }));
+    expect(fixture.componentInstance.filters().acao).toBe('ALTERACAO_PRECO_APP');
+  });
+
+  it('troca de filtro descarta a resposta da consulta anterior ainda em andamento', () => {
+    const first = new Subject<PaginaLogs>();
+    api.meuHistorico.and.returnValues(first, of(page([row(7)])));
+    const logs = TestBed.createComponent(MyHistoryPage).componentInstance;
+    logs.ngOnInit();
+
+    logs.onFiltersChange({ busca: 'refri', acao: '', period: NO_PERIOD });
+    first.next(page([row(100)]));
+
+    expect(logs.groups().map((group) => group.changes[0].id)).toEqual([7]);
+    expect(logs.loading()).toBeFalse();
+  });
+
+  it('diz que o usuário ainda não fez alterações quando não há nenhum filtro', () => {
+    api.meuHistorico.and.returnValue(of(page([])));
+    const fixture = TestBed.createComponent(MyHistoryPage);
+    fixture.detectChanges();
+
+    fixture.componentInstance.onFiltersChange({ busca: '', acao: '', period: NO_PERIOD });
+    fixture.detectChanges();
+
+    expect(text(fixture)).toContain('Você ainda não fez alterações.');
   });
 
   it('mostra o rótulo da ação de estoque', () => {

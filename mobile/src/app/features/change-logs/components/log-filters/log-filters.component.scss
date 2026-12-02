@@ -1,0 +1,34 @@
+:host { display: grid; gap: 12px; }
+.search-bar { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 1px solid var(--app-outline-variant); border-radius: 13px; background: #fff; color: var(--app-on-surface-variant); font-size: 20px; }
+.search-bar:focus-within { border-color: var(--ion-color-primary); box-shadow: 0 0 0 3px rgb(var(--ion-color-primary-rgb) / 13%); }
+.search-bar input { flex: 1; min-width: 0; height: 46px; border: 0; outline: 0; background: transparent; color: var(--app-on-surface); font: 600 16px/1 var(--ion-font-family); }
+.quick-row { display: flex; align-items: center; gap: 8px; }
+.chips { display: flex; flex: 1; min-width: 0; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.filter-chip { flex: 0 0 auto; min-height: 40px; padding: 0 14px; border: 1px solid var(--app-outline-variant); border-radius: 999px; background: #fff; color: var(--app-on-surface); font: 700 13px/1 var(--ion-font-family); }
+.filter-chip.active { border-color: var(--ion-color-primary); background: var(--ion-color-primary); color: #fff; }
+.advanced-button { position: relative; display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; border: 1px solid var(--app-outline-variant); border-radius: 13px; background: #fff; color: var(--app-on-surface); font-size: 22px; }
+.advanced-button.active { border-color: var(--ion-color-primary); background: var(--app-brand-soft); color: var(--ion-color-primary); }
+.badge { position: absolute; top: -6px; right: -6px; display: grid; min-width: 20px; height: 20px; padding: 0 5px; place-items: center; border-radius: 999px; background: var(--ion-color-primary); color: #fff; font: 800 11px/1 var(--ion-font-family); }
+.period { margin: 0; color: var(--ion-color-primary); font-size: 13px; font-weight: 700; }
+
+.modal-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; align-items: end; padding: 16px; background: rgb(8 28 69 / 48%); }
+.advanced-modal { position: relative; width: min(100%, 440px); margin: 0 auto calc(env(safe-area-inset-bottom) + 4px); padding: 22px 18px 18px; border-radius: 22px; background: #fff; box-shadow: 0 20px 54px rgb(0 0 0 / 28%); }
+.advanced-modal h2 { margin: 0 0 4px; font-size: 20px; }
+.modal-help { margin: 0 0 14px; color: var(--app-on-surface-variant); font-size: 13px; line-height: 19px; }
+.month-button { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--app-outline-variant); border-radius: 999px; background: #fff; color: var(--ion-color-primary); font: 700 13px/1 var(--ion-font-family); }
+.close-button { position: absolute; top: 10px; right: 10px; display: grid; width: 40px; height: 40px; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--app-on-surface-variant); font-size: 24px; }
+.advanced-modal form { display: grid; gap: 12px; }
+.advanced-modal fieldset { margin: 0; padding: 0; border: 0; }
+.advanced-modal legend { margin: 0 0 6px; padding: 0; color: var(--ion-color-primary); font-size: 13px; font-weight: 800; }
+.row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+.advanced-modal label { display: grid; gap: 5px; min-width: 0; }
+.advanced-modal label span { color: var(--app-on-surface-variant); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.advanced-modal input { width: 100%; min-width: 0; height: 46px; padding: 0 10px; border: 1px solid var(--app-outline-variant); border-radius: 12px; background: #fff; color: var(--app-on-surface); font: 600 15px/1 var(--ion-font-family); }
+.advanced-modal input:focus { border-color: var(--ion-color-primary); outline: 0; box-shadow: 0 0 0 3px rgb(var(--ion-color-primary-rgb) / 13%); }
+.modal-error { margin: 0; padding: 10px 12px; border-radius: 10px; background: #ffdad6; color: #7f1616; font-size: 13px; line-height: 18px; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.primary, .secondary { min-height: 46px; border-radius: 12px; font: 750 14px/1 var(--ion-font-family); }
+.primary { border: 0; background: var(--ion-color-primary); color: #fff; }
+.secondary { border: 1px solid var(--ion-color-primary); background: #fff; color: var(--ion-color-primary); padding: 0 18px; }
+@media (min-width: 600px) { .modal-backdrop { align-items: center; } }

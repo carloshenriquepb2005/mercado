@@ -1,4 +1,5 @@
 import { InjectionToken } from '@angular/core';
+import type { AcaoLog } from '../models/change-log';
 
 export interface LogPeriod {
   /** Formato yyyy-MM-dd. */
@@ -12,6 +13,26 @@ export interface LogPeriod {
 }
 
 export const NO_PERIOD: LogPeriod = { dataInicial: '', horaInicial: '', dataFinal: '', horaFinal: '' };
+
+/** Filtros aplicados a uma lista de logs (consulta do administrador ou histórico pessoal). */
+export interface LogFilters {
+  /** Texto da barra de pesquisa, já sem espaços nas pontas. */
+  busca: string;
+  /** Vazio = todas as ações. */
+  acao: '' | AcaoLog;
+  period: LogPeriod;
+}
+
+/** Filtros ao abrir a tela: sem busca, todas as ações e o mês da data informada. */
+export function defaultLogFilters(date: Date): LogFilters {
+  return { busca: '', acao: '', period: monthPeriod(date) };
+}
+
+/** Indica se há algum filtro aplicado (para diferenciar "sem registros" de "nada encontrado"). */
+export function hasActiveFilters(filters: LogFilters): boolean {
+  const { dataInicial, horaInicial, dataFinal, horaFinal } = filters.period;
+  return Boolean(filters.busca || filters.acao || dataInicial || horaInicial || dataFinal || horaFinal);
+}
 
 /** Data atual do aparelho. Injetável para os testes não dependerem do dia em que rodam. */
 export const CURRENT_DATE = new InjectionToken<() => Date>('CURRENT_DATE', {

@@ -247,18 +247,54 @@ class LogAlteracaoServiceTest {
     }
 
     @Test
-    void deveMontarFiltroPessoalSomenteComONomeDoUsuarioEPaginacaoPadrao() {
+    void deveMontarFiltroPessoalComONomeDoUsuarioEPaginacaoPadrao() {
         // Act
-        FiltroLogs padrao = service.montarFiltroPessoal("MARIA", null, null);
-        FiltroLogs paginado = service.montarFiltroPessoal("MARIA", 3, 50);
+        FiltroLogs padrao = service.montarFiltroPessoal("MARIA",
+                consulta(null, null, null, null, null, null, null, null));
+        FiltroLogs paginado = service.montarFiltroPessoal("MARIA",
+                consulta(null, null, null, null, null, null, 3, 50));
 
         // Assert
         assertThat(padrao).isEqualTo(new FiltroLogs(null, null, "MARIA", null, null, 0, 20));
         assertThat(paginado).isEqualTo(new FiltroLogs(null, null, "MARIA", null, null, 3, 50));
-        assertThatThrownBy(() -> service.montarFiltroPessoal("MARIA", -1, 20))
+    }
+
+    @Test
+    void deveAplicarNoFiltroPessoalAsMesmasRegrasDeBuscaAcaoEPeriodo() {
+        // Act
+        FiltroLogs filtro = service.montarFiltroPessoal("MARIA", consulta(LocalDate.of(2026, 11, 30),
+                LocalTime.of(8, 0), LocalDate.of(2026, 11, 30), LocalTime.of(18, 30), "  refri ",
+                AcaoLog.ENTRADA_ESTOQUE_APP, 1, 20));
+
+        // Assert: o nome do usuário vem do parâmetro (autenticação), e os filtros seguem as regras do administrador
+        assertThat(filtro).isEqualTo(new FiltroLogs(LocalDateTime.of(2026, 11, 30, 8, 0),
+                LocalDateTime.of(2026, 11, 30, 18, 31), "MARIA", "refri", AcaoLog.ENTRADA_ESTOQUE_APP, 1, 20));
+    }
+
+    @Test
+    void deveRejeitarNoFiltroPessoalAsMesmasConsultasInvalidas() {
+        // Act / Assert
+        assertThatThrownBy(() -> service.montarFiltroPessoal("MARIA",
+                consulta(null, null, null, null, null, null, -1, 20)))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> service.montarFiltroPessoal("MARIA", 0, 51))
+        assertThatThrownBy(() -> service.montarFiltroPessoal("MARIA",
+                consulta(null, null, null, null, null, null, 0, 51)))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.montarFiltroPessoal("MARIA",
+                consulta(null, LocalTime.of(8, 0), null, null, null, null, null, null)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.montarFiltroPessoal("MARIA",
+                consulta(LocalDate.of(2026, 11, 30), null, LocalDate.of(2026, 11, 1), null, null, null, null, null)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.montarFiltroPessoal("MARIA",
+                consulta(null, null, null, null, "a".repeat(61), null, null, null)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void naoDeveRestringirUsuarioNaConsultaDoAdministrador() {
+        // Act / Assert
+        assertThat(service.montarFiltro(consulta(null, null, null, null, null, null, null, null)).usuario()).isNull();
     }
 
     private static ConsultaLogs consulta(LocalDate dataInicial, LocalTime horaInicial, LocalDate dataFinal,

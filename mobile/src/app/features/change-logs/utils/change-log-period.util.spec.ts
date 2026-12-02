@@ -1,6 +1,25 @@
-import { formatPeriod, monthPeriod, NO_PERIOD } from './change-log-period.util';
+import { defaultLogFilters, formatPeriod, hasActiveFilters, monthPeriod, NO_PERIOD } from './change-log-period.util';
 
 describe('change-log-period.util', () => {
+  describe('defaultLogFilters e hasActiveFilters', () => {
+    it('começa sem busca, com todas as ações e o mês da data informada', () => {
+      expect(defaultLogFilters(new Date(2026, 10, 15))).toEqual({
+        busca: '', acao: '', period: { dataInicial: '2026-11-01', horaInicial: '', dataFinal: '2026-11-30', horaFinal: '' }
+      });
+    });
+
+    it('considera ativo qualquer filtro: busca, ação ou qualquer parte do período', () => {
+      const empty = { busca: '', acao: '' as const, period: NO_PERIOD };
+      expect(hasActiveFilters(empty)).toBeFalse();
+      expect(hasActiveFilters({ ...empty, busca: 'refri' })).toBeTrue();
+      expect(hasActiveFilters({ ...empty, acao: 'ENTRADA_ESTOQUE_APP' })).toBeTrue();
+      expect(hasActiveFilters({ ...empty, period: { ...NO_PERIOD, dataInicial: '2026-11-01' } })).toBeTrue();
+      expect(hasActiveFilters({ ...empty, period: { ...NO_PERIOD, horaInicial: '08:00' } })).toBeTrue();
+      expect(hasActiveFilters({ ...empty, period: { ...NO_PERIOD, dataFinal: '2026-11-30' } })).toBeTrue();
+      expect(hasActiveFilters({ ...empty, period: { ...NO_PERIOD, horaFinal: '18:00' } })).toBeTrue();
+    });
+  });
+
   describe('monthPeriod', () => {
     it('vai do primeiro ao último dia do mês, em dias inteiros', () => {
       expect(monthPeriod(new Date(2026, 10, 15, 14, 30))).toEqual({

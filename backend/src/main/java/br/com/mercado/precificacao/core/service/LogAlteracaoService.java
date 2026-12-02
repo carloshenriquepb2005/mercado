@@ -69,6 +69,18 @@ public final class LogAlteracaoService {
      * informado é incluído.
      */
     public FiltroLogs montarFiltro(ConsultaLogs consulta) {
+        return montar(consulta, null);
+    }
+
+    /**
+     * Histórico pessoal: as mesmas regras de {@link #montarFiltro}, mas sempre restrito ao nome do usuário
+     * autenticado. O nome vem da autenticação, nunca da requisição.
+     */
+    public FiltroLogs montarFiltroPessoal(String nomeUsuario, ConsultaLogs consulta) {
+        return montar(consulta, nomeUsuario);
+    }
+
+    private static FiltroLogs montar(ConsultaLogs consulta, String usuario) {
         if (consulta.horaInicial() != null && consulta.dataInicial() == null) {
             throw new IllegalArgumentException("Informe a data inicial junto com a hora inicial.");
         }
@@ -86,12 +98,7 @@ public final class LogAlteracaoService {
         if (inicio != null && fimExclusivo != null && !inicio.isBefore(fimExclusivo)) {
             throw new IllegalArgumentException("O início do período não pode ser posterior ao fim.");
         }
-        return filtro(inicio, fimExclusivo, null, busca, consulta.acao(), consulta.pagina(), consulta.tamanho());
-    }
-
-    /** Histórico pessoal: sempre filtrado pelo nome do usuário autenticado, sem período, busca nem ação. */
-    public FiltroLogs montarFiltroPessoal(String nomeUsuario, Integer pagina, Integer tamanho) {
-        return filtro(null, null, nomeUsuario, null, null, pagina, tamanho);
+        return filtro(inicio, fimExclusivo, usuario, busca, consulta.acao(), consulta.pagina(), consulta.tamanho());
     }
 
     private static FiltroLogs filtro(LocalDateTime inicio, LocalDateTime fimExclusivo, String usuario, String busca,

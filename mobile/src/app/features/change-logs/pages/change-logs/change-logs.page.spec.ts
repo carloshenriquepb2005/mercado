@@ -36,8 +36,6 @@ describe('ChangeLogsPage', () => {
   const create = (): ChangeLogsPage => TestBed.createComponent(ChangeLogsPage).componentInstance;
   const lastFilter = (): Record<string, unknown> =>
     api.consultar.calls.mostRecent().args[1] as unknown as Record<string, unknown>;
-  const queryAll = (root: unknown, selector: string): HTMLElement[] =>
-    Array.from((root as HTMLElement).querySelectorAll<HTMLElement>(selector));
 
   beforeEach(() => {
     Object.defineProperty(router, 'events', {
@@ -65,11 +63,14 @@ describe('ChangeLogsPage', () => {
     notifications.show.calls.reset();
   });
 
-  it('carrega a primeira página ao abrir, com as credenciais do usuário logado', () => {
+  it('carrega a primeira página ao abrir, filtrando pelo mês atual, com as credenciais do usuário logado', () => {
     const fixture = TestBed.createComponent(ChangeLogsPage);
     fixture.detectChanges();
 
-    expect(api.consultar).toHaveBeenCalledOnceWith(credentials, jasmine.objectContaining({ pagina: 0, tamanho: 20 }));
+    expect(api.consultar).toHaveBeenCalledOnceWith(credentials, {
+      busca: '', dataInicial: '2026-11-01', horaInicial: '', dataFinal: '2026-11-30', horaFinal: '',
+      pagina: 0, tamanho: 20
+    });
     expect(fixture.componentInstance.items().length).toBe(2);
     expect(fixture.componentInstance.loading()).toBeFalse();
     expect(fixture.componentInstance.summary()).toBe('1–2 de 2');
@@ -80,67 +81,15 @@ describe('ChangeLogsPage', () => {
     expect(text).toContain('Preço de venda');
   });
 
-  it('filtra pelo mês atual por padrão e informa o período aplicado', () => {
+  it('mostra os filtros acima da lista, com a busca por usuário, código ou produto', () => {
     const fixture = TestBed.createComponent(ChangeLogsPage);
     fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
 
-    expect(api.consultar).toHaveBeenCalledOnceWith(credentials, jasmine.objectContaining({
-      dataInicial: '2026-11-01', dataFinal: '2026-11-30', pagina: 0, tamanho: 20
-    }));
-    expect(fixture.componentInstance.advancedCount()).toBe(2);
-    expect((fixture.nativeElement as HTMLElement).querySelector('.period')?.textContent)
-      .toContain('01/11/2026 a 30/11/2026');
-    expect((fixture.nativeElement as HTMLElement).querySelector('.advanced-button')?.classList).toContain('active');
-  });
-
-  it('mantém o período do mês ao buscar e ao trocar o filtro rápido', fakeAsync(() => {
-    const logs = create();
-    logs.search.setValue('maria');
-    tick(400);
-    logs.selectAction('ENTRADA_ESTOQUE_APP');
-
-    expect(api.consultar.calls.allArgs().map((args) => (args[1] as unknown as Record<string, unknown>)['dataInicial']))
-      .toEqual(['2026-11-01', '2026-11-01']);
-  }));
-
-  it('usa o ícone de funil no botão de filtros avançados', () => {
-    const fixture = TestBed.createComponent(ChangeLogsPage);
-    fixture.detectChanges();
-
-    expect((fixture.nativeElement as HTMLElement)
-      .querySelector('.advanced-button ion-icon')?.getAttribute('name')).toBe('funnel-outline');
-  });
-
-  it('"Usar o mês atual" refaz o rascunho do modal, mas só aplica ao tocar em Aplicar', () => {
-    const logs = create();
-    logs.openAdvanced();
-    logs.advancedForm.setValue({
-      dataInicial: '2026-01-05', horaInicial: '08:00', dataFinal: '2026-01-06', horaFinal: '10:00'
-    });
-    logs.useCurrentMonth();
-
-    expect(logs.advancedForm.getRawValue()).toEqual({
-      dataInicial: '2026-11-01', horaInicial: '', dataFinal: '2026-11-30', horaFinal: ''
-    });
-    expect(api.consultar).not.toHaveBeenCalled();
-  });
-
-  it('"Todas as datas" remove o período, tira o aviso de período e consulta sem datas', () => {
-    const fixture = TestBed.createComponent(ChangeLogsPage);
-    fixture.detectChanges();
-    api.consultar.calls.reset();
-
-    fixture.componentInstance.openAdvanced();
-    fixture.detectChanges();
-    const allDates = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.actions button'))
-      .find((button) => button.textContent?.includes('Todas as datas'));
-    allDates?.click();
-    fixture.detectChanges();
-
-    expect(lastFilter()['dataInicial']).toBe('');
-    expect(lastFilter()['dataFinal']).toBe('');
-    expect(fixture.componentInstance.periodLabel()).toBe('');
-    expect((fixture.nativeElement as HTMLElement).querySelector('.period')).toBeNull();
+    expect(element.querySelector('main')!.firstElementChild?.tagName.toLowerCase()).toBe('app-log-filters');
+    expect((element.querySelector('input#log-search') as HTMLInputElement).placeholder)
+      .toBe('Buscar por usuário, código ou produto');
+    expect(element.querySelector('.period')?.textContent).toContain('01/11/2026 a 30/11/2026');
   });
 
   it('mostra estado vazio quando não há registros', () => {
@@ -152,113 +101,49 @@ describe('ChangeLogsPage', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Nenhum registro encontrado.');
   });
 
-  it('organiza a tela em barra de pesquisa, filtros rápidos e botão de filtros avançados, sem campos soltos', () => {
-    const fixture = TestBed.createComponent(ChangeLogsPage);
-    fixture.detectChanges();
-    const element = fixture.nativeElement as HTMLElement;
+  it('consulta a primeira página com busca, ação e período novos', () => {
+    api.consultar.and.returnValue(of(page([log(1)], 2, 3, 41)));
+    const logs = create();
+    logs.load(2);
 
-    const blocks = Array.from(element.querySelector('main')!.children).map((child) => child.className.split(' ')[0]);
-    expect(blocks.slice(0, 2)).toEqual(['search-bar', 'quick-row']);
-    const quickRow = element.querySelector('.quick-row')!;
-    expect(Array.from(quickRow.children).map((child) => child.className.split(' ')[0]))
-      .toEqual(['chips', 'advanced-button']);
-    expect(queryAll(quickRow, '.filter-chip').map((chip) => chip.textContent?.trim()))
-      .toEqual(['Todas', 'Alteração de preço', 'Entrada no estoque']);
+    logs.onFiltersChange({
+      busca: 'maria', acao: 'ENTRADA_ESTOQUE_APP',
+      period: { dataInicial: '2026-11-01', horaInicial: '08:00', dataFinal: '2026-11-30', horaFinal: '18:30' }
+    });
 
-    expect(element.querySelectorAll('input').length).toBe(1);
-    expect(element.querySelector('input#log-search')).not.toBeNull();
-    expect(element.querySelector('select')).toBeNull();
-    expect(element.querySelector('.modal-backdrop')).toBeNull();
+    expect(lastFilter()).toEqual({
+      busca: 'maria', acao: 'ENTRADA_ESTOQUE_APP', dataInicial: '2026-11-01', horaInicial: '08:00',
+      dataFinal: '2026-11-30', horaFinal: '18:30', pagina: 0, tamanho: 20
+    });
   });
 
-  it('aplica o filtro rápido de ação na hora, voltando à primeira página', () => {
-    const fixture = TestBed.createComponent(ChangeLogsPage);
-    fixture.detectChanges();
-    api.consultar.calls.reset();
-    const chips = queryAll(fixture.nativeElement, '.filter-chip');
+  it('não envia a ação quando "Todas" está selecionada', () => {
+    const logs = create();
 
-    chips[2].click();
-    fixture.detectChanges();
-
-    expect(api.consultar).toHaveBeenCalledOnceWith(credentials,
-      jasmine.objectContaining({ acao: 'ENTRADA_ESTOQUE_APP', pagina: 0 }));
-    expect(chips[2].getAttribute('aria-pressed')).toBe('true');
-    expect(chips[0].getAttribute('aria-pressed')).toBe('false');
-
-    chips[0].click();
-    fixture.detectChanges();
+    logs.onFiltersChange({ busca: '', acao: '', period: NO_PERIOD });
 
     expect('acao' in lastFilter()).toBeFalse();
-    expect(api.consultar).toHaveBeenCalledTimes(2);
-    expect(chips[0].getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('não repete a consulta ao tocar no filtro rápido que já está selecionado', () => {
-    const logs = create();
-    logs.selectAction('ALTERACAO_PRECO_APP');
-    api.consultar.calls.reset();
-
-    logs.selectAction('ALTERACAO_PRECO_APP');
-
-    expect(api.consultar).not.toHaveBeenCalled();
-  });
-
-  it('aplica a busca sozinha depois de parar de digitar e envia um único texto', fakeAsync(() => {
-    const logs = create();
-    logs.search.setValue('  maria 789 ');
-
-    tick(399);
-    expect(api.consultar).not.toHaveBeenCalled();
-    tick(1);
-
-    expect(api.consultar).toHaveBeenCalledOnceWith(credentials,
-      jasmine.objectContaining({ busca: 'maria 789', pagina: 0 }));
-    const keys = Object.keys(lastFilter());
-    expect(keys).not.toContain('usuario');
-    expect(keys).not.toContain('codigoProduto');
-  }));
-
-  it('junta as digitações rápidas em uma só consulta e ignora mudança que não altera o texto', fakeAsync(() => {
-    const logs = create();
-    logs.search.setValue('m');
-    tick(200);
-    logs.search.setValue('ma');
-    tick(200);
-    logs.search.setValue('mar');
-    tick(400);
-    expect(api.consultar).toHaveBeenCalledTimes(1);
-    expect(lastFilter()['busca']).toBe('mar');
-
-    logs.search.setValue('mar  ');
-    tick(400);
-    expect(api.consultar).toHaveBeenCalledTimes(1);
-  }));
-
-  it('aplica a busca na hora com Enter, sem repetir a consulta quando o tempo de espera termina', fakeAsync(() => {
+  it('consulta quando os filtros mudam na tela: filtro rápido e busca', fakeAsync(() => {
     const fixture = TestBed.createComponent(ChangeLogsPage);
     fixture.detectChanges();
     api.consultar.calls.reset();
-    fixture.componentInstance.search.setValue('789');
+    const element = fixture.nativeElement as HTMLElement;
 
-    const form = (fixture.nativeElement as HTMLElement).querySelector('form.search-bar') as HTMLFormElement;
-    form.dispatchEvent(new Event('submit', { cancelable: true }));
-    expect(api.consultar).toHaveBeenCalledTimes(1);
-    expect(lastFilter()['busca']).toBe('789');
+    element.querySelectorAll<HTMLButtonElement>('.filter-chip')[2].click();
+    fixture.detectChanges();
+    expect(lastFilter()).toEqual(jasmine.objectContaining({ acao: 'ENTRADA_ESTOQUE_APP', pagina: 0 }));
 
+    const input = element.querySelector('input#log-search') as HTMLInputElement;
+    input.value = 'refri';
+    input.dispatchEvent(new Event('input'));
     tick(400);
-    expect(api.consultar).toHaveBeenCalledTimes(1);
-  }));
+    fixture.detectChanges();
 
-  it('mantém ação e filtros avançados ao buscar', fakeAsync(() => {
-    const logs = create();
-    logs.selectAction('ENTRADA_ESTOQUE_APP');
-    logs.advancedForm.patchValue({ dataInicial: '2026-11-01' });
-    logs.applyAdvanced();
-    logs.search.setValue('maria');
-    tick(400);
-
+    expect(api.consultar).toHaveBeenCalledTimes(2);
     expect(lastFilter()).toEqual(jasmine.objectContaining({
-      busca: 'maria', acao: 'ENTRADA_ESTOQUE_APP', dataInicial: '2026-11-01'
+      busca: 'refri', acao: 'ENTRADA_ESTOQUE_APP', dataInicial: '2026-11-01'
     }));
   }));
 
@@ -277,143 +162,6 @@ describe('ChangeLogsPage', () => {
     second.complete();
     expect(logs.items().map((item) => item.id)).toEqual([200]);
     expect(logs.loading()).toBeFalse();
-  });
-
-  it('abre o modal de filtros avançados pelo ícone de funil, com data e hora de início e de fim', () => {
-    const fixture = TestBed.createComponent(ChangeLogsPage);
-    fixture.detectChanges();
-    const element = fixture.nativeElement as HTMLElement;
-
-    (element.querySelector('.advanced-button') as HTMLButtonElement).click();
-    fixture.detectChanges();
-
-    expect(fixture.componentInstance.advancedOpen()).toBeTrue();
-    const dialog = element.querySelector('[role="dialog"]') as HTMLElement;
-    expect(dialog.textContent).toContain('Filtros avançados');
-    expect(dialog.querySelector('input[type="date"]#advanced-start-date')).not.toBeNull();
-    expect(dialog.querySelector('input[type="time"]#advanced-start-time')).not.toBeNull();
-    expect(dialog.querySelector('input[type="date"]#advanced-end-date')).not.toBeNull();
-    expect(dialog.querySelector('input[type="time"]#advanced-end-time')).not.toBeNull();
-  });
-
-  it('aplica o período com hora, fecha o modal e mostra quantos filtros avançados estão ativos', () => {
-    const fixture = TestBed.createComponent(ChangeLogsPage);
-    fixture.detectChanges();
-    const element = fixture.nativeElement as HTMLElement;
-    const logs = fixture.componentInstance;
-    expect(element.querySelector('.advanced-button .badge')?.textContent?.trim()).toBe('2');
-
-    logs.openAdvanced();
-    logs.advancedForm.setValue({
-      dataInicial: '2026-11-01', horaInicial: '08:00', dataFinal: '2026-11-30', horaFinal: '18:30'
-    });
-    api.consultar.calls.reset();
-    logs.applyAdvanced();
-    fixture.detectChanges();
-
-    expect(api.consultar).toHaveBeenCalledOnceWith(credentials, jasmine.objectContaining({
-      dataInicial: '2026-11-01', horaInicial: '08:00', dataFinal: '2026-11-30', horaFinal: '18:30', pagina: 0
-    }));
-    expect(logs.advancedOpen()).toBeFalse();
-    expect(element.querySelector('.modal-backdrop')).toBeNull();
-    expect(element.querySelector('.advanced-button .badge')?.textContent?.trim()).toBe('2');
-    expect(element.querySelector('.advanced-button')?.classList).toContain('active');
-  });
-
-  it('permite período só com data, sem hora', () => {
-    const logs = create();
-    logs.openAdvanced();
-    logs.advancedForm.patchValue({ dataInicial: '2026-11-30', dataFinal: '2026-11-30' });
-    logs.applyAdvanced();
-
-    expect(logs.advancedError()).toBe('');
-    expect(lastFilter()).toEqual(jasmine.objectContaining({ dataInicial: '2026-11-30', dataFinal: '2026-11-30' }));
-  });
-
-  it('recusa hora sem a data correspondente e período invertido, sem consultar', () => {
-    const logs = create();
-    const cases: Array<[Record<string, string>, string]> = [
-      [{ horaInicial: '08:00' }, 'Informe a data inicial junto com a hora inicial.'],
-      [{ horaFinal: '08:00' }, 'Informe a data final junto com a hora final.'],
-      [{ dataInicial: '2026-11-30', dataFinal: '2026-11-01' }, 'O início do período não pode ser posterior ao fim.'],
-      [{ dataInicial: '2026-11-30', horaInicial: '18:00', dataFinal: '2026-11-30', horaFinal: '08:00' },
-        'O início do período não pode ser posterior ao fim.']
-    ];
-    for (const [values, message] of cases) {
-      logs.openAdvanced();
-      logs.advancedForm.setValue({ ...NO_PERIOD, ...values });
-      logs.applyAdvanced();
-
-      expect(logs.advancedError()).withContext(message).toBe(message);
-      expect(logs.advancedOpen()).toBeTrue();
-      expect(api.consultar).not.toHaveBeenCalled();
-      logs.closeAdvanced();
-    }
-  });
-
-  it('mostra a mensagem de erro dentro do modal', () => {
-    const fixture = TestBed.createComponent(ChangeLogsPage);
-    fixture.detectChanges();
-    fixture.componentInstance.openAdvanced();
-    fixture.componentInstance.advancedForm.setValue({ ...NO_PERIOD, horaInicial: '08:00' });
-    fixture.componentInstance.applyAdvanced();
-    fixture.detectChanges();
-
-    expect((fixture.nativeElement as HTMLElement).querySelector('.modal-error')?.textContent)
-      .toContain('data inicial');
-  });
-
-  it('descarta o rascunho ao fechar o modal sem aplicar', () => {
-    const logs = create();
-    logs.openAdvanced();
-    logs.advancedForm.patchValue({ dataInicial: '2026-11-01', dataFinal: '2026-11-30' });
-    logs.applyAdvanced();
-    api.consultar.calls.reset();
-
-    logs.openAdvanced();
-    logs.advancedForm.patchValue({ dataInicial: '2020-01-01', horaFinal: '10:00' });
-    logs.closeAdvanced();
-    logs.openAdvanced();
-
-    expect(api.consultar).not.toHaveBeenCalled();
-    expect(logs.advancedForm.getRawValue()).toEqual({
-      dataInicial: '2026-11-01', horaInicial: '', dataFinal: '2026-11-30', horaFinal: ''
-    });
-    expect(logs.advancedError()).toBe('');
-  });
-
-  it('limpa os filtros avançados, fecha o modal e recarrega a lista', () => {
-    const fixture = TestBed.createComponent(ChangeLogsPage);
-    fixture.detectChanges();
-    const logs = fixture.componentInstance;
-    logs.openAdvanced();
-    logs.advancedForm.patchValue({ dataInicial: '2026-11-01', horaInicial: '08:00' });
-    logs.applyAdvanced();
-    api.consultar.calls.reset();
-
-    logs.openAdvanced();
-    logs.clearAdvanced();
-    fixture.detectChanges();
-
-    expect(logs.advancedOpen()).toBeFalse();
-    expect(logs.advancedCount()).toBe(0);
-    expect(api.consultar).toHaveBeenCalledOnceWith(credentials,
-      { busca: '', dataInicial: '', horaInicial: '', dataFinal: '', horaFinal: '', pagina: 0, tamanho: 20 });
-    expect((fixture.nativeElement as HTMLElement).querySelector('.advanced-button .badge')).toBeNull();
-  });
-
-  it('fecha o modal ao tocar fora dele, mas não ao tocar dentro', () => {
-    const fixture = TestBed.createComponent(ChangeLogsPage);
-    fixture.detectChanges();
-    const element = fixture.nativeElement as HTMLElement;
-    fixture.componentInstance.openAdvanced();
-    fixture.detectChanges();
-
-    (element.querySelector('.advanced-modal') as HTMLElement).click();
-    expect(fixture.componentInstance.advancedOpen()).toBeTrue();
-
-    (element.querySelector('.modal-backdrop') as HTMLElement).click();
-    expect(fixture.componentInstance.advancedOpen()).toBeFalse();
   });
 
   it('navega entre as páginas respeitando os limites', () => {
