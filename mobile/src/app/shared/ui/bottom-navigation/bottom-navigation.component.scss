@@ -1,17 +1,57 @@
-:host { display: block; height: calc(68px + env(safe-area-inset-bottom)); }
+:host { display: block; height: calc(84px + env(safe-area-inset-bottom)); }
+
 .bottom-navigation {
-  position: fixed; z-index: 30; right: 0; bottom: 0; left: 0;
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
-  padding: 7px 12px calc(7px + env(safe-area-inset-bottom));
-  border-radius: 16px 16px 0 0; background: #fff;
-  box-shadow: 0 -3px 14px rgb(16 24 40 / 9%);
+  position: fixed;
+  z-index: 30;
+  right: 12px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  left: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  width: auto;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 6px;
+  border: 1px solid var(--app-hairline);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 10px 26px rgb(11 27 77 / 13%), 0 1px 3px rgb(11 27 77 / 6%);
+  transform: translateZ(0);
 }
+
 button {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  min-height: 48px; padding: 4px 8px; border: 0; border-radius: 12px;
-  background: transparent; color: var(--app-on-surface-variant); text-decoration: none;
-  font: 600 11px/14px var(--ion-font-family);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 54px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--app-outline);
+  text-decoration: none;
+  font: 650 11px/14px var(--ion-font-family);
+  letter-spacing: 0.01em;
+  transition:
+    background-color var(--duration-fast) var(--ease-smooth-out),
+    color var(--duration-fast) var(--ease-smooth-out),
+    transform var(--duration-quick) var(--ease-out);
 }
-button.active { background: var(--app-brand-dark); color: #fff; opacity: 1; }
-button:disabled { opacity: .48; }
-ion-icon { font-size: 23px; }
+button:not(:disabled):active { transform: scale(var(--scale-medium)); }
+
+button.active {
+  background: var(--app-brand-soft);
+  color: var(--app-brand-dark);
+  opacity: 1;
+}
+button.active ion-icon { color: var(--app-brand); transform: translateY(-1px); }
+
+button:disabled { opacity: 0.48; }
+
+ion-icon {
+  font-size: 23px;
+  transition: transform var(--duration-fast) var(--ease-bounce), color var(--duration-fast) var(--ease-smooth-out);
+}

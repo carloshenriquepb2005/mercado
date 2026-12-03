@@ -20,10 +20,11 @@
             "inlineStyleLanguage": "scss",
             "assets": [{ "glob": "**/*", "input": "src/assets", "output": "assets" }],
             "styles": [
-              "src/theme/variables.scss",
               "src/global.scss",
+              "src/theme/variables.scss",
               "src/styles/_layout.scss",
-              "src/styles/_actions.scss"
+              "src/styles/_actions.scss",
+              "src/styles/_components.scss"
             ]
           },
           "configurations": {
@@ -58,10 +59,11 @@
             "inlineStyleLanguage": "scss",
             "assets": [{ "glob": "**/*", "input": "src/assets", "output": "assets" }],
             "styles": [
-              "src/theme/variables.scss",
               "src/global.scss",
+              "src/theme/variables.scss",
               "src/styles/_layout.scss",
-              "src/styles/_actions.scss"
+              "src/styles/_actions.scss",
+              "src/styles/_components.scss"
             ],
             "codeCoverage": true
           }

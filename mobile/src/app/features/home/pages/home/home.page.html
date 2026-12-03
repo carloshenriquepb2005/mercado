@@ -6,20 +6,20 @@
 
 <ion-content class="page-content">
   <main class="home-shell">
-    <section class="welcome">
+    <section class="welcome app-rise">
       <h1>Olá, {{ session.user()?.displayName ?? 'Atendente' }}</h1>
       <app-connection-status [state]="connectivity.state()" [interactive]="true"
         (retry)="connectivity.check().subscribe()" />
     </section>
 
     <section class="bento-grid" aria-label="Ações">
-      <app-home-action-card class="featured-card" title="Consulta de Estoque"
+      <app-home-action-card class="featured-card app-rise app-rise-2" title="Consulta de Estoque"
         description="Consulte código, descrição, preço, NCM e estoque atual."
         icon="barcode-outline" variant="featured" link="/scanner/consulta" />
-      <app-home-action-card title="Alterar Preço" icon="pricetag-outline" link="/scanner/alteracao" />
-      <app-home-action-card title="Entrada no Estoque" icon="download-outline" link="/scanner/entrada" />
+      <app-home-action-card class="app-rise app-rise-3" title="Alterar Preço" icon="pricetag-outline" link="/scanner/alteracao" />
+      <app-home-action-card class="app-rise app-rise-4" title="Entrada no Estoque" icon="download-outline" link="/scanner/entrada" />
       @if (isAdministrator()) {
-        <app-home-action-card class="user-management-card" title="Usuários"
+        <app-home-action-card class="user-management-card app-rise app-rise-5" title="Usuários"
           description="Cadastrar e editar" icon="people-outline" tone="muted" variant="wide"
           (selected)="openUserManagement()" />
       }
@@ -36,15 +36,15 @@
 }
 
 @if (logoutModalOpen()) {
-  <div class="logout-backdrop" role="presentation" (click)="cancelLogout()">
-    <section class="logout-modal" role="dialog" aria-modal="true" aria-labelledby="logoutTitle"
+  <div class="logout-backdrop app-scrim app-scrim--center" role="presentation" (click)="cancelLogout()">
+    <section class="logout-modal app-dialog" role="dialog" aria-modal="true" aria-labelledby="logoutTitle"
       aria-describedby="logoutDescription" (click)="$event.stopPropagation()">
-      <div class="logout-modal-icon" aria-hidden="true"><ion-icon name="log-out" /></div>
+      <div class="logout-modal-icon app-dialog-icon app-dialog-icon--danger" aria-hidden="true"><ion-icon name="log-out" /></div>
       <h2 id="logoutTitle">Sair do aplicativo?</h2>
       <p id="logoutDescription">Sua sessão será encerrada e será necessário entrar novamente.</p>
       <div class="logout-actions">
-        <button class="cancel-logout" type="button" (click)="cancelLogout()">Cancelar</button>
-        <button class="confirm-logout" type="button" (click)="confirmLogout()">Sair</button>
+        <button class="cancel-logout app-btn app-btn--ghost" type="button" (click)="cancelLogout()">Cancelar</button>
+        <button class="confirm-logout app-btn app-btn--danger" type="button" (click)="confirmLogout()">Sair</button>
       </div>
     </section>
   </div>

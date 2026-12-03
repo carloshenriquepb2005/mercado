@@ -4,16 +4,56 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 68vh;
+  min-height: 64vh;
   margin: auto 0;
   text-align: center;
+  animation: app-fade-in var(--duration-slow) var(--ease-out) backwards;
 }
 
-.page-state.error { min-height: auto; padding: 36px 24px; border: 1px solid rgb(var(--ion-color-danger-rgb) / 28%); border-radius: 20px; background: white; box-shadow: 0 12px 34px rgb(16 24 40 / 8%); }
-ion-spinner { width: 44px; height: 44px; }
-h1 { margin: 16px 0 8px; color: var(--app-on-surface); font-size: 25px; line-height: 32px; }
-p { margin: 0; color: var(--app-on-surface-variant); font-size: 15px; line-height: 22px; }
-.state-icon { display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: 2px; border-radius: 50%; background: #ffdad6; color: var(--ion-color-danger); font-size: 42px; font-weight: 800; }
-.info-strip { display: flex; gap: 10px; align-items: center; width: 100%; margin: 24px 0; padding: 13px; border-radius: 10px; background: #fff4f1; color: #7c2d24; font-size: 13px; text-align: left; }
+.page-state.error {
+  min-height: auto;
+  padding: 36px 22px 24px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-xl);
+  background: var(--app-surface-card);
+  box-shadow: var(--app-shadow-md);
+  animation: app-rise var(--stagger-dur) var(--stagger-ease) backwards;
+}
+
+ion-spinner { width: 44px; height: 44px; color: var(--app-brand); }
+
+h1 { margin: 18px 0 8px; color: var(--app-on-surface); font-size: 23px; font-weight: 750; line-height: 30px; }
+p { max-width: 340px; margin: 0; color: var(--app-on-surface-variant); font-size: 15px; line-height: 22px; }
+
+.state-icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 24px;
+  background: var(--app-danger-soft);
+  color: var(--ion-color-danger);
+  font-size: 36px;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 1px rgb(var(--app-danger-rgb) / 14%);
+  animation: app-pop var(--duration-very-slow) var(--ease-bounce) 80ms backwards;
+}
+
+.info-strip {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  margin: 22px 0 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--app-danger-border);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-danger-soft);
+  color: var(--app-danger-dark);
+  font-size: 13px;
+  font-weight: 550;
+  text-align: left;
+}
 .info-strip span { flex: 0 0 8px; height: 8px; border-radius: 50%; background: var(--ion-color-danger); }
-.primary-action { width: 100%; margin-top: 18px; }
+
+.primary-action { width: 100%; margin-top: 20px; }

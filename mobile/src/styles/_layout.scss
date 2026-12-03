@@ -1,4 +1,9 @@
-.page-content { --background: var(--app-surface); }
+.page-content {
+  --background:
+    radial-gradient(120% 60% at 100% 0%, rgb(46 184 255 / 9%) 0%, transparent 55%),
+    radial-gradient(90% 50% at 0% 0%, rgb(0 128 252 / 7%) 0%, transparent 60%),
+    var(--app-surface);
+}
 
 .page-shell {
   width: min(100%, 520px);

@@ -1,23 +1,30 @@
 .splash-screen {
   position: fixed;
   z-index: 10000;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 28px;
   padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
-  background: #fff;
+  background:
+    radial-gradient(70% 45% at 50% 42%, rgb(0 128 252 / 8%) 0%, transparent 70%),
+    #fff;
 }
 
 .splash-screen img {
   width: min(66vw, 280px);
   height: auto;
+  animation: app-rise 700ms var(--stagger-ease) backwards;
 }
 
 .splash-screen ion-spinner {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   color: var(--ion-color-primary);
+  animation: app-fade-in var(--duration-slow) var(--ease-out) 300ms backwards;
 }

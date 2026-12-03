@@ -1,9 +1,19 @@
-.summary-card { width: 100%; padding: 20px; border: 1px solid rgb(199 215 239 / 55%); border-radius: 17px; background: #fff; box-shadow: 0 7px 20px rgb(16 24 40 / 7%); text-align: left; }
-.product-row { display: grid; grid-template-columns: 62px 1fr; gap: 13px; align-items: center; }
-.product-row h2 { margin: 0; overflow-wrap: anywhere; font-size: 17px; line-height: 23px; }
-.product-row p { margin: 4px 0 0; color: var(--app-outline); font-size: 11px; }
-.prices { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; padding-top: 15px; border-top: 1px solid rgb(199 215 239 / 52%); }
-.prices div { display: grid; gap: 5px; }
-.prices small { color: var(--app-outline); font-size: 10px; font-weight: 750; text-transform: uppercase; }
-.prices del { color: var(--app-on-surface-variant); font-size: 18px; font-weight: 650; }
-.prices strong { color: var(--ion-color-primary); font-size: 21px; }
+.summary-card {
+  width: 100%;
+  padding: 18px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-surface-card);
+  box-shadow: var(--app-shadow-sm);
+  text-align: left;
+}
+.product-row { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; }
+.product-row h2 { margin: 0; overflow-wrap: anywhere; color: var(--app-on-surface); font-size: 16px; font-weight: 750; line-height: 22px; }
+.product-row p { margin: 3px 0 0; color: var(--app-on-surface-variant); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.prices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--app-outline-variant); }
+.prices div { display: grid; gap: 4px; padding: 11px 12px; border-radius: var(--app-radius-md); background: var(--app-surface-low); }
+.prices div:last-child { background: var(--app-brand-softer); box-shadow: inset 0 0 0 1px rgb(var(--app-primary-rgb) / 12%); }
+.prices small { color: var(--app-on-surface-variant); font-size: 11px; font-weight: 650; letter-spacing: 0.03em; text-transform: uppercase; }
+.prices del { color: var(--app-outline); font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.prices strong { color: var(--app-brand-dark); font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }

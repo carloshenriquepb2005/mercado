@@ -2,25 +2,25 @@
 
 <ion-content class="page-content">
   <main class="page-shell management-shell">
-    <button class="new-button" type="button" (click)="openNew()" [disabled]="profiles().length === 0">
+    <button class="new-button app-btn app-btn--primary app-rise" type="button" (click)="openNew()" [disabled]="profiles().length === 0">
       <ion-icon name="add-circle" />
       <span>Novo usuário</span>
     </button>
 
-    <section class="toolbar" aria-label="Busca e filtros">
-      <label class="search">
+    <section class="toolbar app-rise app-rise-2" aria-label="Busca e filtros">
+      <label class="search app-search">
         <ion-icon name="search-outline" />
         <input type="search" placeholder="Buscar por nome" aria-label="Buscar usuário por nome"
           autocomplete="off" [value]="query()" (input)="search($event)" />
       </label>
 
       <div class="filters" role="group" aria-label="Filtrar por perfil">
-        <button type="button" class="filter-chip" [class.active]="profileFilter() === null"
+        <button type="button" class="filter-chip app-chip" [class.active]="profileFilter() === null"
           [attr.aria-pressed]="profileFilter() === null" (click)="selectProfile(null)">
           Todos <small>{{ users().length }}</small>
         </button>
         @for (option of profileOptions(); track option.id) {
-          <button type="button" class="filter-chip" [class.active]="profileFilter() === option.id"
+          <button type="button" class="filter-chip app-chip" [class.active]="profileFilter() === option.id"
             [attr.aria-pressed]="profileFilter() === option.id" (click)="selectProfile(option.id)">
             {{ option.label }} <small>{{ option.count }}</small>
           </button>
@@ -31,16 +31,16 @@
     </section>
 
     @if (loadError()) {
-      <section class="state" role="alert">
+      <section class="state app-empty" role="alert">
         <p>{{ loadError() }}</p>
-        <button class="retry-button" type="button" (click)="load()">Tentar novamente</button>
+        <button class="retry-button app-btn app-btn--outline" type="button" (click)="load()">Tentar novamente</button>
       </section>
     } @else if (loading() && users().length === 0) {
-      <p class="state" role="status">Carregando usuários…</p>
+      <p class="state app-empty" role="status">Carregando usuários…</p>
     } @else if (filtered().length === 0) {
-      <p class="state">Nenhum usuário encontrado.</p>
+      <p class="state app-empty">Nenhum usuário encontrado.</p>
     } @else {
-      <div class="table-wrap">
+      <div class="table-wrap app-rise app-rise-3">
         <table>
           <thead>
             <tr>
@@ -69,7 +69,7 @@
       </div>
 
       @if (paginated()) {
-        <nav class="pager" aria-label="Paginação da tabela">
+        <nav class="pager app-pager" aria-label="Paginação da tabela">
           <button type="button" (click)="previousPage()" [disabled]="currentPage() === 0">Anterior</button>
           <span>
             <strong>{{ rangeLabel() }}</strong>

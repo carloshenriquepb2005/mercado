@@ -1,0 +1,13 @@
+<span class="product-symbol" [class.brand]="variant() === 'brand'"
+  [class.small]="size() === 'small'" [class.large]="size() === 'large'" aria-hidden="true">
+  <svg viewBox="0 0 24 24" focusable="false">
+    <!-- Faces da caixa: topo, esquerda e direita. -->
+    <path class="face-top" d="M12 2.5 20.5 7 12 11.5 3.5 7Z" />
+    <path class="face-left" d="M3.5 7 12 11.5v10L3.5 16.5Z" />
+    <path class="face-right" d="M20.5 7 12 11.5v10l8.5-5Z" />
+    <!-- Fita adesiva atravessando o topo e descendo pela face direita. -->
+    <path class="tape" d="M7.75 4.75 16.25 9.25V18.5" />
+    <!-- Arestas internas em realce. -->
+    <path class="edge" d="M3.5 7 12 11.5 20.5 7M12 11.5v10" />
+  </svg>
+</span>

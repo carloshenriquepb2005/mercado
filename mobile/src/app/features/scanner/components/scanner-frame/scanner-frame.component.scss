@@ -1,10 +1,64 @@
-.scanner-frame { position: relative; display: grid; place-items: center; width: min(78vw, 330px); aspect-ratio: 1.2; overflow: hidden; border-radius: 24px; background: linear-gradient(145deg, #e2edff, #f2f7ff); box-shadow: inset 0 0 0 1px rgb(102 112 133 / 16%), 0 16px 38px rgb(16 24 40 / 10%); }
-.corner { position: absolute; width: 38px; height: 38px; border-color: var(--ion-color-primary); border-style: solid; }
-.top-left { top: 18px; left: 18px; border-width: 4px 0 0 4px; border-radius: 8px 0 0; }
-.top-right { top: 18px; right: 18px; border-width: 4px 4px 0 0; border-radius: 0 8px 0 0; }
-.bottom-left { bottom: 18px; left: 18px; border-width: 0 0 4px 4px; border-radius: 0 0 0 8px; }
-.bottom-right { right: 18px; bottom: 18px; border-width: 0 4px 4px 0; border-radius: 0 0 8px; }
-.barcode-bars { width: 62%; height: 42%; opacity: .72; background: repeating-linear-gradient(90deg, #1d2939 0 3px, transparent 3px 7px, #1d2939 7px 9px, transparent 9px 13px); }
-.scan-line { position: absolute; left: 14%; width: 72%; height: 2px; background: #ba1a1a; box-shadow: 0 0 10px #ba1a1a; animation: scan 2.4s linear infinite; }
-@keyframes scan { from { top: 22%; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } to { top: 78%; opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .scan-line { animation: none; top: 50%; } }
+.scanner-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(78vw, 330px);
+  aspect-ratio: 1.2;
+  overflow: hidden;
+  border-radius: 28px;
+  background:
+    radial-gradient(80% 70% at 50% 50%, #ffffff 0%, transparent 75%),
+    linear-gradient(150deg, #e3f0ff, #f4f9ff 55%, #e8f6ff);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--app-primary-rgb) / 12%),
+    0 18px 40px rgb(11 27 77 / 10%);
+}
+
+.corner { position: absolute; width: 40px; height: 40px; border-color: var(--app-brand); border-style: solid; }
+.top-left { top: 18px; left: 18px; border-width: 4px 0 0 4px; border-radius: 14px 0 0; }
+.top-right { top: 18px; right: 18px; border-width: 4px 4px 0 0; border-radius: 0 14px 0 0; }
+.bottom-left { bottom: 18px; left: 18px; border-width: 0 0 4px 4px; border-radius: 0 0 0 14px; }
+.bottom-right { right: 18px; bottom: 18px; border-width: 0 4px 4px 0; border-radius: 0 0 14px; }
+
+.barcode-bars {
+  width: 62%;
+  height: 42%;
+  opacity: 0.78;
+  background: repeating-linear-gradient(90deg, var(--app-brand-ink) 0 3px, transparent 3px 7px, var(--app-brand-ink) 7px 9px, transparent 9px 13px);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 14%, #000 86%, transparent);
+}
+
+/*
+ * O elemento cobre o trajeto (22% → 78% da moldura) e a linha visível é o
+ * ::before no topo dele. Assim o movimento é um translateY de 100% da própria
+ * altura: só transform, composto na GPU, sem recalcular layout a cada quadro.
+ */
+.scan-line {
+  position: absolute;
+  top: 22%;
+  left: 12%;
+  width: 76%;
+  height: 56%;
+  pointer-events: none;
+  will-change: transform;
+  animation: scan 2.4s var(--ease-in-out) infinite alternate;
+}
+.scan-line::before {
+  position: absolute;
+  top: -1px;
+  right: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent, var(--app-brand-glow) 20%, var(--app-brand) 50%, var(--app-brand-glow) 80%, transparent);
+  box-shadow: 0 0 14px rgb(46 184 255 / 85%), 0 0 2px var(--app-brand);
+  content: '';
+}
+
+@keyframes scan {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 100%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) { .scan-line { animation: none; transform: translate3d(0, 50%, 0); } }

@@ -2,17 +2,20 @@
 
 <ion-content class="page-content">
   <main class="success-shell">
-    <div class="success-icon" aria-hidden="true">✓<span></span></div>
-    <section class="success-copy" aria-live="polite">
+    <div class="success-icon app-success-badge" aria-hidden="true">
+      <svg viewBox="0 0 48 48" fill="none"><path d="M14 25l7 7 14-15" /></svg>
+      <span></span>
+    </div>
+    <section class="success-copy app-success-copy" aria-live="polite">
       <h1>Entrada registrada com sucesso!</h1>
       <p>O estoque e o preço de custo já estão atualizados no sistema.</p>
     </section>
 
-    <div class="summary-wrapper">
+    <div class="summary-wrapper app-rise app-rise-4">
       @if (success.data(); as data) {
-        <section class="summary-card">
+        <section class="summary-card app-card">
           <div class="product-row">
-            <app-barcode-symbol size="small" />
+            <app-product-symbol size="small" />
             <div><h2>{{ data.description }}</h2><p>Cód: {{ data.barcode }}</p></div>
           </div>
           <div class="changes">
@@ -35,13 +38,13 @@
           </div>
         </section>
       } @else {
-        <section class="empty-summary"><p>A entrada foi concluída.</p></section>
+        <section class="empty-summary app-card"><p>A entrada foi concluída.</p></section>
       }
     </div>
 
-    <section class="success-actions">
-      <button class="primary-button" type="button" (click)="newEntry()">Registrar outra entrada</button>
-      <button class="outline-button" type="button" (click)="goHome()">Voltar para Home</button>
+    <section class="success-actions app-rise app-rise-5">
+      <button class="primary-button app-btn app-btn--primary" type="button" (click)="newEntry()">Registrar outra entrada</button>
+      <button class="outline-button app-btn app-btn--outline" type="button" (click)="goHome()">Voltar para Home</button>
     </section>
   </main>
   <app-bottom-navigation active="scanner" />

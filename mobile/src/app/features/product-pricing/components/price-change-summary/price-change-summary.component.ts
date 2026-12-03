@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { BrlCurrencyPipe } from '../../../../shared/pipes/brl-currency.pipe';
-import { BarcodeSymbolComponent } from '../../../../shared/ui/barcode-symbol/barcode-symbol.component';
+import { ProductSymbolComponent } from '../../../../shared/ui/product-symbol/product-symbol.component';
 
 @Component({
   selector: 'app-price-change-summary',
   standalone: true,
-  imports: [BarcodeSymbolComponent, BrlCurrencyPipe],
+  imports: [ProductSymbolComponent, BrlCurrencyPipe],
   templateUrl: './price-change-summary.component.html',
   styleUrl: './price-change-summary.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush

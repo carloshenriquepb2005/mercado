@@ -6,7 +6,7 @@ import { finalize } from 'rxjs';
 import { AppError } from '../../../../core/http/app-error';
 import { BrlCurrencyPipe } from '../../../../shared/pipes/brl-currency.pipe';
 import { AppHeaderComponent } from '../../../../shared/ui/app-header/app-header.component';
-import { BarcodeSymbolComponent } from '../../../../shared/ui/barcode-symbol/barcode-symbol.component';
+import { ProductSymbolComponent } from '../../../../shared/ui/product-symbol/product-symbol.component';
 import { PageStateComponent } from '../../../../shared/ui/page-state/page-state.component';
 import { isValidProductCode } from '../../../../shared/utils/product-code.util';
 import { ProdutoApiService } from '../../data-access/produto-api.service';
@@ -15,7 +15,7 @@ import type { ProdutoResponse } from '../../models/produto-response';
 @Component({
   selector: 'app-product-stock-page',
   standalone: true,
-  imports: [IonButton, IonContent, AppHeaderComponent, BarcodeSymbolComponent,
+  imports: [IonButton, IonContent, AppHeaderComponent, ProductSymbolComponent,
     BrlCurrencyPipe, PageStateComponent],
   templateUrl: './product-stock.page.html',
   styleUrl: './product-stock.page.scss',

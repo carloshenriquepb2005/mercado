@@ -5,11 +5,11 @@
     @if (loading()) {
       <app-page-state description="Consultando produto." />
     } @else if (product(); as currentProduct) {
-      <section class="product-card" aria-labelledby="entry-product-title">
+      <section class="product-card app-rise" aria-labelledby="entry-product-title">
         <header>
-          <app-barcode-symbol />
+          <app-product-symbol />
           <div>
-            <p class="eyebrow">ENTRADA NO ESTOQUE</p>
+            <p class="eyebrow app-eyebrow">ENTRADA NO ESTOQUE</p>
             <h1 id="entry-product-title">{{ currentProduct.descricao }}</h1>
           </div>
         </header>
@@ -53,10 +53,10 @@
       </section>
 
       @if (refreshNotice()) {
-        <p class="refresh-notice" role="status">{{ refreshNotice() }}</p>
+        <p class="refresh-notice app-alert app-alert--warning" role="status">{{ refreshNotice() }}</p>
       }
 
-      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <form class="app-rise app-rise-2" [formGroup]="form" (ngSubmit)="save()" novalidate>
         <section class="field">
           <label for="entry-quantity">Quantidade comprada</label>
           <div class="field-input" [class.invalid]="form.controls.quantidade.invalid && form.controls.quantidade.touched">
@@ -85,7 +85,7 @@
             <p class="error-message">Informe um preço de custo maior que zero com até duas casas decimais.</p>
           }
           @if (costAboveSalePrice()) {
-            <p class="cost-warning" role="status">Atenção: o custo informado é maior que o preço unitário atual.</p>
+            <p class="cost-warning app-alert app-alert--warning" role="status">Atenção: o custo informado é maior que o preço unitário atual.</p>
           }
         </section>
 
@@ -100,7 +100,7 @@
           }
         </section>
 
-        @if (errorMessage()) { <p class="request-error" role="alert">{{ errorMessage() }}</p> }
+        @if (errorMessage()) { <p class="request-error app-alert app-alert--danger" role="alert">{{ errorMessage() }}</p> }
 
         <div class="form-actions">
           @if (awaitingRefresh()) {

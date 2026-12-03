@@ -1,22 +1,41 @@
 .primary-action {
-  min-height: 52px;
+  min-height: 54px;
   margin: 0;
   font-weight: 700;
-  letter-spacing: .02em;
-  --border-radius: 12px;
-  --box-shadow: 0 8px 20px rgb(var(--ion-color-primary-rgb) / 22%);
+  font-size: 16px;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  --background: var(--app-brand-gradient-flat);
+  --background-activated: var(--app-brand-dark);
+  --border-radius: var(--app-radius-md);
+  --box-shadow: var(--app-shadow-brand);
+  --padding-top: 0;
+  --padding-bottom: 0;
+  transition: transform var(--duration-quick) var(--ease-out), opacity var(--duration-quick) var(--ease-out);
 }
+.primary-action:not(.button-disabled):active { transform: scale(var(--scale-small)); }
+.primary-action.button-disabled { --box-shadow: none; }
 
 .secondary-action {
-  min-height: 50px;
+  min-height: 52px;
   margin: 0;
   font-weight: 650;
-  --border-radius: 12px;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  --border-radius: var(--app-radius-md);
+  --color: var(--app-brand-dark);
+  --border-color: rgb(var(--app-primary-rgb) / 40%);
+  --border-width: 1.5px;
+  --background-activated: var(--app-brand-soft);
+  --background-activated-opacity: 1;
 }
 
 .error-message {
   margin: 8px 4px 0;
   color: var(--ion-color-danger);
   font-size: 13px;
+  font-weight: 550;
   line-height: 18px;
+  animation: app-shake 280ms linear backwards;
 }

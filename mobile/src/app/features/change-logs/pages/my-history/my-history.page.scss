@@ -1,21 +1,43 @@
+/* Estados e botões vêm de styles/_components.scss. */
 .history-shell { display: flex; flex-direction: column; gap: 14px; align-items: stretch; padding-top: 18px; padding-bottom: 28px; }
+
 .history-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.history-card { display: grid; gap: 4px; padding: 13px 14px; border: 1px solid var(--app-outline-variant); border-radius: 16px; background: #fff; box-shadow: 0 3px 10px rgb(16 24 40 / 6%); }
+
+.history-card {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 14px 14px 14px 18px;
+  overflow: hidden;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-surface-card);
+  box-shadow: var(--app-shadow-sm);
+  animation: app-rise var(--stagger-dur) var(--stagger-ease) backwards;
+}
+.history-card::before { position: absolute; top: 12px; bottom: 12px; left: 0; width: 4px; border-radius: 0 4px 4px 0; background: var(--app-brand); content: ''; }
+.history-card:has(.chip.stock)::before { background: var(--ion-color-success); }
+.history-card:nth-child(2) { animation-delay: calc(var(--stagger-stagger) * 1); }
+.history-card:nth-child(3) { animation-delay: calc(var(--stagger-stagger) * 2); }
+.history-card:nth-child(4) { animation-delay: calc(var(--stagger-stagger) * 3); }
+.history-card:nth-child(5) { animation-delay: calc(var(--stagger-stagger) * 4); }
+
 .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.top time { color: var(--app-on-surface); font-size: 13px; font-weight: 750; }
-.chip { padding: 4px 10px; border-radius: 999px; background: var(--app-brand-soft); color: var(--ion-color-primary); font-size: 12px; font-weight: 700; white-space: nowrap; }
-.chip.stock { background: var(--app-surface-low); color: var(--app-on-surface-variant); }
-.product { color: var(--app-on-surface); font-size: 15px; overflow-wrap: anywhere; }
+.top time { color: var(--app-on-surface); font-size: 13px; font-weight: 750; font-variant-numeric: tabular-nums; }
+
+.chip { padding: 4px 10px; border-radius: var(--app-radius-pill); background: var(--app-brand-soft); color: var(--app-brand-dark); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.chip.stock { background: var(--app-success-soft); color: var(--app-success-dark); }
+
+.product { margin-top: 4px; color: var(--app-on-surface); font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
 .code { color: var(--app-on-surface-variant); font-size: 12px; }
-.changes { display: grid; gap: 6px; margin: 6px 0 0; padding: 8px 0 0; border-top: 1px solid var(--app-outline-variant); list-style: none; }
-.changes li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+
+.changes { display: grid; gap: 2px; margin: 8px 0 0; padding: 4px 11px; border-radius: var(--app-radius-sm); background: var(--app-surface-low); list-style: none; }
+.changes li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 5px 0; }
+.changes li + li { border-top: 1px solid var(--app-outline-variant); }
 .field { color: var(--app-on-surface-variant); font-size: 12px; font-weight: 700; }
-.values { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
-.values s { color: var(--app-on-surface-variant); }
-.values b { color: var(--app-outline); }
-.values strong { color: var(--app-on-surface); }
-.secondary { min-height: 46px; padding: 0 18px; border: 1px solid var(--ion-color-primary); border-radius: 12px; background: #fff; color: var(--ion-color-primary); font: 750 14px/1 var(--ion-font-family); }
-.secondary:disabled { opacity: .55; }
+.values { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.values s { color: var(--app-outline); }
+.values b { color: var(--app-brand); }
+.values strong { color: var(--app-brand-ink); font-weight: 800; }
+
 .more { width: 100%; }
-.state { margin: 12px 0 0; padding: 24px 16px; border: 1px dashed var(--app-outline-variant); border-radius: 16px; color: var(--app-on-surface-variant); font-size: 14px; text-align: center; }
-.state p { margin: 0 0 12px; }

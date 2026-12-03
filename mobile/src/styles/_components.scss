@@ -1,0 +1,329 @@
+/*
+ * Primitivos visuais compartilhados (prefixo `app-`).
+ * São acrescentados depois das classes já existentes nos templates, que
+ * continuam sendo usadas pela lógica e pelos testes.
+ */
+
+/* ── Cartão ────────────────────────────────────────────────── */
+.app-card {
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-surface-card);
+  box-shadow: var(--app-shadow-sm);
+}
+
+/* ── Overlay e diálogo ─────────────────────────────────────── */
+.app-scrim {
+  position: fixed;
+  z-index: 100;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  align-items: end;
+  padding: 12px;
+  background: var(--app-scrim);
+  animation: app-fade-in var(--duration-fast) var(--ease-out) backwards;
+}
+.app-scrim--center { place-items: center; padding: 20px; }
+
+.app-dialog {
+  position: relative;
+  width: min(100%, 440px);
+  margin: 0 auto calc(env(safe-area-inset-bottom) + 4px);
+  padding: 24px 20px 20px;
+  border-radius: var(--app-radius-xl);
+  background: var(--app-surface-card);
+  box-shadow: var(--app-shadow-lg);
+  animation: app-sheet-in var(--duration-slow) var(--ease-smooth-out) backwards;
+}
+.app-scrim--center .app-dialog { margin: 0 auto; animation-name: app-modal-in; animation-duration: var(--modal-open-dur); }
+
+.app-dialog h2 { margin: 14px 0 6px; font-size: 21px; font-weight: 750; line-height: 27px; }
+.app-dialog > p { margin: 0 0 18px; color: var(--app-on-surface-variant); font-size: 14px; line-height: 20px; }
+
+.app-dialog-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--app-surface-low);
+  color: var(--app-on-surface-variant);
+  font-size: 22px;
+  transition: background-color var(--duration-quick) var(--ease-out), transform var(--duration-quick) var(--ease-out);
+}
+.app-dialog-close:active { background: var(--app-surface-high); transform: scale(0.94); }
+
+.app-dialog-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--app-brand-soft);
+  color: var(--app-brand);
+  font-size: 26px;
+  box-shadow: inset 0 0 0 1px rgb(var(--app-primary-rgb) / 14%);
+  animation: app-pop var(--duration-very-slow) var(--ease-bounce) 60ms backwards;
+}
+.app-dialog-icon--danger {
+  background: var(--app-danger-soft);
+  color: var(--ion-color-danger);
+  box-shadow: inset 0 0 0 1px rgb(var(--app-danger-rgb) / 16%);
+}
+
+@media (min-width: 600px) {
+  .app-scrim { place-items: center; }
+  .app-scrim .app-dialog { margin: 0 auto; animation-name: app-modal-in; animation-duration: var(--modal-open-dur); }
+}
+
+/* ── Botões ────────────────────────────────────────────────── */
+.app-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--app-radius-md);
+  font: 700 15px/1.1 var(--ion-font-family);
+  letter-spacing: 0.005em;
+  text-decoration: none;
+  transition:
+    transform var(--duration-quick) var(--ease-out),
+    box-shadow var(--duration-quick) var(--ease-out),
+    background-color var(--duration-quick) var(--ease-out),
+    opacity var(--duration-quick) var(--ease-out);
+}
+.app-btn:not(:disabled):active { transform: scale(var(--scale-small)); }
+.app-btn:disabled { opacity: 0.5; box-shadow: none; }
+.app-btn ion-spinner { width: 20px; height: 20px; }
+.app-btn svg { width: 20px; height: 20px; flex: 0 0 auto; }
+
+.app-btn--primary {
+  background: var(--app-brand-gradient-flat);
+  color: #fff;
+  box-shadow: var(--app-shadow-brand-sm);
+}
+.app-btn--primary:not(:disabled):active { box-shadow: 0 3px 8px rgb(0 104 230 / 22%); }
+
+.app-btn--outline {
+  border: 1.5px solid rgb(var(--app-primary-rgb) / 40%);
+  background: var(--app-surface-card);
+  color: var(--app-brand-dark);
+}
+.app-btn--outline:not(:disabled):active { background: var(--app-brand-soft); }
+
+.app-btn--ghost {
+  border: 1px solid var(--app-outline-variant);
+  background: var(--app-surface-card);
+  color: var(--app-on-surface);
+}
+.app-btn--ghost:not(:disabled):active { background: var(--app-surface-low); }
+
+.app-btn--danger {
+  background: var(--ion-color-danger);
+  color: #fff;
+  box-shadow: 0 8px 18px rgb(var(--app-danger-rgb) / 24%);
+}
+
+.app-btn--block { width: 100%; }
+
+/* ── Campos ────────────────────────────────────────────────── */
+.app-input {
+  width: 100%;
+  height: 52px;
+  padding: 0 14px;
+  border: 1.5px solid var(--app-outline-variant);
+  border-radius: var(--app-radius-md);
+  outline: 0;
+  background: var(--app-surface-card);
+  color: var(--app-on-surface);
+  font: 600 17px/1 var(--ion-font-family);
+  transition: border-color var(--duration-quick) var(--ease-out), box-shadow var(--duration-quick) var(--ease-out);
+}
+.app-input:focus { border-color: var(--app-brand); box-shadow: var(--app-focus-ring); }
+
+.app-label {
+  display: block;
+  margin: 0 0 7px 2px;
+  color: var(--app-on-surface-variant);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ── Busca e filtros ───────────────────────────────────────── */
+.app-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 0 14px;
+  border: 1px solid var(--app-outline-variant);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface-card);
+  color: var(--app-outline);
+  font-size: 20px;
+  box-shadow: var(--app-shadow-xs);
+  transition: border-color var(--duration-quick) var(--ease-out), box-shadow var(--duration-quick) var(--ease-out);
+}
+.app-search:focus-within { border-color: var(--app-brand); box-shadow: var(--app-focus-ring); color: var(--app-brand); }
+.app-search input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--app-on-surface);
+  font: 600 16px/1 var(--ion-font-family);
+}
+.app-search input::placeholder { color: var(--app-outline); font-weight: 500; }
+
+.app-chip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--app-outline-variant);
+  border-radius: var(--app-radius-pill);
+  background: var(--app-surface-card);
+  color: var(--app-on-surface-variant);
+  font: 650 13px/1 var(--ion-font-family);
+  transition:
+    background-color var(--duration-fast) var(--ease-smooth-out),
+    border-color var(--duration-fast) var(--ease-smooth-out),
+    color var(--duration-fast) var(--ease-smooth-out),
+    transform var(--duration-quick) var(--ease-out);
+}
+.app-chip:active { transform: scale(var(--scale-medium)); }
+.app-chip.active {
+  border-color: transparent;
+  background: var(--app-brand-ink);
+  color: #fff;
+}
+
+/* ── Mensagens ─────────────────────────────────────────────── */
+.app-alert {
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--app-radius-sm);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 19px;
+}
+.app-alert--danger {
+  border-color: var(--app-danger-border);
+  background: var(--app-danger-soft);
+  color: var(--app-danger-dark);
+  animation: app-shake 280ms linear backwards;
+}
+.app-alert--warning {
+  border-color: var(--app-warning-border);
+  background: var(--app-warning-soft);
+  color: var(--app-warning-dark);
+  animation: app-rise var(--duration-slow) var(--ease-smooth-out) backwards;
+}
+
+.app-empty {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 28px 18px;
+  border: 1px dashed var(--app-outline-variant);
+  border-radius: var(--app-radius-lg);
+  background: rgb(255 255 255 / 55%);
+  color: var(--app-on-surface-variant);
+  font-size: 14px;
+  font-weight: 550;
+  text-align: center;
+  animation: app-fade-in var(--duration-slow) var(--ease-out) backwards;
+}
+.app-empty p { margin: 0 0 10px; }
+/* Carregando: pulsação só de opacidade (barata para a GPU). */
+.app-empty[role='status'] { animation: app-breathe 1.4s var(--ease-in-out) infinite; }
+
+/* ── Paginação ─────────────────────────────────────────────── */
+.app-pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.app-pager button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--app-outline-variant);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface-card);
+  color: var(--app-brand-dark);
+  font: 700 14px/1 var(--ion-font-family);
+  box-shadow: var(--app-shadow-xs);
+  transition: transform var(--duration-quick) var(--ease-out), background-color var(--duration-quick) var(--ease-out);
+}
+.app-pager button:not(:disabled):active { background: var(--app-brand-soft); transform: scale(var(--scale-small)); }
+.app-pager button:disabled { color: var(--app-outline); opacity: 0.5; box-shadow: none; }
+
+/* ── Rótulo de seção ───────────────────────────────────────── */
+.app-eyebrow {
+  margin: 0 0 4px;
+  color: var(--app-brand);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ── Entrada escalonada (texts reveal) ─────────────────────── */
+.app-rise { animation: app-rise var(--stagger-dur) var(--stagger-ease) backwards; }
+.app-rise-2 { animation-delay: calc(var(--stagger-stagger) * 1.5); }
+.app-rise-3 { animation-delay: calc(var(--stagger-stagger) * 3); }
+.app-rise-4 { animation-delay: calc(var(--stagger-stagger) * 4.5); }
+.app-rise-5 { animation-delay: calc(var(--stagger-stagger) * 6); }
+
+/* ── Sucesso (10-success-check) ────────────────────────────── */
+.app-success-badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  margin-bottom: 24px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #2bb594, var(--ion-color-success) 55%, #0b6a57);
+  color: #fff;
+  box-shadow: 0 14px 30px rgb(var(--app-success-rgb) / 30%), inset 0 1px 0 rgb(255 255 255 / 25%);
+  animation:
+    app-check-in var(--check-dur) var(--check-ease-out) backwards,
+    app-check-bob var(--check-dur) var(--check-ease-bob) backwards;
+}
+.app-success-badge svg { width: 52px; height: 52px; overflow: visible; }
+.app-success-badge svg path {
+  stroke: currentColor;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 32;
+  stroke-dashoffset: 32;
+  animation: app-check-draw var(--check-dur) var(--check-ease-out) calc(var(--check-path-delay) + 120ms) forwards;
+}
+.app-success-badge span {
+  position: absolute;
+  inset: -10px;
+  border: 3px solid rgb(var(--app-success-rgb) / 30%);
+  border-radius: 50%;
+  animation: app-ring 2s var(--ease-out) 600ms 2 backwards;
+}
+
+.app-success-copy h1,
+.app-success-copy p { animation: app-rise var(--stagger-dur) var(--stagger-ease) backwards; }
+.app-success-copy h1 { margin: 0 0 6px; color: var(--app-success-dark); font-size: 24px; font-weight: 800; line-height: 31px; letter-spacing: -0.02em; animation-delay: 160ms; }
+.app-success-copy p { margin: 0; color: var(--app-on-surface-variant); font-size: 14px; line-height: 20px; animation-delay: 220ms; }

@@ -1,4 +1,4 @@
-<form class="search-bar" role="search" (submit)="submitSearch($event)">
+<form class="search-bar app-search" role="search" (submit)="submitSearch($event)">
   <ion-icon name="search-outline" />
   <input type="search" id="log-search" [formControl]="search" maxlength="60" autocomplete="off"
     enterkeyhint="search" [placeholder]="searchPlaceholder()" [attr.aria-label]="searchPlaceholder()" />
@@ -7,7 +7,7 @@
 <div class="quick-row">
   <div class="chips" role="group" aria-label="Filtrar por ação">
     @for (option of actionOptions; track option.value) {
-      <button type="button" class="filter-chip" [class.active]="filters().acao === option.value"
+      <button type="button" class="filter-chip app-chip" [class.active]="filters().acao === option.value"
         [attr.aria-pressed]="filters().acao === option.value" (click)="selectAction(option.value)">
         {{ option.label }}
       </button>
@@ -25,10 +25,10 @@
 }
 
 @if (advancedOpen()) {
-  <div class="modal-backdrop" role="presentation" (click)="closeAdvanced()">
-    <section class="advanced-modal" role="dialog" aria-modal="true" aria-labelledby="advancedTitle"
+  <div class="modal-backdrop app-scrim" role="presentation" (click)="closeAdvanced()">
+    <section class="advanced-modal app-dialog" role="dialog" aria-modal="true" aria-labelledby="advancedTitle"
       (click)="$event.stopPropagation()">
-      <button class="close-button" type="button" (click)="closeAdvanced()" aria-label="Fechar">
+      <button class="close-button app-dialog-close" type="button" (click)="closeAdvanced()" aria-label="Fechar">
         <ion-icon name="close-outline" />
       </button>
       <h2 id="advancedTitle">Filtros avançados</h2>
@@ -63,11 +63,11 @@
           </div>
         </fieldset>
 
-        @if (advancedError()) { <p class="modal-error" role="alert">{{ advancedError() }}</p> }
+        @if (advancedError()) { <p class="modal-error app-alert app-alert--danger" role="alert">{{ advancedError() }}</p> }
 
         <div class="actions">
-          <button type="button" class="secondary" (click)="clearAdvanced()">Todas as datas</button>
-          <button type="submit" class="primary">Aplicar</button>
+          <button type="button" class="secondary app-btn app-btn--ghost" (click)="clearAdvanced()">Todas as datas</button>
+          <button type="submit" class="primary app-btn app-btn--primary">Aplicar</button>
         </div>
       </form>
     </section>

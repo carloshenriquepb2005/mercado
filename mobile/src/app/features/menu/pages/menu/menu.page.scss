@@ -1,13 +1,63 @@
-.menu-shell { width: min(100%, 620px); min-height: calc(100% - 68px); margin: 0 auto; padding: 24px 16px; }
-.intro h1 { margin: 0; color: var(--app-on-surface); font-size: 24px; }
-.intro p { margin: 7px 0 22px; color: var(--app-on-surface-variant); font-size: 14px; line-height: 20px; }
-.menu-group { overflow: hidden; border: 1px solid var(--app-outline-variant); border-radius: 16px; background: #fff; box-shadow: 0 5px 16px rgb(16 24 40 / 8%); }
-.menu-group > button { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 78px; padding: 13px 16px; border: 0; background: #fff; color: var(--app-on-surface); text-align: left; }
-.menu-group > button:active { background: var(--app-surface-low); }
-.menu-group > button + button { border-top: 1px solid var(--app-outline-variant); }
-.option-icon { display: grid; flex: 0 0 46px; height: 46px; place-items: center; border-radius: 13px; background: var(--app-brand-soft); color: var(--ion-color-primary); font-size: 24px; }
+.menu-shell { width: min(100%, 620px); min-height: calc(100% - 94px); margin: 0 auto; padding: 24px 16px; }
+
+.intro h1 { margin: 0; color: var(--app-brand-ink); font-size: 25px; font-weight: 800; line-height: 32px; letter-spacing: -0.025em; }
+.intro p { margin: 6px 0 22px; color: var(--app-on-surface-variant); font-size: 14px; line-height: 20px; }
+
+.menu-group {
+  overflow: hidden;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-surface-card);
+  box-shadow: var(--app-shadow-sm);
+}
+
+.menu-group > button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 76px;
+  padding: 14px 16px;
+  border: 0;
+  background: var(--app-surface-card);
+  color: var(--app-on-surface);
+  text-align: left;
+  transition: background-color var(--duration-quick) var(--ease-out);
+}
+.menu-group > button:active { background: var(--app-brand-softer); }
+.menu-group > button + button::before {
+  position: absolute;
+  top: 0;
+  right: 16px;
+  left: 76px;
+  height: 1px;
+  background: var(--app-outline-variant);
+  content: '';
+}
+
+.option-icon {
+  display: grid;
+  flex: 0 0 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--app-brand-soft);
+  color: var(--app-brand);
+  font-size: 23px;
+  box-shadow: inset 0 0 0 1px rgb(var(--app-primary-rgb) / 14%);
+}
+.history-option .option-icon { background: #e9f8f3; color: var(--ion-color-success); box-shadow: inset 0 0 0 1px rgb(var(--app-success-rgb) / 16%); }
+.logs-option .option-icon { background: var(--app-surface-low); color: var(--app-brand-ink); box-shadow: inset 0 0 0 1px var(--app-hairline); }
+
 .option-copy { flex: 1; min-width: 0; }
 .option-copy strong, .option-copy small { display: block; }
-.option-copy strong { font-size: 15px; }
-.option-copy small { margin-top: 4px; color: var(--app-on-surface-variant); font-size: 12px; }
-.menu-group > button > ion-icon { color: var(--app-outline); font-size: 21px; }
+.option-copy strong { font-size: 15px; font-weight: 700; }
+.option-copy small { margin-top: 3px; color: var(--app-on-surface-variant); font-size: 13px; }
+
+.menu-group > button > ion-icon {
+  color: var(--app-outline);
+  font-size: 20px;
+  transition: transform var(--duration-fast) var(--ease-smooth-out), color var(--duration-fast) var(--ease-smooth-out);
+}
+.menu-group > button:active > ion-icon { color: var(--app-brand); transform: translateX(3px); }

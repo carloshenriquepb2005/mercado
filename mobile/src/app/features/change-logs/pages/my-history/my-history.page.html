@@ -33,16 +33,16 @@
     }
 
     @if (errorMessage()) {
-      <section class="state" role="alert">
+      <section class="state app-empty" role="alert">
         <p>{{ errorMessage() }}</p>
-        <button class="secondary" type="button" (click)="loadNext()">Tentar novamente</button>
+        <button class="secondary app-btn app-btn--outline" type="button" (click)="loadNext()">Tentar novamente</button>
       </section>
     } @else if (loading() && groups().length === 0) {
-      <p class="state" role="status">Carregando histórico…</p>
+      <p class="state app-empty" role="status">Carregando histórico…</p>
     } @else if (!loading() && groups().length === 0) {
-      <p class="state">{{ emptyMessage() }}</p>
+      <p class="state app-empty">{{ emptyMessage() }}</p>
     } @else if (hasMore()) {
-      <button class="secondary more" type="button" [disabled]="loading()" (click)="loadNext()">
+      <button class="secondary more app-btn app-btn--outline" type="button" [disabled]="loading()" (click)="loadNext()">
         {{ loading() ? 'Carregando…' : 'Carregar mais' }}
       </button>
     }

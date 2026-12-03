@@ -1,9 +1,9 @@
-<div class="sheet-backdrop" role="presentation" (click)="close()">
-  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="userSheetTitle"
+<div class="sheet-backdrop app-scrim" role="presentation" (click)="close()">
+  <section class="sheet app-dialog" role="dialog" aria-modal="true" aria-labelledby="userSheetTitle"
     (click)="$event.stopPropagation()">
     <header>
       <h2 id="userSheetTitle">{{ isEdit() ? 'Editar usuário' : 'Novo usuário' }}</h2>
-      <button class="close-button" type="button" (click)="close()" aria-label="Fechar">
+      <button class="close-button app-dialog-close" type="button" (click)="close()" aria-label="Fechar">
         <ion-icon name="close-outline" />
       </button>
     </header>
@@ -77,9 +77,9 @@
         }
       </section>
 
-      @if (errorMessage()) { <p class="request-error" role="alert">{{ errorMessage() }}</p> }
+      @if (errorMessage()) { <p class="request-error app-alert app-alert--danger" role="alert">{{ errorMessage() }}</p> }
 
-      <button class="submit-button" type="submit" [disabled]="!canSubmit()">
+      <button class="submit-button app-btn app-btn--primary app-btn--block" type="submit" [disabled]="!canSubmit()">
         @if (saving()) { <ion-spinner name="crescent" /> }
         {{ isEdit() ? 'Salvar alterações' : 'Cadastrar usuário' }}
       </button>

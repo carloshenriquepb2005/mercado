@@ -1,0 +1,36 @@
+.product-symbol {
+  --symbol-size: 64px;
+  --icon-size: 46px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--symbol-size);
+  height: var(--symbol-size);
+  border-radius: 18px;
+  background: linear-gradient(145deg, var(--app-brand-softer), var(--app-surface-high));
+  box-shadow: inset 0 0 0 1px rgb(var(--app-primary-rgb) / 12%);
+}
+.product-symbol.small { --symbol-size: 56px; --icon-size: 40px; border-radius: 16px; }
+.product-symbol.large { --symbol-size: 68px; --icon-size: 48px; border-radius: 20px; }
+
+svg {
+  display: block;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  overflow: visible;
+  filter: drop-shadow(0 3px 4px rgb(0 80 208 / 22%));
+}
+
+/* Degradê do logo: ciano no topo, azul da marca à esquerda, azul escuro à direita. */
+.face-top { fill: #7cc8ff; }
+.face-left { fill: var(--app-brand); }
+.face-right { fill: var(--app-brand-dark); }
+.tape { fill: none; stroke: rgb(255 255 255 / 62%); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.edge { fill: none; stroke: rgb(255 255 255 / 45%); stroke-width: 0.6; stroke-linejoin: round; }
+
+.product-symbol.brand { background: var(--app-brand-gradient); box-shadow: var(--app-shadow-brand); }
+.brand .face-top { fill: #fff; }
+.brand .face-left { fill: #d6ebff; }
+.brand .face-right { fill: #a9d3ff; }
+.brand .tape { stroke: rgb(0 80 208 / 35%); }
+.brand .edge { stroke: rgb(0 80 208 / 25%); }

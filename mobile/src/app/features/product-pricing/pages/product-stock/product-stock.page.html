@@ -5,11 +5,11 @@
     @if (loading()) {
       <app-page-state description="Consultando estoque…" />
     } @else if (product(); as currentProduct) {
-      <section class="stock-card" aria-labelledby="stock-product-title">
+      <section class="stock-card app-rise" aria-labelledby="stock-product-title">
         <header>
-          <app-barcode-symbol />
+          <app-product-symbol />
           <div>
-            <p class="eyebrow">PRODUTO ENCONTRADO</p>
+            <p class="eyebrow app-eyebrow">PRODUTO ENCONTRADO</p>
             <h1 id="stock-product-title">{{ currentProduct.descricao }}</h1>
           </div>
         </header>
@@ -44,7 +44,7 @@
         </dl>
       </section>
 
-      <ion-button class="primary-action stock-action" expand="block" type="button" (click)="scanAnother()">
+      <ion-button class="primary-action stock-action app-rise app-rise-3" expand="block" type="button" (click)="scanAnother()">
         Consultar outro produto
       </ion-button>
     } @else {

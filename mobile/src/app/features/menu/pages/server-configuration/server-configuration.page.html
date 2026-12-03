@@ -2,7 +2,7 @@
 
 <ion-content class="configuration-content">
   <main class="configuration-shell" [class.internal-mode]="internalMode">
-    <section class="status-card" [class.online]="connectionState() === 'online'">
+    <section class="status-card app-rise" [class.online]="connectionState() === 'online'">
       <div class="status-main">
         <div class="status-icon">
           <ion-icon [name]="connectionState() === 'online' ? 'wifi-outline' : 'cloud-offline-outline'" />
@@ -20,7 +20,7 @@
       <small>{{ testedIp() ?? 'Servidor local' }}:8080</small>
     </section>
 
-    <section class="form-card">
+    <section class="form-card app-rise app-rise-2">
       <div class="field-heading">
         <label for="serverIp"><ion-icon name="server-outline" /> Endereço IP do servidor</label>
         <span>Porta padrão: 8080</span>
@@ -51,20 +51,20 @@
         </div>
       }
 
-      <button class="test-button" type="button" (click)="testConnection()"
+      <button class="test-button app-btn app-btn--outline" type="button" (click)="testConnection()"
         [disabled]="connectionState() === 'checking'">
         @if (connectionState() === 'checking') { <ion-spinner name="crescent" /> }
         @else { <ion-icon name="server-outline" /> }
         {{ result() === 'none' ? 'Testar conexão com o banco' : 'Testar novamente' }}
       </button>
 
-      <button class="save-button" type="button" (click)="save()" [disabled]="!canProceed()">
+      <button class="save-button app-btn app-btn--primary" type="button" (click)="save()" [disabled]="!canProceed()">
         <ion-icon [name]="saved() ? 'checkmark-circle' : 'save-outline'" />
         {{ saved() ? 'Configuração gravada' : 'Salvar configuração' }}
       </button>
     </section>
 
-    <section class="wifi-hint">
+    <section class="wifi-hint app-rise app-rise-3">
       <ion-icon name="wifi-outline" />
       <p>Certifique-se de que o dispositivo está conectado ao Wi-Fi operacional da loja.</p>
     </section>

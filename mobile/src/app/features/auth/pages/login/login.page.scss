@@ -1,21 +1,116 @@
-.login-content { --background: var(--app-surface); }
-.login-shell { display: flex; flex-direction: column; justify-content: center; width: min(100%, 460px); min-height: 100%; margin: auto; padding: 32px 16px calc(32px + env(safe-area-inset-bottom)); }
-.brand { display: flex; justify-content: center; margin-bottom: 32px; }
-.brand-logo { width: min(54vw, 220px); height: auto; }
-.login-card { padding: 28px 24px; border: 1px solid rgb(199 215 239 / 45%); border-radius: 18px; background: #fff; box-shadow: 0 10px 30px rgb(16 24 40 / 8%); }
-header { margin-bottom: 24px; } header h2 { margin: 0; font-size: 22px; } header p { margin: 5px 0 0; color: var(--app-on-surface-variant); font-size: 14px; }
-form { display: grid; gap: 16px; }
-.field { position: relative; display: grid; gap: 6px; color: var(--app-on-surface-variant); font-size: 12px; font-weight: 700; }
-.field input { width: 100%; height: 56px; padding: 18px 14px 8px; border: 1px solid var(--app-outline); border-radius: 10px; outline: 0; background: transparent; color: var(--app-on-surface); font: 500 16px/22px var(--ion-font-family); }
-.field > span { position: absolute; z-index: 1; top: 6px; left: 14px; }
-.field input:focus { border: 2px solid var(--ion-color-primary); padding-right: 13px; }
-.password-field input { padding-right: 78px; }
-.visibility { position: absolute; right: 5px; bottom: 4px; min-width: 68px; height: 48px; border: 0; background: transparent; color: var(--ion-color-primary); font: 700 12px var(--ion-font-family); }
-.remember { display: flex; align-items: center; gap: 10px; min-height: 32px; color: var(--app-on-surface-variant); font-size: 14px; font-weight: 600; }
-.remember input { width: 20px; height: 20px; accent-color: var(--ion-color-primary); }
-.field-error { margin: -11px 2px 0; color: var(--ion-color-danger); font-size: 12px; }
-.login-error { margin: 0; padding: 11px 13px; border-radius: 9px; background: #ffdad6; color: #7f1616; font-size: 13px; }
-.login-button { min-height: 50px; margin: 2px 0 0; font-weight: 750; text-transform: uppercase; --background: linear-gradient(100deg, var(--ion-color-primary), var(--app-brand-dark)); --border-radius: 999px; --box-shadow: 0 8px 18px rgb(var(--ion-color-primary-rgb) / 24%); }.login-button span { margin-left: 8px; font-size: 20px; }
-.forgot { min-height: 40px; border: 0; background: transparent; color: var(--ion-color-primary); font: 700 14px var(--ion-font-family); }
-.version { margin: 34px 0 0; color: var(--app-outline); text-align: center; font-size: 11px; }
-@media (max-height: 700px) { .login-shell { justify-content: flex-start; }.brand { margin-bottom: 20px; }.login-card { padding: 22px 20px; }.version { margin-top: 20px; } }
+.login-content {
+  --background:
+    radial-gradient(90% 46% at 50% -6%, rgb(46 184 255 / 22%) 0%, transparent 70%),
+    radial-gradient(70% 40% at 100% 100%, rgb(0 80 208 / 8%) 0%, transparent 70%),
+    var(--app-surface);
+}
+
+.login-shell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: min(100%, 440px);
+  min-height: 100%;
+  margin: auto;
+  padding: calc(28px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));
+}
+
+.brand { display: flex; justify-content: center; margin-bottom: 26px; }
+.brand-logo { width: min(52vw, 210px); height: auto; }
+
+.login-card {
+  padding: 28px 22px 22px;
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: var(--app-radius-xl);
+  background: #fff;
+  box-shadow: var(--app-shadow-md), 0 0 0 1px var(--app-hairline);
+}
+
+header { margin-bottom: 22px; }
+header h2 { margin: 0; color: var(--app-brand-ink); font-size: 24px; font-weight: 800; line-height: 30px; }
+header p { margin: 4px 0 0; color: var(--app-on-surface-variant); font-size: 14px; }
+
+form { display: grid; gap: 14px; }
+
+.field { position: relative; display: grid; color: var(--app-on-surface-variant); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.field > span { position: absolute; z-index: 1; top: 9px; left: 15px; pointer-events: none; transition: color var(--duration-quick) var(--ease-out); }
+.field input {
+  width: 100%;
+  height: 60px;
+  padding: 22px 15px 8px;
+  border: 1.5px solid var(--app-outline-variant);
+  border-radius: var(--app-radius-md);
+  outline: 0;
+  background: var(--app-surface-card);
+  color: var(--app-on-surface);
+  font: 600 16px/22px var(--ion-font-family);
+  letter-spacing: normal;
+  text-transform: none;
+  transition: border-color var(--duration-quick) var(--ease-out), box-shadow var(--duration-quick) var(--ease-out);
+}
+.field input:focus { border-color: var(--app-brand); box-shadow: var(--app-focus-ring); }
+.field:focus-within > span { color: var(--app-brand); }
+.password-field input { padding-right: 84px; }
+
+.visibility {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  min-width: 70px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  color: var(--app-brand-dark);
+  font: 700 12px var(--ion-font-family);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  transform: translateY(-50%);
+  transition: background-color var(--duration-quick) var(--ease-out);
+}
+.visibility:active { background: var(--app-brand-soft); }
+
+.remember { display: flex; align-items: center; gap: 10px; min-height: 34px; color: var(--app-on-surface-variant); font-size: 14px; font-weight: 600; }
+.remember input { width: 20px; height: 20px; margin: 0; accent-color: var(--app-brand); }
+
+.field-error { margin: -8px 2px 0; color: var(--ion-color-danger); font-size: 12px; font-weight: 550; animation: app-shake 280ms linear backwards; }
+
+.login-button {
+  min-height: 54px;
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  --background: var(--app-brand-gradient-flat);
+  --background-activated: var(--app-brand-dark);
+  --border-radius: var(--app-radius-md);
+  --box-shadow: var(--app-shadow-brand);
+  transition: transform var(--duration-quick) var(--ease-out);
+}
+.login-button:not(.button-disabled):active { transform: scale(var(--scale-small)); }
+.login-button.button-disabled { --box-shadow: none; }
+.login-button span { margin-left: 8px; font-size: 20px; transition: transform var(--duration-fast) var(--ease-smooth-out); }
+.login-button:not(.button-disabled):hover span { transform: translateX(3px); }
+
+.forgot {
+  justify-self: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  color: var(--app-brand-dark);
+  font: 650 14px var(--ion-font-family);
+}
+.forgot:active { background: var(--app-brand-soft); }
+
+.version { margin: 28px 0 0; color: var(--app-outline); text-align: center; font-size: 11px; font-weight: 550; letter-spacing: 0.04em; }
+
+@media (max-height: 700px) {
+  .login-shell { justify-content: flex-start; }
+  .brand { margin-bottom: 16px; }
+  .brand-logo { width: min(40vw, 160px); }
+  .login-card { padding: 22px 18px 18px; }
+  .version { margin-top: 18px; }
+}

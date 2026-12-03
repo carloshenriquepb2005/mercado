@@ -9,7 +9,7 @@ import { NotificationService } from '../../../../core/feedback/notification.serv
 import { AppError } from '../../../../core/http/app-error';
 import { BrlCurrencyPipe } from '../../../../shared/pipes/brl-currency.pipe';
 import { AppHeaderComponent } from '../../../../shared/ui/app-header/app-header.component';
-import { BarcodeSymbolComponent } from '../../../../shared/ui/barcode-symbol/barcode-symbol.component';
+import { ProductSymbolComponent } from '../../../../shared/ui/product-symbol/product-symbol.component';
 import { PageStateComponent } from '../../../../shared/ui/page-state/page-state.component';
 import { isValidProductCode } from '../../../../shared/utils/product-code.util';
 import { maskPriceDigits, parseDecimal } from '../../../../shared/utils/price-mask.util';
@@ -30,7 +30,7 @@ const NOTHING_WRITTEN_STATUSES: readonly number[] = [400, 401, 404];
   selector: 'app-stock-entry-page',
   standalone: true,
   imports: [ReactiveFormsModule, IonButton, IonContent, IonInput, IonSpinner,
-    AppHeaderComponent, BarcodeSymbolComponent, BrlCurrencyPipe, PageStateComponent],
+    AppHeaderComponent, ProductSymbolComponent, BrlCurrencyPipe, PageStateComponent],
   templateUrl: './stock-entry.page.html',
   styleUrl: './stock-entry.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush

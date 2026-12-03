@@ -1,23 +1,84 @@
+ion-header { box-shadow: 0 1px 0 var(--app-hairline), 0 6px 18px rgb(11 27 77 / 5%); }
+
+/* Fundo opaco, sem backdrop-filter: o blur sobre conteúdo rolando derruba o FPS. */
 .app-toolbar {
-  --background: var(--app-surface);
-  --color: var(--ion-color-primary);
+  --background: #fff;
+  --color: var(--app-brand-ink);
   --border-width: 0;
-  --min-height: 56px;
-  box-shadow: 0 2px 8px rgb(16 24 40 / 6%);
+  --min-height: 68px;
+  --padding-top: 0;
+  --padding-bottom: 0;
+  --padding-start: 14px;
+  --padding-end: 14px;
 }
 
-.brand-logo-frame {
-  display: inline-flex;
-  align-items: center;
-  width: 132px;
-  height: 34px;
+ion-buttons { margin: 0; }
+
+/* ── Botão de voltar: mesmo "selo" do botão de sair da Home ─── */
+.app-back {
+  --background: #fff;
+  --background-hover: var(--app-brand-softer);
+  --background-hover-opacity: 1;
+  --background-focused: var(--app-brand-soft);
+  --background-focused-opacity: 1;
+  --color: var(--app-brand-ink);
+  --border-radius: 14px;
+  --icon-font-size: 22px;
+  --icon-margin-start: 0;
+  --icon-margin-end: 0;
+  --min-width: 44px;
+  --min-height: 44px;
+  --padding-start: 0;
+  --padding-end: 0;
+  --ripple-color: var(--app-brand);
+  width: 44px;
+  height: 44px;
+  transition: transform var(--duration-quick) var(--ease-out);
+}
+.app-back::part(native) {
+  border: 1px solid var(--app-outline-variant);
+  box-shadow: var(--app-shadow-xs);
+  transition: background-color var(--duration-quick) var(--ease-out), border-color var(--duration-quick) var(--ease-out);
+}
+.app-back::part(icon) { --ionicon-stroke-width: 48px; }
+.app-back:active { --color: var(--app-brand); transform: scale(var(--scale-large)); }
+.app-back:active::part(native) { border-color: rgb(var(--app-primary-rgb) / 30%); background: var(--app-brand-soft); }
+
+/* ── Título ─────────────────────────────────────────────────── */
+ion-title { padding-inline: 4px 12px; animation: app-fade-in var(--duration-slow) var(--ease-out) backwards; }
+.has-back ion-title { padding-inline-start: 14px; }
+
+.page-title {
+  display: block;
   overflow: hidden;
-  vertical-align: middle;
+  color: var(--app-brand-ink);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 26px;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * O PNG é quadrado (1254×1254) com o texto em x 69–1189, y 520–794.
+ * O quadro recorta essa caixa com margem (x 50–1208, y 500–814 = 1159×315),
+ * em função da altura, sem cortar a base das letras.
+ */
+.brand-logo-frame {
+  --logo-h: 36px;
+  position: relative;
+  display: block;
+  width: calc(var(--logo-h) * 3.679);
+  height: var(--logo-h);
+  overflow: hidden;
 }
 
 .brand-logo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
+  position: absolute;
+  top: calc(var(--logo-h) * -1.5873);
+  left: calc(var(--logo-h) * -0.1587);
+  width: calc(var(--logo-h) * 3.981);
+  max-width: none;
+  height: auto;
 }

@@ -9,14 +9,14 @@
     }
 
     @if (errorMessage()) {
-      <section class="state" role="alert">
+      <section class="state app-empty" role="alert">
         <p>{{ errorMessage() }}</p>
-        <button class="secondary" type="button" (click)="load(currentPage())">Tentar novamente</button>
+        <button class="secondary app-btn app-btn--outline" type="button" (click)="load(currentPage())">Tentar novamente</button>
       </section>
     } @else if (loading() && items().length === 0) {
-      <p class="state" role="status">Carregando logs…</p>
+      <p class="state app-empty" role="status">Carregando logs…</p>
     } @else if (items().length === 0) {
-      <p class="state">Nenhum registro encontrado.</p>
+      <p class="state app-empty">Nenhum registro encontrado.</p>
     } @else {
       <ul class="log-list" [class.busy]="loading()">
         @for (log of items(); track log.id) {
@@ -40,7 +40,7 @@
       </ul>
 
       @if (totalPages() > 1) {
-        <nav class="pager" aria-label="Paginação dos logs">
+        <nav class="pager app-pager" aria-label="Paginação dos logs">
           <button type="button" (click)="previousPage()" [disabled]="loading() || currentPage() === 0">Anterior</button>
           <span>Página {{ currentPage() + 1 }} de {{ totalPages() }}</span>
           <button type="button" (click)="nextPage()" [disabled]="loading() || currentPage() >= totalPages() - 1">Próxima</button>

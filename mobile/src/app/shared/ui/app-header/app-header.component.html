@@ -1,13 +1,13 @@
 <ion-header>
-  <ion-toolbar class="app-toolbar">
+  <ion-toolbar class="app-toolbar" [class.has-back]="!!backHref()">
     @if (backHref(); as href) {
       <ion-buttons slot="start">
-        <ion-back-button [defaultHref]="href" text="" />
+        <ion-back-button class="app-back" [defaultHref]="href" text="" icon="chevron-back-outline" />
       </ion-buttons>
     }
     <ion-title>
       @if (title(); as pageTitle) {
-        {{ pageTitle }}
+        <span class="page-title">{{ pageTitle }}</span>
       } @else {
         <span class="brand-logo-frame">
           <img class="brand-logo" src="assets/texto_logo_sem_fundo.png" alt="SisBac" />

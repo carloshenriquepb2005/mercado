@@ -1,10 +1,10 @@
 <ion-content class="login-content" [fullscreen]="true">
   <main class="login-shell">
-    <section class="brand" aria-label="Aplicativo SisBac">
+    <section class="brand app-rise" aria-label="Aplicativo SisBac">
       <img class="brand-logo" src="assets/logo_sem_fundo.png" alt="SisBac" />
     </section>
 
-    <section class="login-card">
+    <section class="login-card app-rise app-rise-2">
       <header><h2>Entrar</h2><p>Informe os dados para entrar</p></header>
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <label class="field">
@@ -29,7 +29,7 @@
         }
 
         <label class="remember"><input type="checkbox" formControlName="remember" /><span>Lembrar usuário</span></label>
-        @if (errorMessage()) { <p class="login-error" role="alert">{{ errorMessage() }}</p> }
+        @if (errorMessage()) { <p class="login-error app-alert app-alert--danger" role="alert">{{ errorMessage() }}</p> }
 
         <ion-button class="login-button" expand="block" type="submit" [disabled]="form.invalid || submitting()">
           @if (submitting()) { <ion-spinner name="crescent" /> } @else { Entrar <span aria-hidden="true">→</span> }
@@ -38,6 +38,6 @@
       </form>
     </section>
 
-    <p class="version">Versão 1.0.0 • Retail OS</p>
+    <p class="version app-rise app-rise-4">Versão 1.0.0 • Retail OS</p>
   </main>
 </ion-content>

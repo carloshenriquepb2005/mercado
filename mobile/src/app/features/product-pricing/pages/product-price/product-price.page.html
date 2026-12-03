@@ -5,9 +5,9 @@
     @if (loading()) {
       <app-page-state description="Consultando produto…" />
     } @else if (product(); as currentProduct) {
-      <app-product-card [product]="currentProduct" />
+      <app-product-card class="app-rise" [product]="currentProduct" />
 
-      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <form class="app-rise app-rise-2" [formGroup]="form" (ngSubmit)="save()" novalidate>
         <section class="price-editor">
           <label for="new-price">Novo preço</label>
           <div class="price-input" [class.invalid]="form.controls.novoPreco.invalid && form.controls.novoPreco.touched">
@@ -20,13 +20,13 @@
             <p class="error-message">Informe um preço maior que zero com até duas casas decimais.</p>
           }
           @if (samePrice()) {
-            <p class="same-price-warning" role="status">
+            <p class="same-price-warning app-alert app-alert--warning" role="status">
               Atenção: o novo preço é igual ao preço atual. Informe um valor diferente para poder salvar.
             </p>
           }
         </section>
 
-        @if (errorMessage()) { <p class="request-error" role="alert">{{ errorMessage() }}</p> }
+        @if (errorMessage()) { <p class="request-error app-alert app-alert--danger" role="alert">{{ errorMessage() }}</p> }
 
         <div class="form-actions">
           <ion-button class="primary-action" expand="block" type="submit"
