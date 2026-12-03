@@ -16,7 +16,7 @@ describe('AppComponent', () => {
     fixture.detectChanges();
 
     const logo = fixture.nativeElement.querySelector('.splash-screen img') as HTMLImageElement;
-    expect(logo.getAttribute('src')).toBe('assets/logo_com_fundo.png');
+    expect(logo.getAttribute('src')).toBe('assets/logo_sem_fundo.png');
     expect(fixture.nativeElement.querySelector('ion-spinner')).not.toBeNull();
 
     tick(1999);

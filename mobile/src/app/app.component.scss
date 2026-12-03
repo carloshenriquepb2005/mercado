@@ -11,9 +11,8 @@
   justify-content: center;
   gap: 28px;
   padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
-  background:
-    radial-gradient(70% 45% at 50% 42%, rgb(0 128 252 / 8%) 0%, transparent 70%),
-    #fff;
+  /* Branco liso: continua o splash nativo do Android sem "piscar" de cor. */
+  background: #fff;
 }
 
 .splash-screen img {
