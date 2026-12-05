@@ -1,3 +1,4 @@
+import { NOME_PNG, SIMBOLO_PNG } from './marca';
 import { Repositorio } from './repositorio';
 import {
   DIA, DIAS_ALUGUEL, DIAS_TESTE, ErroNegocio, estenderAte, EVENTOS_POR_PAGINA, filtroHistorico, fimDoDia, formatarCnpj,
@@ -50,53 +51,305 @@ function prazo(resumo: Resumo, instalacao: Instalacao): string {
   return `${resumo.diasRestantes} ${resumo.diasRestantes === 1 ? 'dia' : 'dias'} · até ${DATA.format(instalacao.expira_em * 1000)}`;
 }
 
+/*
+ * Visual do painel: tokens da marca SisBac (os mesmos de mobile/src/theme/variables.scss) e a escala de
+ * movimento da skill transitions.dev. A CSP não permite scripts, então todas as transições são CSS puro:
+ * as que a skill dispara por classe (texts reveal, toast, error shake) foram adaptadas para @keyframes
+ * que tocam uma vez ao carregar a página, com os mesmos tokens de duração, distância, desfoque e easing.
+ */
 const ESTILO = `
-:root{--fundo:#f4f6fb;--cartao:#fff;--texto:#14213d;--suave:#5b6478;--borda:#e1e6f0;--marca:#1f5eff;
---ok:#0f7b4f;--ok-fundo:#e5f6ee;--alerta:#9a5b00;--alerta-fundo:#fff3dc;--erro:#b42318;--erro-fundo:#fdeceb}
-*{box-sizing:border-box}body{margin:0;background:var(--fundo);color:var(--texto);
-font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{background:var(--texto);color:#fff;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:700}
-main{max-width:1100px;margin:0 auto;padding:20px}h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:0 0 12px}
-.sub{color:var(--suave);margin:0 0 20px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
-.card,.bloco{background:var(--cartao);border:1px solid var(--borda);border-radius:12px;padding:14px 16px}
-.card strong{display:block;font-size:26px}.card span{color:var(--suave);font-size:13px}
-.bloco{margin-bottom:16px}table{width:100%;border-collapse:collapse;background:var(--cartao)}
-.tabela{overflow-x:auto;border:1px solid var(--borda);border-radius:12px}
-th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--borda);white-space:nowrap}
-th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--suave);background:#fafbfe}
-tr:last-child td{border-bottom:0}td a{color:var(--marca);font-weight:600;text-decoration:none}
-.selo{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
-.selo.ok{background:var(--ok-fundo);color:var(--ok)}.selo.alerta{background:var(--alerta-fundo);color:var(--alerta)}
-.selo.erro{background:var(--erro-fundo);color:var(--erro)}.sem-contato{color:var(--erro);font-weight:700}
-dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}dt{color:var(--suave)}dd{margin:0}
-.acoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+:root{color-scheme:light;
+--marca:#0080fc;--marca-escura:#0050d0;--marca-tinta:#0b1b4d;--marca-suave:#e8f3ff;--marca-mais-suave:#f3f8ff;
+--marca-gradiente:linear-gradient(100deg,#0a8bff,#0058da);
+--marca-gradiente-vivo:linear-gradient(135deg,#2eb8ff -20%,#0080fc 38%,#0050d0 100%);
+--fundo:#f4f7fb;--cartao:#fff;--superficie-baixa:#eef3fa;--superficie-alta:#e2ebf8;--texto:#0f1b3d;--suave:#4a5876;
+--contorno:#7a879e;--borda:#dbe4f0;--linha:rgb(15 27 61/8%);
+--ok:#075d4b;--ok-fundo:#e9f8f3;--ok-borda:#9ddcc9;--ok-ponto:#11826b;
+--alerta:#6b4d00;--alerta-fundo:#fff6dc;--alerta-borda:#f3dc98;--alerta-ponto:#d99a00;
+--erro:#861d1d;--erro-fundo:#fdecec;--erro-borda:#f4c1c1;--erro-ponto:#c42b2b;
+--raio-xs:8px;--raio-sm:10px;--raio-md:14px;--raio-lg:20px;--raio-pilula:999px;
+--sombra-xs:0 1px 2px rgb(15 27 61/6%);--sombra-sm:0 1px 2px rgb(15 27 61/5%),0 4px 14px rgb(15 27 61/6%);
+--sombra-md:0 2px 4px rgb(15 27 61/4%),0 12px 30px rgb(15 27 61/8%);
+--sombra-marca-sm:0 6px 14px rgb(0 104 230/22%);--sombra-marca:0 10px 24px rgb(0 104 230/28%);
+--anel-foco:0 0 0 4px rgb(0 128 252/16%);
+--duration-stagger:40ms;--duration-micro:80ms;--duration-quick:150ms;--duration-fast:250ms;
+--ease-smooth-out:cubic-bezier(0.22,1,0.36,1);--ease-out:ease-out;
+--stagger-dur:500ms;--stagger-distance:12px;--stagger-stagger:40ms;--stagger-blur:3px;
+--stagger-ease:cubic-bezier(0.22,1,0.36,1);
+--toast-open:350ms;--toast-distance:16px;--toast-blur:2px;--toast-scale:0.97;--toast-ease:cubic-bezier(0.22,1,0.36,1);
+--shake-distance:6px;--shake-overshoot:4px;--shake-dur-a:80ms;--shake-dur-b:60ms;
+--shake-ease:cubic-bezier(0.22,1,0.36,1);
+--learn-shift:2px;--learn-spread:8deg;--learn-in:350ms;--learn-out:350ms;--learn-ease:cubic-bezier(0.22,1,0.36,1)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;color:var(--texto);
+background:radial-gradient(1100px 380px at 50% -160px,var(--marca-suave),transparent 70%) no-repeat,var(--fundo);
+font:15px/1.55 Inter,"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+-webkit-font-smoothing:antialiased}
+a{color:var(--marca);text-decoration:none}a:hover{color:var(--marca-escura)}
+:focus-visible{outline:2px solid var(--marca);outline-offset:2px}
+svg.icone{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;
+stroke-linejoin:round}
+
+.topo{position:sticky;top:0;z-index:10;background:rgb(255 255 255/86%);backdrop-filter:saturate(1.6) blur(12px);
+-webkit-backdrop-filter:saturate(1.6) blur(12px);border-bottom:1px solid var(--linha)}
+.topo::before{content:"";display:block;height:3px;background:var(--marca-gradiente-vivo)}
+.topo-interno{max-width:1120px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;gap:14px}
+.marca{display:flex;align-items:center;gap:10px}
+.marca-simbolo{height:34px;width:auto;display:block;transition:transform var(--duration-fast) var(--ease-smooth-out)}
+.marca:hover .marca-simbolo{transform:rotate(-6deg) scale(1.04)}
+.marca-nome{height:20px;width:auto;display:block}
+.topo-divisor{width:1px;height:22px;background:var(--borda)}
+.topo-rotulo{color:var(--suave);font-size:13px;font-weight:600;letter-spacing:.02em}
+.topo-selo{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:var(--raio-pilula);
+background:var(--marca-mais-suave);border:1px solid var(--marca-suave);color:var(--marca-escura);font-size:12px;font-weight:600}
+.topo-selo svg.icone{width:14px;height:14px}
+
+main{width:100%;max-width:1120px;margin:0 auto;padding:28px 24px 40px;flex:1}
+h1{font-size:28px;line-height:1.2;letter-spacing:-.02em;margin:0 0 6px;color:var(--marca-tinta);
+display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+h2{font-size:16px;margin:0;color:var(--marca-tinta);display:flex;align-items:center;gap:8px}
+h2 svg.icone{color:var(--marca)}
+h3{font-size:13px;margin:0 0 10px;color:var(--suave);font-weight:600}
+.sub{color:var(--suave);margin:0 0 24px;max-width:76ch}
+.rodape{text-align:center;color:var(--contorno);font-size:12px;padding:20px 24px 28px}
+
+.indicadores{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:24px}
+.indicador{background:var(--cartao);border:1px solid var(--borda);border-radius:var(--raio-md);padding:16px;
+box-shadow:var(--sombra-xs);display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr;align-items:start;
+gap:4px 12px}
+.indicador-rotulo{color:var(--suave);font-size:13px;font-weight:500;grid-column:1}
+.indicador-valor{font-size:30px;line-height:1.1;font-weight:650;letter-spacing:-.02em;color:var(--texto);grid-column:1;
+align-self:end;margin-top:6px}
+.indicador-icone{grid-column:2;grid-row:1/span 2;width:38px;height:38px;border-radius:var(--raio-sm);
+display:grid;place-items:center;background:var(--marca-suave);color:var(--marca)}
+.indicador.alerta .indicador-icone{background:var(--alerta-fundo);color:var(--alerta)}
+.indicador.erro .indicador-icone{background:var(--erro-fundo);color:var(--erro-ponto)}
+.indicador.alerta{border-color:var(--alerta-borda)}.indicador.erro{border-color:var(--erro-borda)}
+
+.bloco{background:var(--cartao);border:1px solid var(--borda);border-radius:var(--raio-lg);padding:20px 22px;
+margin-bottom:18px;box-shadow:var(--sombra-sm)}
+.bloco-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.vazio-estado{text-align:center;padding:44px 22px}.vazio-estado img{height:56px;width:auto;opacity:.9;margin-bottom:12px}
+.vazio-estado p{margin:0;color:var(--suave)}
+
+.tabela{overflow-x:auto;background:var(--cartao);border:1px solid var(--borda);border-radius:var(--raio-lg);
+box-shadow:var(--sombra-sm)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:13px 16px;text-align:left;border-bottom:1px solid var(--linha);white-space:nowrap}
+th{font-size:12px;font-weight:600;color:var(--suave);background:var(--marca-mais-suave);letter-spacing:.02em}
+tbody tr{transition:background-color var(--duration-quick) var(--ease-out)}
+tbody tr:hover{background:var(--marca-mais-suave)}tr:last-child td{border-bottom:0}
+td.numero,.numero{font-variant-numeric:tabular-nums}td.suave{color:var(--suave)}
+td a{font-weight:600;color:var(--marca-tinta)}tbody tr:hover td a{color:var(--marca)}
+
+.selo{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:var(--raio-pilula);
+font-size:12px;font-weight:650;letter-spacing:.01em;border:1px solid transparent;vertical-align:middle}
+.selo::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.selo.ok{background:var(--ok-fundo);color:var(--ok);border-color:var(--ok-borda)}.selo.ok::before{background:var(--ok-ponto)}
+.selo.alerta{background:var(--alerta-fundo);color:var(--alerta);border-color:var(--alerta-borda)}
+.selo.alerta::before{background:var(--alerta-ponto)}
+.selo.erro{background:var(--erro-fundo);color:var(--erro);border-color:var(--erro-borda)}.selo.erro::before{background:var(--erro-ponto)}
+h1 .selo{font-size:13px}
+.sem-contato{color:var(--erro-ponto);font-weight:650}
+.sem-contato::after{content:"sem contato";margin-left:8px;padding:1px 7px;border-radius:var(--raio-pilula);
+background:var(--erro-fundo);border:1px solid var(--erro-borda);color:var(--erro);font-size:11px;font-weight:650}
+
+.dados{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:0}
+.dados>div{background:var(--superficie-baixa);border-radius:var(--raio-sm);padding:10px 14px;min-width:0}
+dt{color:var(--suave);font-size:12px;font-weight:500}dd{margin:2px 0 0;font-weight:600;overflow-wrap:anywhere}
+
+.acoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.acao{border:1px solid var(--borda);border-radius:var(--raio-md);padding:14px 16px;background:var(--cartao);
+transition:border-color var(--duration-quick) var(--ease-out),box-shadow var(--duration-quick) var(--ease-out)}
+.acao:hover,.acao:focus-within{border-color:#b9d7fb;box-shadow:var(--sombra-xs)}
+.acao.perigo{background:linear-gradient(var(--erro-fundo),var(--cartao) 70%);border-color:var(--erro-borda)}
+
 form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}
-input{padding:8px 10px;border:1px solid var(--borda);border-radius:8px;font:inherit;min-width:0;flex:1}
-button{padding:8px 14px;border:0;border-radius:8px;background:var(--marca);color:#fff;font:inherit;font-weight:600;cursor:pointer}
-button.perigo{background:var(--erro)}button.neutro{background:var(--suave)}
-a.botao{display:inline-block;padding:8px 14px;border-radius:8px;background:var(--suave);color:#fff;font-weight:600;
-text-decoration:none}a.cancelar{color:var(--suave);font-weight:600;margin-left:8px}
-input[type=date]{flex:0 1 170px}.filtro{margin-bottom:12px}.filtro label{color:var(--suave);font-size:13px}
-.paginacao{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;font-size:14px}
-.paginacao a{color:var(--marca);font-weight:600;text-decoration:none}.paginacao .vazio{visibility:hidden}
-.atencao{border-color:#f2c48d;background:var(--alerta-fundo)}.atencao li{margin:6px 0}
-.dica{color:var(--suave);font-size:13px;margin:6px 0 0}.aviso{padding:10px 14px;border-radius:10px;margin-bottom:16px}
-.aviso.erro{background:var(--erro-fundo);color:var(--erro)}.aviso.ok{background:var(--ok-fundo);color:var(--ok)}
-ul.eventos{list-style:none;margin:0;padding:0}ul.eventos li{padding:8px 0;border-bottom:1px solid var(--borda)}
-ul.eventos li:last-child{border-bottom:0}ul.eventos small{color:var(--suave)}
+input{height:40px;padding:0 12px;border:1px solid var(--borda);border-radius:var(--raio-xs);background:var(--cartao);
+color:var(--texto);font:inherit;min-width:0;flex:1;
+transition:border-color var(--duration-quick) var(--ease-out),box-shadow var(--duration-quick) var(--ease-out)}
+input:hover{border-color:#b9c7da}input:focus{outline:0;border-color:var(--marca);box-shadow:var(--anel-foco)}
+input[type=date]{flex:0 1 170px}input[type=number]{flex:0 1 110px}
+button,a.botao{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;
+border:0;border-radius:var(--raio-xs);background:var(--marca-gradiente);color:#fff;font:inherit;font-weight:600;
+cursor:pointer;box-shadow:var(--sombra-marca-sm);
+transition:transform var(--duration-quick) var(--ease-smooth-out),box-shadow var(--duration-quick) var(--ease-smooth-out),
+filter var(--duration-quick) var(--ease-out)}
+button:hover,a.botao:hover{transform:translateY(-1px);box-shadow:var(--sombra-marca);filter:brightness(1.05);color:#fff}
+button:active,a.botao:active{transform:translateY(0) scale(.98);box-shadow:var(--sombra-marca-sm)}
+button.neutro,a.botao{background:var(--cartao);color:var(--marca-tinta);border:1px solid var(--borda);box-shadow:var(--sombra-xs)}
+button.neutro:hover,a.botao:hover{color:var(--marca-tinta);border-color:#b9c7da;box-shadow:var(--sombra-sm);filter:none}
+button.perigo{background:linear-gradient(100deg,#d23a3a,#a82424);box-shadow:0 6px 14px rgb(196 43 43/22%)}
+button.perigo:hover{box-shadow:0 10px 24px rgb(196 43 43/28%)}
+a.cancelar{color:var(--suave);font-weight:600;padding:0 8px}a.cancelar:hover{color:var(--marca-tinta)}
+
+.filtro{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.filtro label{display:inline-flex;align-items:center;gap:8px;color:var(--suave);font-size:13px;font-weight:500}
+.paginacao{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;padding-top:14px;
+border-top:1px solid var(--linha);font-size:14px;color:var(--suave)}
+.paginacao a{font-weight:600;padding:6px 10px;border-radius:var(--raio-xs);
+transition:background-color var(--duration-quick) var(--ease-out)}
+.paginacao a:hover{background:var(--marca-suave)}.paginacao .vazio{visibility:hidden}
+
+.dica{color:var(--suave);font-size:13px;margin:8px 0 0}
+code{font:13px/1.4 ui-monospace,"Cascadia Code",Consolas,monospace;background:var(--superficie-baixa);
+border:1px solid var(--borda);border-radius:6px;padding:1px 6px}
+.maquina{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.maquina-icone{width:40px;height:40px;border-radius:var(--raio-sm);display:grid;place-items:center;
+background:var(--marca-suave);color:var(--marca);flex:none}
+
+.aviso{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:var(--raio-md);margin-bottom:18px;
+border:1px solid;font-weight:500}
+.aviso.erro{background:var(--erro-fundo);color:var(--erro);border-color:var(--erro-borda)}
+.aviso.ok{background:var(--ok-fundo);color:var(--ok);border-color:var(--ok-borda)}
+
+.atencao{background:var(--alerta-fundo);border-color:var(--alerta-borda)}
+.atencao h2,.atencao h2 svg.icone{color:var(--alerta)}
+.atencao ul{margin:14px 0 0;padding:0;list-style:none}
+.atencao li{position:relative;margin:10px 0;padding-left:22px}
+.atencao li::before{content:"";position:absolute;left:4px;top:.6em;width:7px;height:7px;border-radius:50%;
+background:var(--alerta-ponto)}
+.confirmar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+
+ul.eventos{list-style:none;margin:16px 0 0;padding:0;position:relative}
+ul.eventos::before{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:2px;border-radius:2px;
+background:var(--borda)}
+ul.eventos li{position:relative;padding:0 0 14px 26px}ul.eventos li:last-child{padding-bottom:0}
+ul.eventos li::before{content:"";position:absolute;left:0;top:.45em;width:12px;height:12px;border-radius:50%;
+background:var(--cartao);border:3px solid var(--marca);box-sizing:border-box}
+ul.eventos li:first-child::before{background:var(--marca);box-shadow:var(--anel-foco)}
+.evento-titulo{margin:0}ul.eventos small{color:var(--suave);font-size:12.5px}
+
+.t-learn{display:inline-flex;align-items:center;gap:4px}
+.t-learn-chevron svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.t-learn--voltar{font-weight:600;font-size:14px;margin-bottom:14px;color:var(--suave)}
+.t-learn--voltar:hover{color:var(--marca)}
+.t-learn--voltar .t-learn-chevron svg{transform:scaleX(-1)}
+.t-learn--voltar{--learn-shift:-2px}
+
+/* transitions-dev · 24 Learn more hover (pure CSS, verbatim + hover pela linha da tabela) */
+.t-learn-chevron {
+  display: inline-flex;
+  transform: translateX(0);
+  transition: transform var(--learn-out) var(--learn-ease);
+}
+.t-learn-arm {
+  transform-box: view-box;
+  transform-origin: 10px 8px;
+  vector-effect: non-scaling-stroke;
+  transition: transform var(--learn-out) var(--learn-ease);
+}
+.t-learn:hover .t-learn-chevron, tbody tr:hover .t-learn-chevron { transform: translateX(var(--learn-shift)); transition-duration: var(--learn-in); }
+.t-learn:hover .t-learn-arm, tbody tr:hover .t-learn-arm { transition-duration: var(--learn-in); }
+.t-learn:hover .t-learn-arm-top, tbody tr:hover .t-learn-arm-top { transform: rotate(var(--learn-spread)); }
+.t-learn:hover .t-learn-arm-bot, tbody tr:hover .t-learn-arm-bot { transform: rotate(calc(var(--learn-spread) * -1)); }
+
+/* transitions-dev · 18 Texts reveal, adaptado para @keyframes: cada filho direto de <main> sobe com
+   desfoque, defasado por --stagger-stagger; o total fica em 6 x 40ms = 240ms (abaixo de 300ms). */
+@keyframes t-stagger-in {
+  from { opacity: 0; transform: translateY(var(--stagger-distance)); filter: blur(var(--stagger-blur)); }
+}
+.t-stagger > * { animation: t-stagger-in var(--stagger-dur) var(--stagger-ease) backwards; }
+.t-stagger > :nth-child(2) { animation-delay: calc(var(--stagger-stagger) * 1); }
+.t-stagger > :nth-child(3) { animation-delay: calc(var(--stagger-stagger) * 2); }
+.t-stagger > :nth-child(4) { animation-delay: calc(var(--stagger-stagger) * 3); }
+.t-stagger > :nth-child(5) { animation-delay: calc(var(--stagger-stagger) * 4); }
+.t-stagger > :nth-child(6) { animation-delay: calc(var(--stagger-stagger) * 5); }
+.t-stagger > :nth-child(n+7) { animation-delay: calc(var(--stagger-stagger) * 6); }
+
+/* transitions-dev · 22 Toast (entrada) para o aviso do resultado de uma ação; o aviso de erro emenda o
+   12 Error state shake depois da entrada. */
+@keyframes t-toast-in {
+  from { opacity: 0; transform: translateY(var(--toast-distance)) scale(var(--toast-scale)); filter: blur(var(--toast-blur)); }
+}
+@keyframes t-input-shake {
+  0%      { transform: translateX(0);                                 animation-timing-function: var(--shake-ease); }
+  28.57%  { transform: translateX(var(--shake-distance));             animation-timing-function: var(--shake-ease); }
+  57.14%  { transform: translateX(calc(var(--shake-distance) * -1)); animation-timing-function: var(--shake-ease); }
+  78.57%  { transform: translateX(var(--shake-overshoot));            animation-timing-function: var(--shake-ease); }
+  100%    { transform: translateX(0); }
+}
+.t-stagger > .aviso { animation: t-toast-in var(--toast-open) var(--toast-ease) backwards; }
+.t-stagger > .aviso.erro {
+  animation:
+    t-toast-in var(--toast-open) var(--toast-ease) backwards,
+    t-input-shake calc(var(--shake-dur-a) * 2 + var(--shake-dur-b) * 2) linear var(--toast-open);
+}
+
+@media (max-width:760px){.acoes{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .topo-interno{padding:10px 16px}.topo-rotulo,.topo-divisor{display:none}.topo-selo{font-size:0;gap:0;padding:6px}
+  main{padding:20px 16px 32px}h1{font-size:23px}.dados{grid-template-columns:repeat(2,minmax(0,1fr))}.bloco{padding:16px;border-radius:var(--raio-md)}
+}
+@media (prefers-reduced-motion: reduce) {
+  html{scroll-behavior:auto}
+  .t-stagger > *, .t-stagger > .aviso, .t-stagger > .aviso.erro { animation: none !important; }
+  .t-learn-chevron, .t-learn-arm { transition: none !important; }
+  .marca-simbolo, tbody tr, .acao, input, button, a.botao, .paginacao a { transition: none !important; }
+}
 `;
+
+const ICONES: Readonly<Record<string, string>> = {
+  loja: '<path d="M3 9.5 4.6 4h14.8L21 9.5"/><path d="M4.5 9.5V20h15V9.5"/><path d="M3 9.5h18"/><path d="M9.5 20v-5.5h5V20"/>',
+  relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  alerta: '<path d="M10.3 4 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4"/><path d="M12 17h.01"/>',
+  pago: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>',
+  semSinal: '<path d="M2 8.8a15 15 0 0 1 4.2-2.6"/><path d="M10.6 5.1A15 15 0 0 1 22 8.8"/><path d="M5.5 12.4a10 10 0 0 1 3.4-2"/><path d="M15.2 10.6a10 10 0 0 1 3.3 1.8"/><path d="M9 15.9a5 5 0 0 1 6 0"/><path d="M12 19.5h.01"/><path d="m3 3 18 18"/>',
+  documento: '<rect x="4.5" y="3" width="15" height="18" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>',
+  ajustes: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  maquina: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  historico: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/><path d="M12 7.5V12l3 2"/>',
+  escudo: '<path d="M12 3 4.5 6v5.5c0 4.4 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5.1 7.5-9.5V6L12 3z"/><path d="m9 12 2 2 4-4"/>',
+  ok: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>',
+  erro: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01"/>'
+};
+
+function icone(nome: keyof typeof ICONES): string {
+  return `<svg class="icone" viewBox="0 0 24 24" aria-hidden="true">${ICONES[nome]}</svg>`;
+}
+
+const CHEVRON = '<span class="t-learn-chevron" aria-hidden="true"><svg viewBox="0 0 16 16">'
+  + '<path class="t-learn-arm t-learn-arm-top" d="M6 4L10 8"/><path class="t-learn-arm t-learn-arm-bot" d="M10 8L6 12"/>'
+  + '</svg></span>';
+
+function voltar(href: string, texto: string): string {
+  return `<a class="t-learn t-learn--voltar" href="${href}">${CHEVRON}${texto}</a>`;
+}
+
+const IMAGENS_MARCA: ReadonlyMap<string, string> = new Map([['simbolo.png', SIMBOLO_PNG], ['nome.png', NOME_PNG]]);
+
+/** Serve a logo do SisBac (símbolo e nome) embutida no Worker, para o cabeçalho e o ícone da aba. */
+export function imagemMarca(arquivo: string): Response {
+  const base64 = IMAGENS_MARCA.get(arquivo);
+  if (base64 === undefined) return new Response('Imagem não encontrada.', { status: 404 });
+  return new Response(Uint8Array.from(atob(base64), (caractere) => caractere.charCodeAt(0)), {
+    headers: {
+      'Content-Type': 'image/png',
+      'Cache-Control': 'private, max-age=86400',
+      'X-Content-Type-Options': 'nosniff'
+    }
+  });
+}
 
 function pagina(titulo: string, corpo: string): Response {
   const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>${escapar(titulo)} · Licenças</title><style>${ESTILO}</style></head>
-<body><header><a href="/painel">Licenças · App de Precificação</a></header><main>${corpo}</main></body></html>`;
+<meta name="theme-color" content="#0080fc"><link rel="icon" type="image/png" href="/painel/marca/simbolo.png">
+<title>${escapar(titulo)} · SisBac Licenças</title><style>${ESTILO}</style></head>
+<body><header class="topo"><div class="topo-interno">
+<a class="marca" href="/painel" aria-label="SisBac · Painel de licenças">
+<img class="marca-simbolo" src="/painel/marca/simbolo.png" alt="" width="111" height="128">
+<img class="marca-nome" src="/painel/marca/nome.png" alt="SisBac" width="261" height="64"></a>
+<span class="topo-divisor" aria-hidden="true"></span><span class="topo-rotulo">Painel de licenças</span>
+<span class="topo-selo">${icone('escudo')}Acesso protegido</span>
+</div></header><main class="t-stagger">${corpo}</main>
+<footer class="rodape">SisBac · Painel de licenças · horários de Brasília</footer></body></html>`;
   return new Response(html, {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
-      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'",
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; form-action 'self'",
       'X-Frame-Options': 'DENY'
     }
   });
@@ -106,37 +359,43 @@ function selo(resumo: Resumo): string {
   return `<span class="selo ${resumo.classe}">${escapar(resumo.rotulo)}</span>`;
 }
 
+function indicador(rotulo: string, valor: number, nomeIcone: keyof typeof ICONES, status = ''): string {
+  return `<div class="indicador${valor > 0 && status ? ` ${status}` : ''}"><span class="indicador-rotulo">${rotulo}</span>
+<strong class="indicador-valor">${valor}</strong><span class="indicador-icone">${icone(nomeIcone)}</span></div>`;
+}
+
 export async function paginaLista(env: Env, agora: number): Promise<Response> {
   const instalacoes = await new Repositorio(env.DB).listar();
   const resumos = instalacoes.map((instalacao) => ({ instalacao, resumo: resumir(instalacao, agora) }));
   const contar = (filtro: (resumo: Resumo) => boolean): number => resumos.filter(({ resumo }) => filtro(resumo)).length;
 
   const linhas = resumos.map(({ instalacao, resumo }) => `<tr>
-<td><a href="/painel/instalacao/${instalacao.id}">${escapar(instalacao.nome_mercado ?? 'Sem nome')}</a></td>
-<td>${escapar(formatarCnpj(instalacao.cnpj))}</td><td>${selo(resumo)}</td>
-<td>${escapar(prazo(resumo, instalacao))}</td>
+<td><a class="t-learn" href="/painel/instalacao/${instalacao.id}">${escapar(instalacao.nome_mercado ?? 'Sem nome')}${CHEVRON}</a></td>
+<td class="numero suave">${escapar(formatarCnpj(instalacao.cnpj))}</td><td>${selo(resumo)}</td>
+<td class="numero">${escapar(prazo(resumo, instalacao))}</td>
 <td${resumo.semContato ? ' class="sem-contato"' : ''}>${escapar(relativo(instalacao.ultimo_contato, agora))}</td>
-<td>${escapar(instalacao.versao_app ?? '—')}</td></tr>`).join('');
+<td class="numero suave">${escapar(instalacao.versao_app ?? '—')}</td></tr>`).join('');
 
   return pagina('Mercados', `<h1>Mercados</h1>
-<p class="sub">Cada mercado confirma a licença a cada 6 horas. Mudanças feitas aqui chegam ao mercado nessa
-confirmação, ou na hora se alguém tocar em "Verificar agora" na tela de licença do app.</p>
-<section class="cards">
-<div class="card"><strong>${instalacoes.length}</strong><span>Instalações</span></div>
-<div class="card"><strong>${contar((r) => r.rotulo === 'Teste ativo')}</strong><span>Em teste</span></div>
-<div class="card"><strong>${contar((r) => r.rotulo === 'Teste ativo' && r.classe === 'alerta')}</strong><span>Teste acabando (≤ 7 dias)</span></div>
-<div class="card"><strong>${contar((r) => r.rotulo === 'Pago')}</strong><span>Pagos</span></div>
-<div class="card"><strong>${contar((r) => r.semContato)}</strong><span>Sem contato há mais de 24 h</span></div>
+<p class="sub">Cada mercado confirma a licença a cada 6 horas e em cada login. Mudanças feitas aqui chegam ao
+mercado no próximo login, nessa confirmação, ou na hora se alguém tocar em "Verificar agora" na tela de licença do app.</p>
+<section class="indicadores" aria-label="Resumo das instalações">
+${indicador('Instalações', instalacoes.length, 'loja')}
+${indicador('Em teste', contar((r) => r.rotulo === 'Teste ativo'), 'relogio')}
+${indicador('Teste acabando (≤ 7 dias)', contar((r) => r.rotulo === 'Teste ativo' && r.classe === 'alerta'), 'alerta', 'alerta')}
+${indicador('Pagos', contar((r) => r.rotulo === 'Pago'), 'pago')}
+${indicador('Sem contato há mais de 24 h', contar((r) => r.semContato), 'semSinal', 'erro')}
 </section>
 ${instalacoes.length === 0
-    ? '<div class="bloco">Nenhum mercado ativou o teste ainda.</div>'
+    ? `<div class="bloco vazio-estado"><img src="/painel/marca/simbolo.png" alt="" width="111" height="128">
+<p>Nenhum mercado ativou o teste ainda.</p></div>`
     : `<div class="tabela"><table><thead><tr><th>Mercado</th><th>CNPJ</th><th>Situação</th><th>Prazo</th>
 <th>Último contato</th><th>Versão</th></tr></thead><tbody>${linhas}</tbody></table></div>`}`);
 }
 
 function evento(item: Evento): string {
-  return `<li><strong>${escapar(ROTULOS_EVENTO[item.acao] ?? item.acao)}</strong>${item.detalhe ? ` · ${escapar(item.detalhe)}` : ''}
-<br><small>${escapar(dataHora(item.data_hora))} · ${escapar(item.autor)}</small></li>`;
+  return `<li><p class="evento-titulo"><strong>${escapar(ROTULOS_EVENTO[item.acao] ?? item.acao)}</strong>${item.detalhe ? ` · ${escapar(item.detalhe)}` : ''}
+</p><small class="numero">${escapar(dataHora(item.data_hora))} · ${escapar(item.autor)}</small></li>`;
 }
 
 function formulario(id: number, acao: string, conteudo: string, botao: string, classe = ''): string {
@@ -172,7 +431,7 @@ async function historico(repositorio: Repositorio, id: number, filtro: FiltroHis
   const formularioFiltro = `<form class="filtro" method="get" action="/painel/instalacao/${id}">
 <label>De <input type="date" name="de" value="${escapar(filtro.deTexto)}"></label>
 <label>Até <input type="date" name="ate" value="${escapar(filtro.ateTexto)}"></label>
-<button type="submit">Filtrar</button>
+<button type="submit" class="neutro">Filtrar</button>
 ${filtrado ? `<a class="cancelar" href="/painel/instalacao/${id}#historico">Limpar filtro</a>` : ''}</form>`;
 
   const lista = eventos.length === 0
@@ -186,23 +445,27 @@ ${filtrado ? `<a class="cancelar" href="/painel/instalacao/${id}#historico">Limp
   const paginacao = total === 0 ? '' : `<nav class="paginacao" aria-label="Páginas do histórico">${anterior}
 <span>Página ${pagina} de ${totalPaginas} · ${total} ${total === 1 ? 'evento' : 'eventos'}</span>${proxima}</nav>`;
 
-  return `<section class="bloco" id="historico"><h2>Histórico</h2>${formularioFiltro}${lista}${paginacao}</section>`;
+  return `<section class="bloco" id="historico"><div class="bloco-topo"><h2>${icone('historico')}Histórico</h2>
+${formularioFiltro}</div>${lista}${paginacao}</section>`;
 }
 
 function blocoMaquina(id: number, instalacao: Instalacao): string {
   if (instalacao.fingerprint_hash !== null) {
-    return `<p>Vinculada ao computador <code>${escapar(instalacao.fingerprint_hash.slice(0, 16))}…</code></p>
+    return `<p class="maquina"><span class="maquina-icone">${icone('maquina')}</span><span>Vinculada ao computador
+<code>${escapar(instalacao.fingerprint_hash.slice(0, 16))}…</code></span></p>
 <a class="botao" href="/painel/instalacao/${id}/liberar-maquina">Liberar troca de máquina…</a>
 <p class="dica">Use somente quando o mercado trocar de computador ou formatar o Windows. Antes de liberar, você verá
 as consequências.</p>`;
   }
+  const liberada = `<p class="maquina"><span class="maquina-icone">${icone('maquina')}</span><span>Liberada para vincular
+uma nova máquina. A próxima ativação com este CNPJ fica com a licença.</span></p>`;
   if (instalacao.fingerprint_anterior !== null) {
-    return `<p>Liberada para vincular uma nova máquina. A próxima ativação com este CNPJ fica com a licença.</p>
+    return `${liberada}
 ${formulario(id, 'reverter-liberacao', '', 'Reverter liberação', 'neutro')}
 <p class="dica">Devolve a licença ao computador anterior (<code>${escapar(instalacao.fingerprint_anterior.slice(0, 16))}…</code>).
 Disponível até um computador novo ser vinculado. Depois de reverter, o mercado toca em "Verificar agora" no app.</p>`;
   }
-  return `<p>Liberada para vincular uma nova máquina. A próxima ativação com este CNPJ fica com a licença.</p>
+  return `${liberada}
 <p class="dica">Não há computador anterior registrado para reverter: ative a licença no computador do mercado.</p>`;
 }
 
@@ -222,35 +485,36 @@ export async function paginaDetalhe(env: Env, id: number, agora: number, aviso?:
     aviso ??= { tipo: 'erro', texto: `Filtro do histórico: ${exception.message}` };
   }
 
-  return pagina(titulo, `<p><a href="/painel">← Todos os mercados</a></p>
-<h1>${escapar(titulo)} ${selo(resumo)}</h1><p class="sub">CNPJ ${escapar(formatarCnpj(instalacao.cnpj))}</p>
-${aviso ? `<div class="aviso ${aviso.tipo}">${escapar(aviso.texto)}</div>` : ''}
-<section class="bloco"><dl>
-<dt>Tipo</dt><dd>${instalacao.tipo === 'TESTE' ? 'Teste grátis' : 'Licença paga'}</dd>
-<dt>Prazo</dt><dd>${escapar(prazo(resumo, instalacao))}</dd>
-<dt>Início do teste</dt><dd>${escapar(dataHora(instalacao.inicio_teste))}</dd>
-<dt>Último contato</dt><dd${resumo.semContato ? ' class="sem-contato"' : ''}>${escapar(relativo(instalacao.ultimo_contato, agora))} (${escapar(dataHora(instalacao.ultimo_contato))})</dd>
-<dt>Versão do app</dt><dd>${escapar(instalacao.versao_app ?? '—')}</dd>
-<dt>E-mail</dt><dd>${escapar(instalacao.email)}</dd>
+  const bloqueada = instalacao.situacao === 'REVOGADA';
+  return pagina(titulo, `${voltar('/painel', 'Todos os mercados')}
+<h1>${escapar(titulo)} ${selo(resumo)}</h1><p class="sub numero">CNPJ ${escapar(formatarCnpj(instalacao.cnpj))}</p>
+${aviso ? `<div class="aviso ${aviso.tipo}" role="${aviso.tipo === 'erro' ? 'alert' : 'status'}">${icone(aviso.tipo)}${escapar(aviso.texto)}</div>` : ''}
+<section class="bloco"><div class="bloco-topo"><h2>${icone('documento')}Licença</h2></div><dl class="dados">
+<div><dt>Tipo</dt><dd>${instalacao.tipo === 'TESTE' ? 'Teste grátis' : 'Licença paga'}</dd></div>
+<div><dt>Prazo</dt><dd class="numero">${escapar(prazo(resumo, instalacao))}</dd></div>
+<div><dt>Início do teste</dt><dd class="numero">${escapar(dataHora(instalacao.inicio_teste))}</dd></div>
+<div><dt>Último contato</dt><dd${resumo.semContato ? ' class="sem-contato"' : ''}>${escapar(relativo(instalacao.ultimo_contato, agora))} (${escapar(dataHora(instalacao.ultimo_contato))})</dd></div>
+<div><dt>Versão do app</dt><dd class="numero">${escapar(instalacao.versao_app ?? '—')}</dd></div>
+<div><dt>E-mail</dt><dd>${escapar(instalacao.email)}</dd></div>
 </dl></section>
-<section class="bloco"><h2>Ações</h2><div class="acoes">
-<div>${formulario(id, 'nome', `<input name="nome" maxlength="60" placeholder="Nome do mercado" value="${escapar(instalacao.nome_mercado ?? '')}" aria-label="Nome do mercado">`, 'Salvar nome')}</div>
-<div>${formulario(id, 'estender', '<input name="dias" type="number" min="1" max="365" value="15" aria-label="Dias">', 'Estender prazo')}
+<section class="bloco"><div class="bloco-topo"><h2>${icone('ajustes')}Ações</h2></div><div class="acoes">
+<div class="acao"><h3>Nome do mercado</h3>${formulario(id, 'nome', `<input name="nome" maxlength="60" placeholder="Nome do mercado" value="${escapar(instalacao.nome_mercado ?? '')}" aria-label="Nome do mercado">`, 'Salvar nome')}</div>
+<div class="acao"><h3>Prazo</h3>${formulario(id, 'estender', '<input name="dias" type="number" min="1" max="365" value="15" aria-label="Dias">', 'Estender prazo')}
 <p class="dica">Conta a partir do término atual ou de hoje, o que for mais tarde.</p></div>
-<div>${formulario(id, 'pagar', '<input name="expiraEm" type="date" aria-label="Válida até">', 'Marcar como paga')}
+<div class="acao"><h3>Licença paga</h3>${formulario(id, 'pagar', '<input name="expiraEm" type="date" aria-label="Válida até">', 'Marcar como paga')}
 <p class="dica">Deixe a data vazia para uma licença sem término.</p></div>
-<div>${instalacao.situacao === 'REVOGADA'
+<div class="acao${bloqueada ? '' : ' perigo'}"><h3>Bloqueio</h3>${bloqueada
     ? formulario(id, 'desbloquear', '', 'Desbloquear')
     : formulario(id, 'bloquear', '', 'Bloquear licença', 'perigo')}
 <p class="dica">Bloquear trava o app do mercado na próxima confirmação.</p></div>
 </div></section>
-<section class="bloco"><h2>Teste grátis</h2><div class="acoes">
-<div>${formulario(id, 'teste', '<input name="expiraEm" type="date" required aria-label="Teste até">', 'Definir teste até')}
+<section class="bloco"><div class="bloco-topo"><h2>${icone('relogio')}Teste grátis</h2></div><div class="acoes">
+<div class="acao"><h3>Término do teste</h3>${formulario(id, 'teste', '<input name="expiraEm" type="date" required aria-label="Teste até">', 'Definir teste até')}
 <p class="dica">O mercado fica em teste até o fim do dia escolhido. Também converte uma licença paga de volta em teste.</p></div>
-<div>${formulario(id, 'reiniciar-teste', '', `Reiniciar teste de ${DIAS_TESTE} dias`, 'neutro')}
+<div class="acao"><h3>Recomeçar</h3>${formulario(id, 'reiniciar-teste', '', `Reiniciar teste de ${DIAS_TESTE} dias`, 'neutro')}
 <p class="dica">Novo período de ${DIAS_TESTE} dias a partir de agora; o início do teste passa a ser hoje.</p></div>
 </div></section>
-<section class="bloco"><h2>Máquina</h2>${blocoMaquina(id, instalacao)}</section>
+<section class="bloco"><div class="bloco-topo"><h2>${icone('maquina')}Máquina</h2></div>${blocoMaquina(id, instalacao)}</section>
 ${await historico(repositorio, id, filtro)}`);
 }
 
@@ -269,9 +533,9 @@ export async function paginaConfirmarLiberacao(env: Env, id: number, agora: numb
     : `O app desse computador continua funcionando até o fim da última confirmação, por volta de
 ${escapar(dataHora(bloqueio))}, e então bloqueia.`;
 
-  return pagina('Liberar troca de máquina', `<p><a href="/painel/instalacao/${id}">← Voltar para ${escapar(titulo)}</a></p>
+  return pagina('Liberar troca de máquina', `${voltar(`/painel/instalacao/${id}`, `Voltar para ${escapar(titulo)}`)}
 <h1>Liberar a troca de máquina?</h1><p class="sub">${escapar(titulo)} · CNPJ ${escapar(formatarCnpj(instalacao.cnpj))}</p>
-<section class="bloco atencao"><h2>O que acontece</h2><ul>
+<section class="bloco atencao"><h2>${icone('alerta')}O que acontece</h2><ul>
 <li>O computador atual é <strong>desvinculado</strong>: ele deixa de conseguir confirmar a licença, e o botão
 "Verificar agora" do app passa a falhar nele.</li>
 <li>${quandoBloqueia}</li>
@@ -280,7 +544,7 @@ prazo atuais (${escapar(instalacao.tipo === 'TESTE' ? 'teste grátis' : 'licenç
 <li>Enquanto nenhum computador novo for vinculado, dá para <strong>reverter</strong> a liberação na página do mercado.</li>
 </ul><p class="dica">Use somente quando o mercado avisar que trocou de computador ou formatou o Windows. Reinstalar a
 API ou trocar celulares não exige liberação.</p></section>
-<form method="post" action="/painel/instalacao/${id}/liberar-maquina"><input type="hidden" name="confirmar" value="sim">
+<form class="confirmar" method="post" action="/painel/instalacao/${id}/liberar-maquina"><input type="hidden" name="confirmar" value="sim">
 <button type="submit" class="perigo">Sim, liberar a troca de máquina</button>
 <a class="cancelar" href="/painel/instalacao/${id}">Cancelar</a></form>`);
 }

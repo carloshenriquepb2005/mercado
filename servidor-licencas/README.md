@@ -7,7 +7,7 @@ Cloudflare, no plano gratuito, sem depender do computador do desenvolvedor:
 - **D1**: banco próprio com as instalações e os eventos (não tem relação com o banco legado);
 - **Access**: login do painel (código por e-mail ou conta Google), liberado só para o seu e-mail.
 
-O backend de cada mercado chama este servidor por HTTPS de saída a cada 6 horas. O servidor nunca acessa a
+O backend de cada mercado chama este servidor por HTTPS de saída a cada 6 horas e em cada login. O servidor nunca acessa a
 rede dos mercados.
 
 ## Publicar pela primeira vez
@@ -86,9 +86,26 @@ Abra `https://licencas.<seu-subdominio>.workers.dev/painel`, faça o login e con
   desvinculado e bloqueia ao fim da última confirmação, em até 7 dias; a próxima ativação com o CNPJ fica com a
   licença). Enquanto nenhum computador novo for vinculado, "Reverter liberação" devolve a licença ao computador
   anterior. Não é possível liberar duas vezes seguidas.
-- As mudanças chegam ao mercado na próxima confirmação (até 6 h) ou na hora, pelo botão "Verificar agora" do app.
+- As mudanças chegam ao mercado no próximo login de qualquer usuário, na próxima confirmação (até 6 h) ou na hora,
+  pelo botão "Verificar agora" do app.
 - Toda ação fica no histórico do mercado, com data e autor. O histórico mostra 20 eventos por página e pode ser
   filtrado por período (datas no horário de Brasília).
+
+### Visual do painel
+
+O painel usa a identidade do SisBac: a logo no cabeçalho e as cores, raios e sombras do app
+(`mobile/src/theme/variables.scss`). As animações seguem a escala de movimento do transitions.dev (entrada em
+cascata das seções, aviso de resultado com entrada suave e tremida nos erros, seta dos links ao passar o mouse) e
+respeitam o "reduzir movimento" do sistema. A página não tem JavaScript: a CSP continua sem `script-src`, e a única
+liberação nova é `img-src 'self'`, para a logo.
+
+A logo é servida pelo próprio Worker em `/painel/marca/simbolo.png` e `/painel/marca/nome.png` (atrás do Access,
+como o resto do painel), a partir de `src/marca.ts`. Esse arquivo é gerado a partir dos originais do app
+(`mobile/src/assets`), recortados e reduzidos. Se a logo mudar, gere de novo no Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/gerar-marca.ps1
+```
 
 ## Atualizar o servidor publicado
 

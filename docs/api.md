@@ -9,6 +9,8 @@ mensagem da restrição, sem o caminho do parâmetro.
 
 Corpo: `{ "username": "Carlos", "password": "senha" }`. Valida `username` contra `usuarios.nome` e `password` contra `usuarios.senha`, retornando `codigo`, `username`, `displayName` e `perfil`. Os perfis 1, 2 e 3 são aceitos no login sem distinção. Campos inválidos retornam `400`; credenciais incorretas retornam `401` com o código `CREDENCIAIS_INVALIDAS`.
 
+Antes de autenticar, o login confirma a licença no servidor de licenças (espera no máximo 5 segundos; sem resposta, vale a licença atual). Se a licença foi bloqueada ou não está ativa, o login retorna `403` com `LICENCA_INVALIDA` e a mensagem da situação.
+
 O requisito atual usa comparação simples, sem hash. A senha não é devolvida pela API. Os únicos endpoints que gravam em `usuarios` são o cadastro (`POST /api/usuarios`) e a edição de senha e perfil (`PATCH /api/usuarios/{codigo}`), descritos abaixo; não existe endpoint para excluir usuários nem para alterar o nome.
 
 ## `POST /api/usuarios`

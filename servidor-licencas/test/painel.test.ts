@@ -109,6 +109,29 @@ describe('páginas do painel', () => {
     expect(html).toContain('class="sem-contato">há 2 dias');
   });
 
+  it('exibe a marca SisBac no cabeçalho e serve a logo só pelo painel protegido', async () => {
+    const resposta = await painel('/painel');
+    const html = await resposta.text();
+    expect(resposta.headers.get('Content-Security-Policy')).toContain("img-src 'self'");
+    expect(resposta.headers.get('Content-Security-Policy')).not.toContain('script-src');
+    expect(html).toContain('src="/painel/marca/simbolo.png"');
+    expect(html).toContain('src="/painel/marca/nome.png" alt="SisBac"');
+    expect(html).toContain('<link rel="icon" type="image/png" href="/painel/marca/simbolo.png">');
+    expect(html).not.toContain('<script');
+
+    for (const arquivo of ['simbolo.png', 'nome.png']) {
+      const imagem = await painel(`/painel/marca/${arquivo}`);
+      expect(imagem.status).toBe(200);
+      expect(imagem.headers.get('Content-Type')).toBe('image/png');
+      expect(imagem.headers.get('Cache-Control')).toBe('private, max-age=86400');
+      const bytes = new Uint8Array(await imagem.arrayBuffer());
+      expect([...bytes.slice(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    }
+    expect((await painel('/painel/marca/outra.png')).status).toBe(404);
+    expect((await painel('/painel/marca/constructor.png')).status).toBe(404);
+    expect((await painel('/painel/marca/simbolo.png', { token: null })).status).toBe(403);
+  });
+
   it('mostra o detalhe com ações e histórico', async () => {
     const id = await instalar('500000000002', 'f');
     const html = await (await painel(`/painel/instalacao/${id}`)).text();

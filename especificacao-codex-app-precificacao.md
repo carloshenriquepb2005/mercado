@@ -454,6 +454,8 @@ O token fica em `C:\ProgramData\PrecificacaoAPI\licenca.dat` (`LICENCA_ARQUIVO`)
 
 `diasRestantes` arredonda para cima. O backend renova o token a cada 6 horas: um agendador roda de hora em hora e o caso de uso só chama o servidor de licenças quando a última emissão tem 6 horas ou mais. A renovação é também o sinal de vida que aparece no painel.
 
+**Confirmação no login:** todo `POST /api/auth/login` força a renovação antes da avaliação local (`ConfirmarLicencaNoLoginUseCase`, chamado pelo `ConfirmacaoLicencaLoginInterceptor`, registrado só no login e antes do `LicencaInterceptor`). Assim, um bloqueio feito no painel já recusa esse login com `403 LICENCA_INVALIDA`. O login espera no máximo 5 segundos: sem resposta a tempo, com o servidor indisponível ou com recusa, segue com o token atual (a renovação que passou do tempo termina em segundo plano). O preflight de CORS não dispara a confirmação.
+
 ## 18.4 Bloqueio
 
 `LicencaInterceptor` (registrado em `LicencaWebConfiguration`) chama `ExigirLicencaAtivaUseCase` em toda rota `/api/**`. As exceções são `/api/licenca/**` e `/api/configuracoes/conexao`; o `/actuator/health` fica fora de `/api`. Fora de `ATIVA`, a resposta é **`403 LICENCA_INVALIDA`**, com a mensagem da situação, e o app abre a tela de licença.
@@ -480,7 +482,7 @@ POST /api/licenca/sincronizar  → força a renovação agora; 200 (status) | 40
 - Teste grátis: "Definir teste até" (tipo `TESTE`, término no fim do dia escolhido, também a partir de uma licença paga) e "Reiniciar teste" (novo período de 30 dias a partir de agora; `inicio_teste` passa a ser agora).
 - A liberação da troca de máquina passa por uma página de confirmação com as consequências e só é aceita com `confirmar=sim`. A máquina desvinculada fica em `instalacoes.fingerprint_anterior` (migration `0002` do D1 do servidor de licenças, sem relação com o banco legado), o que permite **reverter** a liberação enquanto nenhum computador novo for vinculado e o anterior não pertencer a outro mercado. A vinculação de um computador novo limpa `fingerprint_anterior`. Liberar uma instalação já liberada é recusado.
 - Histórico do mercado: 20 eventos por página, do mais recente ao mais antigo, com filtro opcional por período (`?de=AAAA-MM-DD&ate=AAAA-MM-DD`, dias inteiros no horário de Brasília).
-- As mudanças chegam ao mercado na renovação seguinte (até 6 h) ou na hora, pelo botão "Verificar agora" do app.
+- As mudanças chegam ao mercado no próximo login de qualquer usuário, na renovação seguinte (até 6 h) ou na hora, pelo botão "Verificar agora" do app. Quem já está logado só é bloqueado na renovação seguinte ou no "Verificar agora".
 - A configuração está em `servidor-licencas/README.md`.
 
 ## 18.7 App

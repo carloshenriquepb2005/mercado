@@ -1,6 +1,6 @@
 import { AccessNaoConfigurado, usuarioDoAccess } from './access';
 import { ativarTeste, renovar } from './api';
-import { executarAcaoPainel, paginaConfirmarLiberacao, paginaDetalhe, paginaLista } from './painel';
+import { executarAcaoPainel, imagemMarca, paginaConfirmarLiberacao, paginaDetalhe, paginaLista } from './painel';
 import { ErroNegocio } from './regras';
 import type { Env } from './tipos';
 
@@ -22,6 +22,8 @@ async function painel(request: Request, env: Env, url: URL, agora: number): Prom
 
   const caminho = url.pathname.replace(/\/+$/, '') || '/painel';
   if (request.method === 'GET' && caminho === '/painel') return paginaLista(env, agora);
+  const marca = /^\/painel\/marca\/([a-z]+\.png)$/.exec(caminho);
+  if (request.method === 'GET' && marca) return imagemMarca(marca[1]);
   const detalhe = /^\/painel\/instalacao\/(\d+)$/.exec(caminho);
   if (request.method === 'GET' && detalhe) {
     return paginaDetalhe(env, Number(detalhe[1]), agora, undefined, url.searchParams);

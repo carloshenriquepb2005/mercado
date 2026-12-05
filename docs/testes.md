@@ -11,6 +11,7 @@ A licença (seção 18) é coberta sem rede nem servidor real. Os testes geram u
 - os use cases de status, exigência, ativação e renovação;
 - `ArquivoLicencaAdapterTest` (com `@TempDir`), `IdentificacaoMaquinaAdapterTest`, `ExecutorComandoTest` e `ServidorLicencaHttpAdapterTest` (com `MockRestServiceServer`);
 - `LicencaControllerTest`, que inclui o interceptor respondendo `403 LICENCA_INVALIDA`.
+- `ConfirmarLicencaNoLoginUseCaseTest` e `ConfirmacaoLicencaLoginInterceptorTest`: o login força a renovação, espera no máximo 5 segundos, segue com o token atual em falha ou sem resposta, ignora o preflight de CORS e já recusa com `403 LICENCA_INVALIDA` um bloqueio trazido pela confirmação.
 - `GlobalExceptionHandlerTest`: a mensagem de `400 DADOS_INVALIDOS` é a da regra de negócio e nunca traz texto técnico do framework.
 
 O teste de contrato `LicencaServiceContratoTest` verifica um token fixo assinado pelo Worker com a chave de teste, e `ChavePublicaLicencaTest` garante que a chave de produção embutida é válida.
@@ -21,6 +22,7 @@ Servidor de licenças: em `servidor-licencas/`, `npm test` roda o Vitest dentro 
 - `/renovar`;
 - o JWT do Cloudflare Access, com uma chave RSA gerada no teste e as chaves do time simuladas;
 - as páginas e ações do painel, incluindo a proteção contra CSRF;
+- a logo do SisBac no cabeçalho do painel (`/painel/marca/*.png`, só com o login do Access) e a CSP sem scripts;
 - o mesmo token fixo do teste de contrato.
 
 `npm run typecheck` confere os tipos.

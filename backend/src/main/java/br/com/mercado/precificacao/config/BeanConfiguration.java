@@ -4,10 +4,12 @@ import br.com.mercado.precificacao.adapter.input.mapper.EntradaEstoqueInputMappe
 import br.com.mercado.precificacao.adapter.input.mapper.LicencaInputMapper;
 import br.com.mercado.precificacao.core.service.LicencaService;
 import br.com.mercado.precificacao.core.usecase.AtivarTesteUseCase;
+import br.com.mercado.precificacao.core.usecase.ConfirmarLicencaNoLoginUseCase;
 import br.com.mercado.precificacao.core.usecase.ConsultarStatusLicencaUseCase;
 import br.com.mercado.precificacao.core.usecase.ExigirLicencaAtivaUseCase;
 import br.com.mercado.precificacao.core.usecase.RenovarLicencaUseCase;
 import br.com.mercado.precificacao.port.input.AtivarTesteInputPort;
+import br.com.mercado.precificacao.port.input.ConfirmarLicencaNoLoginInputPort;
 import br.com.mercado.precificacao.port.input.ConsultarStatusLicencaInputPort;
 import br.com.mercado.precificacao.port.input.ExigirLicencaAtivaInputPort;
 import br.com.mercado.precificacao.port.input.RenovarLicencaInputPort;
@@ -64,6 +66,8 @@ import org.springframework.context.annotation.Configuration;
 
 import java.time.Clock;
 import java.time.ZoneId;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @Configuration
 public class BeanConfiguration {
@@ -274,5 +278,19 @@ public class BeanConfiguration {
             Clock clock) {
         return new RenovarLicencaUseCase(armazenamentoLicencaOutputPort, identificacaoMaquinaOutputPort,
                 servidorLicencaOutputPort, licencaService, clock);
+    }
+
+    /**
+     * O pool fica interno (não é bean): um bean Executor desligaria o executor padrão do Spring Boot.
+     * Poucas threads daemon, que não seguram o desligamento da API.
+     */
+    @Bean
+    ConfirmarLicencaNoLoginInputPort confirmarLicencaNoLoginInputPort(RenovarLicencaInputPort renovarLicencaInputPort) {
+        ExecutorService executor = Executors.newFixedThreadPool(2, tarefa -> {
+            Thread thread = new Thread(tarefa, "confirmacao-licenca");
+            thread.setDaemon(true);
+            return thread;
+        });
+        return new ConfirmarLicencaNoLoginUseCase(renovarLicencaInputPort, executor);
     }
 }
