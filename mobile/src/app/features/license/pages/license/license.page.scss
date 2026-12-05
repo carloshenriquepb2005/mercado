@@ -1,0 +1,93 @@
+.license-content {
+  --background:
+    radial-gradient(110% 50% at 100% 0%, rgb(46 184 255 / 10%) 0%, transparent 60%),
+    var(--app-surface);
+}
+
+.license-shell { width: min(100%, 520px); margin: 0 auto; padding: 18px 16px calc(28px + env(safe-area-inset-bottom)); }
+
+.license-card {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 14px;
+  padding: 18px 16px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-surface-card);
+  box-shadow: var(--app-shadow-sm);
+}
+.license-card.loading { display: flex; align-items: center; gap: 10px; color: var(--app-on-surface-variant); font-size: 14px; }
+.license-card.active { border-color: var(--app-success-border); }
+
+.status-head { display: flex; align-items: flex-start; gap: 12px; }
+.status-icon {
+  display: grid;
+  flex: 0 0 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 14px;
+  font-size: 23px;
+}
+.status-head.ok .status-icon { background: var(--ion-color-success); color: #fff; }
+.status-head.error .status-icon { background: var(--app-danger-soft); color: var(--ion-color-danger); }
+.status-head strong { display: block; color: var(--app-brand-ink); font-size: 16px; font-weight: 800; }
+.status-head.error strong { color: var(--app-danger-dark); }
+.status-head p { margin: 4px 0 0; color: var(--app-on-surface-variant); font-size: 13px; line-height: 19px; }
+
+.days {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--app-radius-md);
+  background: var(--app-success-soft);
+  color: var(--app-success-dark);
+  font-size: 14px;
+  font-weight: 750;
+}
+.days.ending { background: var(--app-danger-soft); color: var(--app-danger-dark); }
+.days ion-icon { font-size: 18px; }
+
+.details { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; font-size: 13px; }
+.details dt { color: var(--app-outline); font-weight: 650; }
+.details dd { margin: 0; color: var(--app-brand-ink); font-weight: 700; }
+
+.actions { display: grid; gap: 10px; }
+.full { width: 100%; }
+.app-btn ion-icon { font-size: 19px; }
+.sync ion-spinner { width: 18px; height: 18px; }
+
+.form-card header h2 { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--app-brand-ink); font-size: 15px; font-weight: 800; }
+.form-card header h2 ion-icon { color: var(--app-brand); font-size: 20px; }
+.form-card header p { margin: 6px 0 0; color: var(--app-on-surface-variant); font-size: 12px; line-height: 18px; }
+form { display: grid; gap: 12px; }
+
+.field { position: relative; display: grid; gap: 6px; }
+.field span { color: var(--app-brand-ink); font-size: 12px; font-weight: 750; }
+.field input {
+  width: 100%;
+  height: 50px;
+  padding: 0 14px;
+  border: 1.5px solid var(--app-outline-variant);
+  border-radius: var(--app-radius-md);
+  outline: 0;
+  background: var(--app-brand-softer);
+  color: var(--app-brand-ink);
+  font: 600 15px/1 var(--ion-font-family);
+  transition: border-color var(--duration-quick) var(--ease-out), box-shadow var(--duration-quick) var(--ease-out);
+}
+.field input:focus { border-color: var(--app-brand); background: var(--app-surface-card); box-shadow: var(--app-focus-ring); }
+.password-field input { padding-right: 84px; }
+.visibility {
+  position: absolute;
+  right: 8px;
+  bottom: 9px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  color: var(--app-brand);
+  font: 700 12px/1 var(--ion-font-family);
+}
+.form-error { margin: 0; }

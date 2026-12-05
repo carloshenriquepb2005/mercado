@@ -1,6 +1,7 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import type { AppError } from './app-error';
 import { appErrorInterceptor } from './app-error.interceptor';
 
@@ -31,4 +32,69 @@ describe('appErrorInterceptor', () => {
       http.expectOne('/test').flush(null, { status, statusText: 'Erro' });
     });
   }
+});
+
+describe('appErrorInterceptor com mensagens do servidor', () => {
+  const router = jasmine.createSpyObj<Router>('router', ['navigateByUrl'], { url: '/home' });
+  let http: HttpTestingController;
+  let message: string;
+
+  const request = (status: number, body: object): void => {
+    TestBed.inject(HttpClient).get('/api/teste').subscribe({
+      error: (error: AppError) => message = error.userMessage
+    });
+    http.expectOne('/api/teste').flush(body, { status, statusText: 'Erro' });
+  };
+
+  beforeEach(() => {
+    router.navigateByUrl.calls.reset();
+    router.navigateByUrl.and.resolveTo(true);
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(withInterceptors([appErrorInterceptor])), provideHttpClientTesting(),
+        { provide: Router, useValue: router }]
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  it('leva para a tela de licença e mostra a mensagem do servidor quando a licença está bloqueada', () => {
+    request(403, { code: 'LICENCA_INVALIDA', message: 'O período de teste terminou.' });
+    expect(message).toBe('O período de teste terminou.');
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/licenca', { replaceUrl: true });
+  });
+
+  it('não navega de novo quando já está na tela de licença', () => {
+    (Object.getOwnPropertyDescriptor(router, 'url')!.get as jasmine.Spy).and.returnValue('/licenca');
+    request(403, { code: 'LICENCA_INVALIDA', message: 'Licença inválida.' });
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+    (Object.getOwnPropertyDescriptor(router, 'url')!.get as jasmine.Spy).and.returnValue('/home');
+  });
+
+  it('mostra a mensagem do servidor para recusa e indisponibilidade do servidor de licenças', () => {
+    request(409, { code: 'LICENCA_RECUSADA', message: 'Este CNPJ já utilizou o período de teste.' });
+    expect(message).toBe('Este CNPJ já utilizou o período de teste.');
+    request(503, { code: 'SERVIDOR_LICENCA_INDISPONIVEL', message: 'Sem internet no servidor.' });
+    expect(message).toBe('Sem internet no servidor.');
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('mostra a mensagem do servidor para dados inválidos', () => {
+    request(400, { code: 'DADOS_INVALIDOS', message: 'Informe um CNPJ válido.' });
+    expect(message).toBe('Informe um CNPJ válido.');
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('usa a mensagem genérica de dados inválidos quando o servidor não manda texto', () => {
+    request(400, { code: 'DADOS_INVALIDOS', message: '  ' });
+    expect(message).toBe('Confira os dados informados e tente novamente.');
+    request(400, { code: 'OUTRO_CODIGO', message: 'Texto qualquer.' });
+    expect(message).toBe('Confira os dados informados e tente novamente.');
+  });
+
+  it('mantém as mensagens genéricas para os demais códigos', () => {
+    request(403, { code: 'ACESSO_NEGADO', message: 'Somente administradores.' });
+    expect(message).toBe('Você não tem permissão para realizar esta operação.');
+    request(409, { code: 'LICENCA_RECUSADA' });
+    expect(message).toBe('O registro informado já existe.');
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
 });

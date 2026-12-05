@@ -1,6 +1,19 @@
 package br.com.mercado.precificacao.config;
 
 import br.com.mercado.precificacao.adapter.input.mapper.EntradaEstoqueInputMapper;
+import br.com.mercado.precificacao.adapter.input.mapper.LicencaInputMapper;
+import br.com.mercado.precificacao.core.service.LicencaService;
+import br.com.mercado.precificacao.core.usecase.AtivarTesteUseCase;
+import br.com.mercado.precificacao.core.usecase.ConsultarStatusLicencaUseCase;
+import br.com.mercado.precificacao.core.usecase.ExigirLicencaAtivaUseCase;
+import br.com.mercado.precificacao.core.usecase.RenovarLicencaUseCase;
+import br.com.mercado.precificacao.port.input.AtivarTesteInputPort;
+import br.com.mercado.precificacao.port.input.ConsultarStatusLicencaInputPort;
+import br.com.mercado.precificacao.port.input.ExigirLicencaAtivaInputPort;
+import br.com.mercado.precificacao.port.input.RenovarLicencaInputPort;
+import br.com.mercado.precificacao.port.output.ArmazenamentoLicencaOutputPort;
+import br.com.mercado.precificacao.port.output.IdentificacaoMaquinaOutputPort;
+import br.com.mercado.precificacao.port.output.ServidorLicencaOutputPort;
 import br.com.mercado.precificacao.adapter.input.mapper.LogAlteracaoInputMapper;
 import br.com.mercado.precificacao.adapter.input.mapper.ProdutoInputMapper;
 import br.com.mercado.precificacao.adapter.input.mapper.UsuarioInputMapper;
@@ -204,5 +217,62 @@ public class BeanConfiguration {
     ValidarSenhaCaixaInputPort validarSenhaCaixaInputPort(
             ValidarSenhaCaixaOutputPort validarSenhaCaixaOutputPort) {
         return new ValidarSenhaCaixaUseCase(validarSenhaCaixaOutputPort);
+    }
+
+    /**
+     * Chave pública Ed25519 do servidor de licenças (DER/SPKI em base64). Fica no código, e não em
+     * variável de ambiente, para que o cliente não possa trocá-la. A chave privada correspondente
+     * existe somente como secret do Worker (seção 18 da especificação).
+     */
+    static final String CHAVE_PUBLICA_LICENCA = "MCowBQYDK2VwAyEAFxcbKMKMA7yI78/hYif10jUFSuZ8HHbRDKiOshC5mRc=";
+
+    @Bean
+    LicencaService licencaService() {
+        return new LicencaService(CHAVE_PUBLICA_LICENCA);
+    }
+
+    @Bean
+    LicencaInputMapper licencaInputMapper() {
+        return new LicencaInputMapper();
+    }
+
+    @Bean
+    ConsultarStatusLicencaInputPort consultarStatusLicencaInputPort(
+            ArmazenamentoLicencaOutputPort armazenamentoLicencaOutputPort,
+            IdentificacaoMaquinaOutputPort identificacaoMaquinaOutputPort,
+            LicencaService licencaService,
+            Clock clock) {
+        return new ConsultarStatusLicencaUseCase(armazenamentoLicencaOutputPort, identificacaoMaquinaOutputPort,
+                licencaService, clock);
+    }
+
+    @Bean
+    ExigirLicencaAtivaInputPort exigirLicencaAtivaInputPort(
+            ConsultarStatusLicencaInputPort consultarStatusLicencaInputPort) {
+        return new ExigirLicencaAtivaUseCase(consultarStatusLicencaInputPort);
+    }
+
+    @Bean
+    AtivarTesteInputPort ativarTesteInputPort(
+            AutenticarUsuarioInputPort autenticarUsuarioInputPort,
+            UsuarioService usuarioService,
+            LicencaService licencaService,
+            IdentificacaoMaquinaOutputPort identificacaoMaquinaOutputPort,
+            ServidorLicencaOutputPort servidorLicencaOutputPort,
+            ArmazenamentoLicencaOutputPort armazenamentoLicencaOutputPort,
+            Clock clock) {
+        return new AtivarTesteUseCase(autenticarUsuarioInputPort, usuarioService, licencaService,
+                identificacaoMaquinaOutputPort, servidorLicencaOutputPort, armazenamentoLicencaOutputPort, clock);
+    }
+
+    @Bean
+    RenovarLicencaInputPort renovarLicencaInputPort(
+            ArmazenamentoLicencaOutputPort armazenamentoLicencaOutputPort,
+            IdentificacaoMaquinaOutputPort identificacaoMaquinaOutputPort,
+            ServidorLicencaOutputPort servidorLicencaOutputPort,
+            LicencaService licencaService,
+            Clock clock) {
+        return new RenovarLicencaUseCase(armazenamentoLicencaOutputPort, identificacaoMaquinaOutputPort,
+                servidorLicencaOutputPort, licencaService, clock);
     }
 }

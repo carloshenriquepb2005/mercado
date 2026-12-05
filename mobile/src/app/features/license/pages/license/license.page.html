@@ -1,0 +1,99 @@
+<app-header title="Licença" [backHref]="backHref()" />
+
+<ion-content class="license-content">
+  <main class="license-shell">
+    @if (loading()) {
+      <section class="license-card loading app-rise" aria-live="polite">
+        <ion-spinner name="crescent" /> <span>Consultando a licença do servidor...</span>
+      </section>
+    } @else if (loadError()) {
+      <section class="license-card app-rise" role="alert">
+        <div class="status-head error">
+          <span class="status-icon"><ion-icon name="alert-circle-outline" /></span>
+          <div><strong>Servidor indisponível</strong><p>{{ loadError() }}</p></div>
+        </div>
+        <button class="app-btn app-btn--outline full" type="button" (click)="load()">
+          <ion-icon name="refresh-outline" /> Tentar novamente
+        </button>
+      </section>
+    } @else if (status(); as current) {
+      <section class="license-card app-rise" [class.active]="current.ativa">
+        <div class="status-head" [class.ok]="current.ativa" [class.error]="!current.ativa">
+          <span class="status-icon">
+            <ion-icon [name]="current.ativa ? 'shield-checkmark-outline' : 'alert-circle-outline'" />
+          </span>
+          <div>
+            <strong class="status-title">{{ title() }}</strong>
+            <p class="status-message">{{ current.mensagem }}</p>
+          </div>
+        </div>
+
+        @if (current.ativa && current.tipo === 'TESTE' && current.diasRestantes !== null) {
+          <p class="days" [class.ending]="current.diasRestantes <= 7">
+            <ion-icon name="time-outline" />
+            {{ current.diasRestantes === 1 ? 'Falta 1 dia' : 'Faltam ' + current.diasRestantes + ' dias' }}
+          </p>
+        }
+
+        @if (current.cnpj) {
+          <dl class="details">
+            <dt>CNPJ</dt><dd>{{ formatCnpj(current.cnpj) }}</dd>
+            <dt>{{ current.tipo === 'TESTE' ? 'Teste até' : 'Válida até' }}</dt>
+            <dd>{{ current.expiraEm ? formatDate(current.expiraEm) : 'Sem data de término' }}</dd>
+          </dl>
+        }
+
+        <div class="actions">
+          @if (current.ativa) {
+            <button class="app-btn app-btn--primary full" type="button" (click)="continue()">Continuar</button>
+          }
+          @if (canSync()) {
+            <button class="app-btn app-btn--outline full sync" type="button" (click)="sync()" [disabled]="syncing()">
+              @if (syncing()) { <ion-spinner name="crescent" /> } @else { <ion-icon name="refresh-outline" /> }
+              Verificar agora
+            </button>
+          }
+        </div>
+      </section>
+
+      @if (canActivate()) {
+        <section class="license-card form-card app-rise app-rise-2">
+          <header>
+            <h2><ion-icon name="key-outline" /> Ativar teste grátis de 30 dias</h2>
+            <p>O teste é liberado uma única vez por CNPJ e por computador. Somente um administrador pode ativar.</p>
+          </header>
+          <form [formGroup]="form" (ngSubmit)="activate()" novalidate>
+            <label class="field">
+              <span>CNPJ do mercado</span>
+              <input type="text" formControlName="cnpj" (input)="updateCnpj($event)" maxlength="18"
+                autocapitalize="characters" autocomplete="off" placeholder="00.000.000/0000-00" />
+            </label>
+            <label class="field">
+              <span>E-mail para contato</span>
+              <input type="email" formControlName="email" autocomplete="email" maxlength="254"
+                placeholder="contato@mercado.com.br" />
+            </label>
+            <label class="field">
+              <span>Usuário administrador</span>
+              <input type="text" formControlName="username" autocomplete="username" maxlength="80" />
+            </label>
+            <label class="field password-field">
+              <span>Senha do administrador</span>
+              <input [type]="showPassword() ? 'text' : 'password'" formControlName="password"
+                autocomplete="current-password" maxlength="120" />
+              <button type="button" class="visibility" (click)="togglePassword()"
+                [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'">
+                {{ showPassword() ? 'Ocultar' : 'Mostrar' }}
+              </button>
+            </label>
+            @if (formError()) { <p class="app-alert app-alert--danger form-error" role="alert">{{ formError() }}</p> }
+            <button class="app-btn app-btn--primary full" type="submit" [disabled]="submitting()">
+              @if (submitting()) { <ion-spinner name="crescent" /> } @else { <ion-icon name="checkmark-circle" /> }
+              Ativar teste
+            </button>
+          </form>
+        </section>
+      }
+    }
+  </main>
+</ion-content>

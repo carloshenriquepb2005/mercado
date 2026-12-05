@@ -5,7 +5,7 @@ A solução será composta por:
 - backend em Java com Spring Boot;
 - aplicativo móvel em Angular, Ionic e Capacitor;
 - integração com banco legado MySQL 5.5;
-- comunicação exclusivamente pela rede local da loja.
+- comunicação exclusivamente pela rede local da loja, com uma única exceção: o backend faz chamadas HTTPS de saída ao servidor de licenças (seção 18).
 
 ---
 
@@ -415,6 +415,88 @@ Body: { "usuario": { "username": "Maria", "password": "1234" },
 
 ---
 
+# 18. Licenciamento e período de teste
+
+## 18.1 Objetivo e ameaça
+
+Cada instalação ganha **30 dias de teste grátis**, uma única vez por CNPJ e por computador. Depois disso, a API fica bloqueada até a licença ser contratada. O cliente controla o banco legado, o disco, o `.env`, o relógio do Windows e os dados do APK. Por isso, **nenhuma dessas fontes decide se a licença é válida**:
+
+- a data de início e a de término do teste são registradas e calculadas somente no **servidor de licenças** (`servidor-licencas/`: Cloudflare Workers + D1 + Access);
+- o servidor de licenças assina um token com **Ed25519**. A chave privada existe apenas como secret do Worker; a chave pública fica embutida no código do backend (`BeanConfiguration.CHAVE_PUBLICA_LICENCA`), nunca em variável de ambiente;
+- nada da licença é gravado no banco legado. Não há tabela nova nem migration.
+
+## 18.2 Token
+
+```text
+token   = base64url(payload) + "." + base64url(Ed25519(ASCII da primeira parte))
+payload = v1|cnpj|tipo|situacao|inicioTeste|expiraEm|emitidoEm|validoAte|fingerprintHash
+```
+
+- `tipo`: `TESTE` ou `PAGA`; `situacao`: `ATIVA` ou `REVOGADA`.
+- Horários em segundos desde a época, sempre do relógio do servidor de licenças. `expiraEm` vazio significa licença sem término.
+- `validoAte` = `emitidoEm` + **7 dias** (aluguel): é a tolerância a quedas de internet.
+- `fingerprintHash` = SHA-256 de `precificacao:maquina:v1:` + identificação da máquina: `MachineGuid` do Windows e números de série da BIOS e da placa-mãe (em outros sistemas, `/etc/machine-id`). O valor bruto nunca sai da máquina.
+- O contrato é coberto pelos dois lados com o mesmo token fixo: `LicencaServiceContratoTest` (Java) e `servidor-licencas/test/api.test.ts`.
+
+## 18.3 Avaliação (somente em `LicencaService`)
+
+O token fica em `C:\ProgramData\PrecificacaoAPI\licenca.dat` (`LICENCA_ARQUIVO`), junto com o maior `emitidoEm` já visto. A cada requisição, a situação é avaliada nesta ordem:
+
+| Situação | Quando |
+|---|---|
+| `NAO_ATIVADA` | não há arquivo de licença (ou ele está ilegível) |
+| `INVALIDA` | assinatura ou formato inválidos, ou token de outra máquina |
+| `REVOGADA` | bloqueada no painel |
+| `RELOGIO_INCONSISTENTE` | relógio local mais de 5 minutos antes do maior `emitidoEm` já visto |
+| `EXPIRADA` | agora ≥ `expiraEm` |
+| `RENOVACAO_PENDENTE` | agora > `validoAte` (mais de 7 dias sem confirmar pela internet) |
+| `ATIVA` | nenhuma das anteriores |
+
+`diasRestantes` arredonda para cima. O backend renova o token a cada 6 horas: um agendador roda de hora em hora e o caso de uso só chama o servidor de licenças quando a última emissão tem 6 horas ou mais. A renovação é também o sinal de vida que aparece no painel.
+
+## 18.4 Bloqueio
+
+`LicencaInterceptor` (registrado em `LicencaWebConfiguration`) chama `ExigirLicencaAtivaUseCase` em toda rota `/api/**`. As exceções são `/api/licenca/**` e `/api/configuracoes/conexao`; o `/actuator/health` fica fora de `/api`. Fora de `ATIVA`, a resposta é **`403 LICENCA_INVALIDA`**, com a mensagem da situação, e o app abre a tela de licença.
+
+## 18.5 Contrato da API
+
+```text
+GET  /api/licenca/status       → 200 { situacao, ativa, tipo, cnpj, expiraEm, diasRestantes, validoAte, mensagem }
+POST /api/licenca/ativar-teste → Body: { "cnpj": "11.222.333/0001-81", "email": "contato@mercado.com.br",
+                                         "administrador": { "username": "Carlos", "password": "senha" } }
+                                 200 (mesmo formato do status) | 400 DADOS_INVALIDOS | 401 CREDENCIAIS_INVALIDAS
+                                 403 ACESSO_NEGADO | 409 LICENCA_RECUSADA | 503 SERVIDOR_LICENCA_INDISPONIVEL
+POST /api/licenca/sincronizar  → força a renovação agora; 200 (status) | 409 LICENCA_RECUSADA | 503 SERVIDOR_LICENCA_INDISPONIVEL
+```
+
+- A ativação exige um administrador (perfil 3), revalidado como nos demais endpoints. O CNPJ pode ser numérico ou alfanumérico (novo formato de julho de 2026), com ou sem máscara, e é validado pelos dígitos verificadores.
+- Ativar de novo na **mesma máquina com o mesmo CNPJ** devolve o mesmo período, sem reiniciá-lo. Um CNPJ que já usou o teste em outra máquina, ou uma máquina já usada por outro CNPJ, recebe `409`.
+
+## 18.6 Servidor de licenças e painel
+
+- `POST /trial` e `POST /renovar` são públicos; o backend só envia CNPJ, e-mail, `fingerprintHash` e versão.
+- `/painel` fica protegido pelo Cloudflare Access (login por e-mail ou Google) e confere também o JWT `Cf-Access-Jwt-Assertion`. Mostra os mercados com situação, prazo, último contato (destacado após 24 h) e versão.
+- Ações do painel: renomear, estender o prazo, marcar como paga (com ou sem término), bloquear e desbloquear, e liberar a troca de máquina (a próxima ativação com o mesmo CNPJ vincula o novo computador, mantendo o prazo). Toda ação fica na tabela `eventos`.
+- Teste grátis: "Definir teste até" (tipo `TESTE`, término no fim do dia escolhido, também a partir de uma licença paga) e "Reiniciar teste" (novo período de 30 dias a partir de agora; `inicio_teste` passa a ser agora).
+- A liberação da troca de máquina passa por uma página de confirmação com as consequências e só é aceita com `confirmar=sim`. A máquina desvinculada fica em `instalacoes.fingerprint_anterior` (migration `0002` do D1 do servidor de licenças, sem relação com o banco legado), o que permite **reverter** a liberação enquanto nenhum computador novo for vinculado e o anterior não pertencer a outro mercado. A vinculação de um computador novo limpa `fingerprint_anterior`. Liberar uma instalação já liberada é recusado.
+- Histórico do mercado: 20 eventos por página, do mais recente ao mais antigo, com filtro opcional por período (`?de=AAAA-MM-DD&ate=AAAA-MM-DD`, dias inteiros no horário de Brasília).
+- As mudanças chegam ao mercado na renovação seguinte (até 6 h) ou na hora, pelo botão "Verificar agora" do app.
+- A configuração está em `servidor-licencas/README.md`.
+
+## 18.7 App
+
+- Rota `/licenca`, protegida somente por `configurationGuard`. Mostra a situação, os dias restantes, o CNPJ e o término; o formulário de ativação (CNPJ com máscara, e-mail e credenciais do administrador) aparece em `NAO_ATIVADA` e `INVALIDA`. Tem também os botões "Verificar agora" e "Continuar".
+- `licenseGuard` na rota `login` abre a tela de licença quando ela não está ativa; se o servidor não responder, segue para o login.
+- `appErrorInterceptor`: `403 LICENCA_INVALIDA` leva para `/licenca`. As mensagens de `LICENCA_*`, `SERVIDOR_LICENCA_INDISPONIVEL` e `DADOS_INVALIDOS` (`400`, ex.: "Informe um CNPJ válido.") vêm do servidor; sem mensagem, vale o texto genérico do status. A API nunca devolve texto técnico do framework em `DADOS_INVALIDOS`.
+- Menu: item **Licença** e aviso "Teste: faltam N dias" quando faltam 7 dias ou menos.
+
+## 18.8 Limites conhecidos
+
+- O JAR e o APK não são ofuscados. Quem altera o JAR consegue pular a verificação. As medidas acima fecham as fraudes por banco, arquivo, relógio e reinstalação.
+- Com a internet desligada e o relógio "congelado" entre a última emissão e o término, o aluguel de 7 dias não expira. Mitigações futuras: ofuscação, hash do JAR conferido na renovação e consulta do CNPJ na Receita antes de conceder o teste.
+
+---
+
 # 35. Conectividade
 
 Criar `ConnectivityService`.
@@ -506,6 +588,7 @@ Não se deve:
 - usar `ddl-auto=update`, `create` ou `create-drop`;
 - usar produção em testes;
 - usar `double` para preço;
+- guardar dados de licença no banco legado, usar o relógio local como fonte da data de início ou de término do teste, ler a chave pública de licença de variável de ambiente, versionar a chave privada ou criar forma de desligar o bloqueio por configuração (seção 18);
 - acoplar domínio a Spring ou JPA;
 - adicionar NgRx;
 - inventar colunas;

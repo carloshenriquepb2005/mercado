@@ -1,5 +1,10 @@
 # API
 
+Erros seguem o formato `{ timestamp, status, error, code, message, path }`. Em `400` `DADOS_INVALIDOS`, a `message`
+é exibida ao usuário pelo app e diz o que corrigir (ex.: "Informe um CNPJ válido."). Ela nunca traz texto técnico:
+parâmetro de URL com tipo errado devolve "Os dados informados são inválidos." e violação de restrição devolve só a
+mensagem da restrição, sem o caminho do parâmetro.
+
 ## `POST /api/auth/login`
 
 Corpo: `{ "username": "Carlos", "password": "senha" }`. Valida `username` contra `usuarios.nome` e `password` contra `usuarios.senha`, retornando `codigo`, `username`, `displayName` e `perfil`. Os perfis 1, 2 e 3 são aceitos no login sem distinção. Campos inválidos retornam `400`; credenciais incorretas retornam `401` com o código `CREDENCIAIS_INVALIDAS`.
@@ -40,6 +45,31 @@ Se a senha ou o perfil de **outro** administrador for alterado, a sessão dele n
 ## `GET /api/usuarios/perfis-acesso`
 
 Lista, somente para leitura, `ID` e `DESCRICAO` de `perfil_acesso`, ordenados por `ID`: `[ { "id": 1, "descricao": "..." } ]`. Alimenta a combobox do formulário de usuário e a descrição do perfil na tabela. Banco indisponível retorna `503`.
+
+## Licença (seção 18 da especificação)
+
+Toda rota `/api/**` exige a licença ativa, com exceção de `/api/licenca/**` e `GET /api/configuracoes/conexao`. Sem ela, a resposta é `403` com `code` `LICENCA_INVALIDA` e uma mensagem pronta para o usuário (teste encerrado, licença bloqueada, relógio incorreto, etc.).
+
+### `GET /api/licenca/status`
+
+Retorna `200` com `{ "situacao", "ativa", "tipo", "cnpj", "expiraEm", "diasRestantes", "validoAte", "mensagem" }`. `situacao` é `ATIVA`, `NAO_ATIVADA`, `EXPIRADA`, `REVOGADA`, `RENOVACAO_PENDENTE`, `RELOGIO_INCONSISTENTE` ou `INVALIDA`. `tipo` é `TESTE`, `PAGA` ou `null`. Os horários vêm no fuso `-03:00`, e `diasRestantes` é `null` em licença sem término. Resposta sem cache.
+
+### `POST /api/licenca/ativar-teste`
+
+Corpo: `{ "cnpj": "11.222.333/0001-81", "email": "contato@mercado.com.br", "administrador": { "username": "Carlos", "password": "senha" } }`. O CNPJ pode ser numérico ou alfanumérico, com ou sem máscara. Exige um administrador (perfil 3). O backend envia ao servidor de licenças somente o CNPJ, o e-mail, o hash da máquina e a versão. Retorna `200` no formato do status.
+
+Erros:
+- `400`: CNPJ, e-mail ou credenciais ausentes ou inválidos;
+- `401`: credenciais inválidas;
+- `403` `ACESSO_NEGADO`: o usuário não é administrador;
+- `409` `LICENCA_RECUSADA`: CNPJ ou máquina já usou o teste, com a mensagem do servidor de licenças;
+- `503` `SERVIDOR_LICENCA_INDISPONIVEL`: sem internet ou servidor fora do ar.
+
+Ativar de novo com o mesmo CNPJ na mesma máquina devolve o mesmo período, sem reiniciá-lo.
+
+### `POST /api/licenca/sincronizar`
+
+Sem corpo. Confirma a licença na hora com o servidor de licenças (normalmente isso acontece sozinho a cada 6 horas) e retorna `200` com o status. Use depois de um pagamento, extensão ou desbloqueio feito no painel. Erros: `409 LICENCA_RECUSADA` (máquina sem licença no servidor) e `503 SERVIDOR_LICENCA_INDISPONIVEL`.
 
 ## `GET /api/configuracoes/conexao`
 

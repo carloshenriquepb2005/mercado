@@ -20,6 +20,22 @@ PRIMEIRA INSTALAÇÃO (uma vez por computador)
 6. Aguarde a mensagem "API funcionando". O instalador mostra o IP deste
    computador: é ele que deve ser digitado no aplicativo do celular.
 
+LICENÇA E TESTE GRÁTIS DE 30 DIAS
+---------------------------------
+Este computador precisa de internet para confirmar a licença (não é preciso
+abrir nenhuma porta no roteador).
+
+1. Abra o aplicativo no celular. Na primeira vez aparece a tela "Licença".
+2. Um ADMINISTRADOR informa o CNPJ do mercado, um e-mail de contato, o
+   próprio usuário e a senha e toca em "Ativar teste".
+3. Pronto: são 30 dias de teste a partir desse momento. Quando faltarem
+   7 dias, o Menu do aplicativo começa a avisar.
+
+O teste é liberado uma única vez por CNPJ e por computador. Reinstalar,
+apagar arquivos ou mudar a data do Windows não reinicia o teste.
+Depois de contratar a licença, toque em Menu > Licença > "Verificar agora".
+Vai trocar de computador? Fale com o suporte antes.
+
 USO NO DIA A DIA
 ----------------
 Normalmente não é preciso fazer nada. Se precisar:
@@ -40,6 +56,9 @@ SE ALGO DER ERRADO
   "4 - Reiniciar".
 - "PARADA" mesmo depois de iniciar: abra o arquivo logs\app-precificacao.log
   e envie as últimas linhas para o suporte.
+- "A licença precisa ser confirmada pela internet": este computador está sem
+  internet há mais de 7 dias. Reconecte-o e toque em "Verificar agora".
+- "A data e a hora do servidor estão incorretas": acerte o relógio do Windows.
 - O celular não conecta, mas "5 - Ver Status" mostra FUNCIONANDO: confirme que o
   celular está no mesmo Wi-Fi e que o IP digitado no aplicativo é o mostrado
   em "5 - Ver Status".

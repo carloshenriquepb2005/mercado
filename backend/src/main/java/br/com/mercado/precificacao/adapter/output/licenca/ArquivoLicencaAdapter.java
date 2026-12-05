@@ -1,0 +1,65 @@
+package br.com.mercado.precificacao.adapter.output.licenca;
+
+import br.com.mercado.precificacao.core.model.LicencaArmazenada;
+import br.com.mercado.precificacao.port.output.ArmazenamentoLicencaOutputPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Guarda o token assinado fora do banco legado (por padrão em C:\ProgramData\PrecificacaoAPI).
+ * Editar o arquivo invalida a assinatura; apagá-lo só obriga a ativar de novo, e o servidor de
+ * licenças devolve o mesmo período de teste.
+ */
+@Component
+public class ArquivoLicencaAdapter implements ArmazenamentoLicencaOutputPort {
+    private static final Logger log = LoggerFactory.getLogger(ArquivoLicencaAdapter.class);
+    private final Path arquivo;
+
+    public ArquivoLicencaAdapter(@Value("${app.licenca.arquivo}") Path arquivo) {
+        this.arquivo = arquivo.toAbsolutePath();
+    }
+
+    @Override
+    public Optional<LicencaArmazenada> ler() {
+        if (!Files.isRegularFile(arquivo)) {
+            return Optional.empty();
+        }
+        try {
+            List<String> linhas = Files.readAllLines(arquivo, StandardCharsets.UTF_8);
+            if (linhas.size() < 2 || linhas.get(0).isBlank()) {
+                return Optional.empty();
+            }
+            return Optional.of(new LicencaArmazenada(linhas.get(0).trim(),
+                    Instant.ofEpochSecond(Long.parseLong(linhas.get(1).trim()))));
+        } catch (IOException | RuntimeException exception) {
+            log.warn("Arquivo de licença ilegível: {}", exception.getClass().getSimpleName());
+            return Optional.empty();
+        }
+    }
+
+    @Override
+    public void salvar(LicencaArmazenada licenca) {
+        try {
+            Files.createDirectories(arquivo.getParent());
+            Path temporario = arquivo.resolveSibling(arquivo.getFileName() + ".tmp");
+            Files.writeString(temporario,
+                    licenca.token() + "\n" + licenca.maiorEmitidoEm().getEpochSecond() + "\n",
+                    StandardCharsets.UTF_8);
+            Files.move(temporario, arquivo, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException exception) {
+            throw new UncheckedIOException("Não foi possível gravar o arquivo de licença.", exception);
+        }
+    }
+}

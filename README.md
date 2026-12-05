@@ -6,6 +6,7 @@ Aplicação interna com login, Home operacional, leitura de código de barras, c
 
 - `backend/`: API Java/Spring Boot em arquitetura hexagonal moderada.
 - `mobile/`: Ionic + Angular standalone + Capacitor para Android.
+- `servidor-licencas/`: servidor de licenças e painel online (Cloudflare Workers + D1 + Access). Controla o teste grátis de 30 dias e as licenças de cada mercado (seção 18 da especificação; veja `servidor-licencas/README.md`).
 - `docs/`: arquitetura, contratos, implantação, requisitos e testes.
 No backend, o código é dividido entre `adapter`, `config`, `core` e `port`. As portas possuem os sufixos `InputPort` e `OutputPort`, regras de negócio ficam em Use Cases e Services, e cada controller possui sua própria interface Swagger.
 

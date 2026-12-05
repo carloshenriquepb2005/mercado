@@ -13,6 +13,15 @@ port.output → adapter.output (Spring Data JPA)
 MySQL 5.5 legado → PDV VB.NET
 ```
 
+Licença (seção 18 da especificação): o backend também faz chamadas HTTPS de saída ao servidor de licenças, a cada 6 horas e na ativação.
+
+```text
+API local (PC do mercado) ──HTTPS──► Cloudflare Worker (servidor-licencas)
+  token Ed25519 em                     ├─ POST /trial e /renovar (públicos)
+  C:\ProgramData\PrecificacaoAPI       ├─ D1: instalações e eventos
+                                       └─ /painel protegido pelo Cloudflare Access
+```
+
 O backend utiliza arquitetura hexagonal moderada. `core` e `port` são Java puro, sem dependências de Spring, JPA, Hibernate ou HTTP. Regras de negócio ficam exclusivamente em classes com sufixo `UseCase` ou `Service`; os modelos apenas representam dados.
 
 Os pacotes principais são:

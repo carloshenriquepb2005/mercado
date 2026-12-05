@@ -2,6 +2,15 @@
 
 <ion-content class="page-content">
   <main class="menu-shell">
+    @if (trialWarning()) {
+      <button type="button" class="trial-warning app-rise" (click)="openLicense()">
+        <ion-icon name="time-outline" />
+        <span>
+          <strong>Teste: {{ licenseStatus()?.diasRestantes === 1 ? 'falta 1 dia' : 'faltam ' + licenseStatus()?.diasRestantes + ' dias' }}</strong>
+          <small>Entre em contato para contratar a licença.</small>
+        </span>
+      </button>
+    }
     <section class="menu-group app-rise" aria-label="Opções do menu">
       <button type="button" (click)="openServerConfiguration()">
         <span class="option-icon"><ion-icon name="server-outline" /></span>
@@ -16,6 +25,14 @@
         <span class="option-copy">
           <strong>Meu histórico</strong>
           <small>Suas alterações de preço e estoque</small>
+        </span>
+        <ion-icon name="chevron-forward-outline" />
+      </button>
+      <button type="button" class="license-option" (click)="openLicense()">
+        <span class="option-icon"><ion-icon name="key-outline" /></span>
+        <span class="option-copy">
+          <strong>Licença</strong>
+          <small>Situação do teste e da licença</small>
         </span>
         <ion-icon name="chevron-forward-outline" />
       </button>

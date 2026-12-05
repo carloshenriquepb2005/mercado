@@ -1,0 +1,22 @@
+{
+  "name": "servidor-licencas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Servidor de licenças e painel do App de Precificação (Cloudflare Workers + D1 + Access)",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "migrar:local": "wrangler d1 migrations apply licencas --local",
+    "migrar:remoto": "wrangler d1 migrations apply licencas --remote"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.3",
+    "@cloudflare/workers-types": "5.20261202.1",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12",
+    "wrangler": "4.171.0"
+  }
+}

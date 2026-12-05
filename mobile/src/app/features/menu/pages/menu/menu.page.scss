@@ -58,3 +58,22 @@
   transition: transform var(--duration-fast) var(--ease-smooth-out), color var(--duration-fast) var(--ease-smooth-out);
 }
 .menu-group > button:active > ion-icon { color: var(--app-brand); transform: translateX(3px); }
+
+/* ── Aviso de fim do período de teste ─────────────────────── */
+.trial-warning {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--app-danger-border);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-danger-soft);
+  color: var(--app-danger-dark);
+  text-align: left;
+}
+.trial-warning > ion-icon { flex: 0 0 auto; font-size: 24px; }
+.trial-warning strong, .trial-warning small { display: block; }
+.trial-warning strong { font-size: 14px; font-weight: 800; }
+.trial-warning small { margin-top: 2px; font-size: 12px; }

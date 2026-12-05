@@ -36,3 +36,8 @@ backend-antigo/dist/
 
 # Pacote de instalação gerado (deploy/windows/Gerar Pacote.bat)
 dist/
+
+# Servidor de licenças (Cloudflare Worker)
+servidor-licencas/node_modules/
+servidor-licencas/.wrangler/
+servidor-licencas/.dev.vars

@@ -1,15 +1,22 @@
 import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, Router } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular/standalone';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { AuthSessionService } from '../../../../core/auth/auth-session.service';
 import type { AuthUser } from '../../../../core/auth/auth-user';
+import { LicenseApiService } from '../../../../core/license/license-api.service';
+import type { LicenseStatus } from '../../../../core/license/license-status';
 import { MenuPage } from './menu.page';
 
 describe('MenuPage', () => {
   const router = jasmine.createSpyObj<Router>('router', ['navigateByUrl']);
+  const license = jasmine.createSpyObj<LicenseApiService>('license', ['status']);
   const user = (perfil: AuthUser['perfil']): AuthUser =>
     ({ codigo: 1, username: 'Fulano', displayName: 'Fulano', perfil });
+  const trial = (diasRestantes: number): LicenseStatus => ({
+    situacao: 'ATIVA', ativa: true, tipo: 'TESTE', cnpj: '11222333000181', expiraEm: null,
+    diasRestantes, validoAte: null, mensagem: 'Período de teste ativo.'
+  });
 
   beforeEach(() => {
     sessionStorage.clear();
@@ -17,10 +24,39 @@ describe('MenuPage', () => {
       value: of(new NavigationEnd(1, '/menu', '/menu')), configurable: true
     });
     router.navigateByUrl.and.resolveTo(true);
+    license.status.and.returnValue(of(trial(20)));
     TestBed.configureTestingModule({
       imports: [MenuPage],
-      providers: [provideIonicAngular(), { provide: Router, useValue: router }]
+      providers: [provideIonicAngular(), { provide: Router, useValue: router },
+        { provide: LicenseApiService, useValue: license }]
     });
+  });
+
+  it('abre a tela de licença pelo menu', () => {
+    const fixture = TestBed.createComponent(MenuPage);
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.license-option') as HTMLButtonElement).click();
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/licenca');
+  });
+
+  it('avisa quando faltam 7 dias ou menos para o fim do teste', () => {
+    for (const [dias, texto] of [[7, 'faltam 7 dias'], [1, 'falta 1 dia']] as const) {
+      license.status.and.returnValue(of(trial(dias)));
+      const fixture = TestBed.createComponent(MenuPage);
+      fixture.detectChanges();
+      const warning = fixture.nativeElement.querySelector('.trial-warning') as HTMLButtonElement;
+      expect(warning.textContent).toContain(texto);
+    }
+  });
+
+  it('não mostra o aviso com prazo longo, licença paga ou servidor sem resposta', () => {
+    for (const resposta of [of(trial(8)), of({ ...trial(3), tipo: 'PAGA' as const }),
+      throwError(() => new Error('offline'))]) {
+      license.status.and.returnValue(resposta);
+      const fixture = TestBed.createComponent(MenuPage);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.trial-warning')).toBeNull();
+    }
   });
 
   afterEach(() => {

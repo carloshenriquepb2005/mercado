@@ -4,6 +4,7 @@ import { changeLogsGuard } from './core/config/change-logs.guard';
 import { configurationGuard } from './core/config/configuration.guard';
 import { serverConfigurationGuard } from './core/config/server-configuration.guard';
 import { userManagementGuard } from './core/config/user-management.guard';
+import { licenseGuard } from './core/license/license.guard';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -15,8 +16,13 @@ export const routes: Routes = [
         .then((m) => m.ServerConfigurationPage)
   },
   {
-    path: 'login',
+    path: 'licenca',
     canActivate: [configurationGuard],
+    loadComponent: () => import('./features/license/pages/license/license.page').then((m) => m.LicensePage)
+  },
+  {
+    path: 'login',
+    canActivate: [configurationGuard, licenseGuard],
     loadComponent: () => import('./features/auth/pages/login/login.page').then((m) => m.LoginPage)
   },
   {

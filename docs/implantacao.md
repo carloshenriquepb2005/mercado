@@ -14,6 +14,16 @@
 6. Abra o projeto Android, gere um APK assinado, instale nos aparelhos e conceda câmera.
 7. Na primeira abertura, informe o IPv4 do servidor, teste a conexão e salve. Depois valide login para usuários dos perfis 1, 2 e 3, consulta principal, similar, 404, atualização, tela de Sucesso e reflexo no PDV. Confira também que uma alteração de preço e uma entrada no estoque geraram linhas em `logs_alteracoes` e que **Menu › Logs de alterações** só abre para o perfil 3 (com a senha do caixa) e que **Menu › Meu histórico** mostra a cada usuário somente as próprias alterações.
 
+## Licença e período de teste
+
+1. **Uma única vez (desenvolvedor):** publique o servidor de licenças seguindo `servidor-licencas/README.md` (Cloudflare Workers + D1 + Access, no plano gratuito) e anote o endereço `https://licencas.<conta>.workers.dev`.
+2. **Em cada mercado:** preencha `LICENCA_SERVIDOR_URL` no `.env` com esse endereço. O computador da API precisa de **saída HTTPS (porta 443) para a internet**; nenhuma porta de entrada é aberta. O token fica em `C:\ProgramData\PrecificacaoAPI\licenca.dat`, fora da pasta da API e fora do banco legado.
+3. Depois de instalar, abra o app: sem licença, ele mostra a tela **Licença**. Um administrador informa o CNPJ do mercado, um e-mail de contato e as próprias credenciais e toca em **Ativar teste**. O teste de 30 dias começa nesse momento, contado pelo relógio do servidor de licenças.
+4. Acompanhe o mercado no painel (`/painel`). Para contratar, estender, bloquear ou trocar de computador, use as ações do painel; a mudança chega ao mercado em até 6 horas ou na hora, pelo botão **Verificar agora** (Menu › Licença).
+5. **Troca de computador:** no painel, use **Liberar troca de máquina** e ative de novo no computador novo com o mesmo CNPJ; o prazo é mantido.
+
+Sem internet, a API continua funcionando por até 7 dias desde a última confirmação. Depois disso, o app mostra "A licença precisa ser confirmada pela internet". Se o relógio do Windows for atrasado, o app mostra "A data e a hora do servidor estão incorretas".
+
 O MySQL não deve ser exposto à rede dos celulares. Mantenha `ddl-auto: none`, faça backup do legado e monitore o arquivo definido por `LOG_FILE`.
 
 ## Aparelhos Android antigos (tela branca ao abrir)

@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "licencas",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "licencas",
+      // "database_id" exibido por: npx wrangler d1 create licencas
+      "database_id": "cc370698-ce62-48e1-8cfa-d0d5baf2fc5f",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // Zero Trust > Settings > Custom Pages: "<time>.cloudflareaccess.com"
+    "ACCESS_TEAM_DOMAIN": "holy-firefly-4ccf.cloudflareaccess.com",
+    // Zero Trust > Access > Applications > (aplicação do painel) > Application Audience (AUD) Tag
+    "ACCESS_AUD": "86c291cf4f675e219a07b73b34a95c147851511c46c6fd38fe267fde2d90f48a"
+  }
+  // LICENCA_CHAVE_PRIVADA é um secret: npx wrangler secret put LICENCA_CHAVE_PRIVADA
+}

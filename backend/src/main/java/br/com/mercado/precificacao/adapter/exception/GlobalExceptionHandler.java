@@ -4,16 +4,21 @@ import br.com.mercado.precificacao.adapter.input.response.ApiErrorResponse;
 import br.com.mercado.precificacao.core.exception.AcessoNegadoException;
 import br.com.mercado.precificacao.core.exception.CodigoBarrasInvalidoException;
 import br.com.mercado.precificacao.core.exception.CredenciaisInvalidasException;
+import br.com.mercado.precificacao.core.exception.DadosLicencaInvalidosException;
+import br.com.mercado.precificacao.core.exception.LicencaInvalidaException;
+import br.com.mercado.precificacao.core.exception.LicencaRecusadaException;
 import br.com.mercado.precificacao.core.exception.PrecoInvalidoException;
 import br.com.mercado.precificacao.core.exception.EstoqueLimiteExcedidoException;
 import br.com.mercado.precificacao.core.exception.ProdutoNaoEncontradoException;
 import br.com.mercado.precificacao.core.exception.QuantidadeInvalidaException;
 import br.com.mercado.precificacao.core.exception.SenhaCaixaInvalidaException;
+import br.com.mercado.precificacao.core.exception.ServidorLicencaIndisponivelException;
 import br.com.mercado.precificacao.core.exception.ServidorNaoValidadoException;
 import br.com.mercado.precificacao.core.exception.UsuarioInvalidoException;
 import br.com.mercado.precificacao.core.exception.UsuarioJaExisteException;
 import br.com.mercado.precificacao.core.exception.UsuarioNaoEncontradoException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,6 +38,7 @@ import java.time.ZoneId;
 public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
+    private static final String DADOS_INVALIDOS = "Os dados informados são inválidos.";
 
     @ExceptionHandler(CredenciaisInvalidasException.class)
     ResponseEntity<ApiErrorResponse> handleUnauthorized(CredenciaisInvalidasException exception,
@@ -58,6 +64,25 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.FORBIDDEN, "ACESSO_NEGADO", exception.getMessage(), request);
     }
 
+    @ExceptionHandler(LicencaInvalidaException.class)
+    ResponseEntity<ApiErrorResponse> handleInvalidLicense(LicencaInvalidaException exception,
+                                                          HttpServletRequest request) {
+        return error(HttpStatus.FORBIDDEN, "LICENCA_INVALIDA", exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(LicencaRecusadaException.class)
+    ResponseEntity<ApiErrorResponse> handleRefusedLicense(LicencaRecusadaException exception,
+                                                          HttpServletRequest request) {
+        return error(HttpStatus.CONFLICT, "LICENCA_RECUSADA", exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(ServidorLicencaIndisponivelException.class)
+    ResponseEntity<ApiErrorResponse> handleLicenseServerUnavailable(ServidorLicencaIndisponivelException exception,
+                                                                    HttpServletRequest request) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, "SERVIDOR_LICENCA_INDISPONIVEL", exception.getMessage(),
+                request);
+    }
+
     @ExceptionHandler(UsuarioJaExisteException.class)
     ResponseEntity<ApiErrorResponse> handleUserAlreadyExists(UsuarioJaExisteException exception,
                                                              HttpServletRequest request) {
@@ -78,14 +103,30 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({PrecoInvalidoException.class, QuantidadeInvalidaException.class,
             EstoqueLimiteExcedidoException.class, CodigoBarrasInvalidoException.class,
-            UsuarioInvalidoException.class,
+            UsuarioInvalidoException.class, DadosLicencaInvalidosException.class,
             IllegalArgumentException.class, ConstraintViolationException.class,
             MethodArgumentTypeMismatchException.class, HttpMessageNotReadableException.class})
     ResponseEntity<ApiErrorResponse> handleBadRequest(Exception exception, HttpServletRequest request) {
-        String message = exception instanceof HttpMessageNotReadableException
-                ? "O corpo da requisição é inválido."
-                : exception.getMessage();
-        return error(HttpStatus.BAD_REQUEST, "DADOS_INVALIDOS", message, request);
+        return error(HttpStatus.BAD_REQUEST, "DADOS_INVALIDOS", mensagemDadosInvalidos(exception), request);
+    }
+
+    /** O app exibe esta mensagem ao usuário: nunca devolve o texto técnico do framework. */
+    private static String mensagemDadosInvalidos(Exception exception) {
+        if (exception instanceof HttpMessageNotReadableException) {
+            return "O corpo da requisição é inválido.";
+        }
+        if (exception instanceof MethodArgumentTypeMismatchException) {
+            return DADOS_INVALIDOS;
+        }
+        if (exception instanceof ConstraintViolationException violacao) {
+            // getMessage() traz o caminho do parâmetro ("atualizar.id: ..."); usa só a mensagem da restrição.
+            return violacao.getConstraintViolations().stream()
+                    .map(ConstraintViolation::getMessage)
+                    .sorted()
+                    .findFirst()
+                    .orElse(DADOS_INVALIDOS);
+        }
+        return exception.getMessage();
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -94,7 +135,7 @@ public class GlobalExceptionHandler {
         String message = exception.getBindingResult().getFieldErrors().stream()
                 .findFirst()
                 .map(fieldError -> fieldError.getDefaultMessage())
-                .orElse("Os dados informados são inválidos.");
+                .orElse(DADOS_INVALIDOS);
         return error(HttpStatus.BAD_REQUEST, "DADOS_INVALIDOS", message, request);
     }
 
@@ -116,7 +157,7 @@ public class GlobalExceptionHandler {
                                                            HttpServletRequest request) {
         ApiErrorResponse body = new ApiErrorResponse(
                 OffsetDateTime.now(ZONE), status.value(), status.getReasonPhrase(), code,
-                message == null || message.isBlank() ? "Os dados informados são inválidos." : message,
+                message == null || message.isBlank() ? DADOS_INVALIDOS : message,
                 request.getRequestURI());
         return ResponseEntity.status(status).body(body);
     }
