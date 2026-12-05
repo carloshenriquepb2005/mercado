@@ -67,8 +67,19 @@ ATUALIZAR PARA UMA VERSÃO NOVA
 ------------------------------
 1. Dê dois cliques em "3 - Parar".
 2. Substitua o arquivo app-precificacao-api.jar pelo novo (mesmo nome).
-3. Dê dois cliques em "2 - Iniciar".
+3. Abra o arquivo .env no Bloco de Notas e confira se ele tem estas duas
+   linhas. Se não tiver, acrescente no final, salve (Ctrl + S) e feche:
+
+     LICENCA_SERVIDOR_URL=https://licencas.sisbac.workers.dev
+     LICENCA_ARQUIVO=C:/ProgramData/PrecificacaoAPI/licenca.dat
+
+   Não apague nem altere as outras linhas (elas têm a senha do banco).
+4. Dê dois cliques em "2 - Iniciar" e depois em "5 - Ver Status".
 O arquivo .env não deve ser apagado nem substituído.
+
+Se depois de atualizar o aplicativo mostrar a licença como "não ativada",
+um ADMINISTRADOR ativa de novo com o MESMO CNPJ: neste computador o prazo
+continua o mesmo (o teste não recomeça e uma licença paga continua paga).
 
 OBSERVAÇÃO DE SEGURANÇA
 -----------------------
