@@ -22,8 +22,15 @@ if errorlevel 1 (
 )
 popd
 
-if exist "%DESTINO%" rmdir /s /q "%DESTINO%"
-mkdir "%DESTINO%" || exit /b 1
+rem Limpa o destino. Se a pasta estiver aberta (Explorer, OneDrive, terminal), o Windows nao a
+rem remove, mas ela fica vazia: por isso so cria quando nao existir, em vez de falhar.
+if exist "%DESTINO%" rmdir /s /q "%DESTINO%" 2>nul
+if not exist "%DESTINO%" mkdir "%DESTINO%"
+if not exist "%DESTINO%" (
+  echo ERRO: nao foi possivel criar %DESTINO%. Feche janelas que estejam usando essa pasta e tente novamente.
+  pause
+  exit /b 1
+)
 
 set "JAR="
 for %%F in ("%RAIZ%\backend\target\app-precificacao-api-*.jar") do set "JAR=%%~fF"
