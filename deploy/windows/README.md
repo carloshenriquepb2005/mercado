@@ -14,9 +14,21 @@ Este guia é para quem **gera** o pacote (desenvolvedor). Quem **instala** nas m
 
 ## Passo a passo
 
-1. Execute `Gerar Pacote.bat` (compila o JAR sem rodar os testes e monta `dist\PrecificacaoAPI`).
-2. Copie `dist\PrecificacaoAPI` para `C:\PrecificacaoAPI` em cada máquina (pendrive ou rede).
-3. Em cada máquina, dê dois cliques em `1 - Instalar`. O restante (Java, `.env`, Firewall, inicialização automática) está descrito no `LEIA-ME.txt` do pacote e em `docs/implantacao.md`.
+**No PC de desenvolvimento** (sempre, em instalação e em atualização):
+
+1. Execute `<repositório>\deploy\windows\Gerar Pacote.bat` (compila o JAR sem rodar os testes).
+2. O resultado é a pasta `<repositório>\dist\PrecificacaoAPI`. Leve o **conteúdo** dela ao PC do cliente (pendrive ou rede).
+
+**No PC do cliente (servidor)** — todos os `.bat` ficam em `C:\PrecificacaoAPI\`:
+
+| | Primeira instalação | Atualização de versão |
+| --- | --- | --- |
+| 1 | Copie o conteúdo do pacote para `C:\PrecificacaoAPI` | Dois cliques em `C:\PrecificacaoAPI\3 - Parar.bat` |
+| 2 | Dois cliques em `C:\PrecificacaoAPI\1 - Instalar.bat` e preencha o `.env` | Copie o conteúdo do pacote para `C:\PrecificacaoAPI` e **substitua** os arquivos (não apague a pasta: o `.env` e `logs\` ficam) |
+| 3 | Aguarde "API funcionando" | Compare `C:\PrecificacaoAPI\env.example` com `C:\PrecificacaoAPI\.env` e acrescente variáveis novas, se houver |
+| 4 | — | Dois cliques em `C:\PrecificacaoAPI\2 - Iniciar.bat` e aguarde "API funcionando" |
+
+Na atualização **não** se roda `1 - Instalar` (a tarefa agendada e o Firewall continuam valendo). Detalhes da instalação (Java, Firewall, inicialização automática): `LEIA-ME.txt` do pacote e `docs/implantacao.md`.
 
 O pacote não contém credenciais: o `.env` é criado em cada máquina a partir do `env.example`. A pasta `dist/` está no `.gitignore`.
 

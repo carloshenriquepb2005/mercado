@@ -7,18 +7,18 @@ nenhum programa e sem ninguém fazer login.
 
 PRIMEIRA INSTALAÇÃO (uma vez por computador)
 --------------------------------------------
+Tudo é feito NO COMPUTADOR SERVIDOR (o que vai rodar a API).
+
 1. Copie esta pasta inteira para  C:\PrecificacaoAPI
-   (a pasta precisa ter exatamente esse nome e ficar direto no disco C:).
-2. Dê dois cliques em  "1 - Instalar".
-3. Quando o Windows perguntar "Deseja permitir que este aplicativo faça
-   alterações?", clique em SIM.
-4. Se o Java não estiver instalado, o instalador baixa e instala sozinho
-   (é preciso ter internet nessa hora).
-5. O Bloco de Notas vai abrir com as configurações do banco de dados.
-   Preencha DB_HOST, DB_DATABASE, DB_USERNAME e DB_PASSWORD, salve
-   (Ctrl + S) e feche. Peça os valores a quem administra o banco.
-6. Aguarde a mensagem "API funcionando". O instalador mostra o IP deste
-   computador: é ele que deve ser digitado no aplicativo do celular.
+   (o nome precisa ser exatamente esse, direto no disco C:).
+2. Dentro dela, dê dois cliques em  C:\PrecificacaoAPI\1 - Instalar.bat
+   e clique em SIM quando o Windows pedir permissão.
+   (Se o Java não estiver instalado, ele instala sozinho: precisa de internet.)
+3. O Bloco de Notas abre com as configurações do banco. Preencha DB_HOST,
+   DB_DATABASE, DB_USERNAME e DB_PASSWORD, salve (Ctrl + S) e feche.
+   Peça os valores a quem administra o banco.
+4. Aguarde "API funcionando". O IP mostrado é o que se digita no
+   aplicativo do celular.
 
 LICENÇA E TESTE GRÁTIS DE 30 DIAS
 ---------------------------------
@@ -65,17 +65,15 @@ SE ALGO DER ERRADO
 
 ATUALIZAR PARA UMA VERSÃO NOVA
 ------------------------------
-1. Dê dois cliques em "3 - Parar".
-2. Substitua o arquivo app-precificacao-api.jar pelo novo (mesmo nome).
-3. Abra o arquivo .env no Bloco de Notas e confira se ele tem estas duas
-   linhas. Se não tiver, acrescente no final, salve (Ctrl + S) e feche:
+Tudo é feito NO COMPUTADOR SERVIDOR. NÃO rode "1 - Instalar" de novo.
 
-     LICENCA_SERVIDOR_URL=https://licencas.sisbac.workers.dev
-     LICENCA_ARQUIVO=C:/ProgramData/PrecificacaoAPI/licenca.dat
-
-   Não apague nem altere as outras linhas (elas têm a senha do banco).
-4. Dê dois cliques em "2 - Iniciar" e depois em "5 - Ver Status".
-O arquivo .env não deve ser apagado nem substituído.
+1. Dê dois cliques em  C:\PrecificacaoAPI\3 - Parar.bat
+2. Copie o conteúdo da pasta nova para  C:\PrecificacaoAPI  e escolha
+   "Substituir os arquivos". Não apague a pasta: o .env (senha do banco)
+   e a pasta logs ficam preservados.
+3. Abra  C:\PrecificacaoAPI\.env  no Bloco de Notas e confira está tudo certo.
+4. Dê dois cliques em  C:\PrecificacaoAPI\2 - Iniciar.bat
+   e aguarde "API funcionando".
 
 Se depois de atualizar o aplicativo mostrar a licença como "não ativada",
 um ADMINISTRADOR ativa de novo com o MESMO CNPJ: neste computador o prazo
