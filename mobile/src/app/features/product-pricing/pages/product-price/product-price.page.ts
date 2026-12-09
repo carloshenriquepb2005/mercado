@@ -10,7 +10,6 @@ import {
   IonSpinner,
 } from '@ionic/angular/standalone';
 import { finalize } from 'rxjs';
-import { NotificationService } from '../../../../core/feedback/notification.service';
 import { AppError } from '../../../../core/http/app-error';
 import { AppHeaderComponent } from '../../../../shared/ui/app-header/app-header.component';
 import { PageStateComponent } from '../../../../shared/ui/page-state/page-state.component';
@@ -38,7 +37,6 @@ export class ProductPricePage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(ProdutoApiService);
-  private readonly notifications = inject(NotificationService);
   private readonly pricingSuccess = inject(PricingSuccessStore);
 
   readonly product = signal<ProdutoResponse | null>(null);
@@ -95,7 +93,7 @@ export class ProductPricePage implements OnInit {
     this.api.atualizarPreco(product.id, newPrice).pipe(
       finalize(() => this.saving.set(false))
     ).subscribe({
-      next: () => void this.showSuccess(product, newPrice),
+      next: () => this.showSuccess(product, newPrice),
       error: (error: unknown) => this.errorMessage.set(this.messageFrom(error))
     });
   }
@@ -118,15 +116,14 @@ export class ProductPricePage implements OnInit {
     });
   }
 
-  private async showSuccess(product: ProdutoResponse, newPrice: number): Promise<void> {
+  private showSuccess(product: ProdutoResponse, newPrice: number): void {
     this.pricingSuccess.set({
       description: product.descricao,
       barcode: product.codigoBarras,
       previousPrice: this.previousPrice(),
       newPrice
     });
-    await this.notifications.show('Preço atualizado com sucesso.', { color: 'success', duration: 1800 });
-    await this.router.navigateByUrl('/sucesso');
+    void this.router.navigateByUrl('/sucesso');
   }
 
   private messageFrom(error: unknown): string {

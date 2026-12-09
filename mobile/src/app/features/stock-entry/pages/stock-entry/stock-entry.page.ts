@@ -3,7 +3,9 @@ import type { OnInit } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { IonButton, IonContent, IonInput, IonSpinner } from '@ionic/angular/standalone';
+import { IonButton, IonContent, IonIcon, IonInput, IonSpinner } from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import { warning } from 'ionicons/icons';
 import { finalize } from 'rxjs';
 import { NotificationService } from '../../../../core/feedback/notification.service';
 import { AppError } from '../../../../core/http/app-error';
@@ -29,7 +31,7 @@ const NOTHING_WRITTEN_STATUSES: readonly number[] = [400, 401, 404];
 @Component({
   selector: 'app-stock-entry-page',
   standalone: true,
-  imports: [ReactiveFormsModule, IonButton, IonContent, IonInput, IonSpinner,
+  imports: [ReactiveFormsModule, IonButton, IonContent, IonIcon, IonInput, IonSpinner,
     AppHeaderComponent, ProductSymbolComponent, BrlCurrencyPipe, PageStateComponent],
   templateUrl: './stock-entry.page.html',
   styleUrl: './stock-entry.page.scss',
@@ -75,6 +77,10 @@ export class StockEntryPage implements OnInit {
   });
 
   private code = '';
+
+  constructor() {
+    addIcons({ warning });
+  }
 
   ngOnInit(): void {
     this.code = this.route.snapshot.paramMap.get('codigo') ?? '';

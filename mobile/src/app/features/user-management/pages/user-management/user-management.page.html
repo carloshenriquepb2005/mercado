@@ -57,7 +57,8 @@
                   @if (user.codigo === currentUserCode()) { <small>(você)</small> }
                 </td>
                 <td>
-                  <span class="chip" [class.admin]="user.perfil === administratorProfile">
+                  <span class="chip" [class.manager]="user.perfil === managerProfile"
+                    [class.admin]="user.perfil === administratorProfile">
                     {{ profileLabel(user.perfil) }}
                   </span>
                 </td>

@@ -85,7 +85,10 @@
             <p class="error-message">Informe um preço de custo maior que zero com até duas casas decimais.</p>
           }
           @if (costAboveSalePrice()) {
-            <p class="cost-warning app-alert app-alert--warning" role="status">Atenção: o custo informado é maior que o preço unitário atual.</p>
+            <p class="cost-warning" role="alert">
+              <ion-icon name="warning" aria-hidden="true" />
+              <span><strong>Atenção</strong> O custo informado é maior que o preço unitário atual.</span>
+            </p>
           }
         </section>
 

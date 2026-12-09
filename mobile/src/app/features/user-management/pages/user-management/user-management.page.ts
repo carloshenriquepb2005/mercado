@@ -16,6 +16,7 @@ import type { UserSavedEvent } from '../../components/user-form-sheet/user-form-
 import { UserApiService } from '../../data-access/user-api.service';
 import type { PerfilAcesso, Usuario } from '../../models/user-management';
 
+const MANAGER_PROFILE = 2;
 const ADMINISTRATOR_PROFILE = 3;
 /** A tabela só é paginada quando há mais de 20 usuários no filtro atual. */
 const PAGE_SIZE = 20;
@@ -41,6 +42,7 @@ export class UserManagementPage implements OnInit, ViewDidEnter, ViewWillLeave {
   private backButtonSubscription: Subscription | null = null;
 
   readonly sheet = viewChild(UserFormSheetComponent);
+  readonly managerProfile = MANAGER_PROFILE;
   readonly administratorProfile = ADMINISTRATOR_PROFILE;
   readonly users = signal<Usuario[]>([]);
   readonly profiles = signal<PerfilAcesso[]>([]);

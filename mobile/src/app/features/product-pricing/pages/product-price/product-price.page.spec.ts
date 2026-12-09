@@ -1,8 +1,7 @@
-import { fakeAsync, flushMicrotasks, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, NavigationEnd, Router } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular/standalone';
 import { of, Subject } from 'rxjs';
-import { NotificationService } from '../../../../core/feedback/notification.service';
 import { AppError } from '../../../../core/http/app-error';
 import { ProdutoApiService } from '../../data-access/produto-api.service';
 import type { ProdutoResponse } from '../../models/produto-response';
@@ -21,7 +20,6 @@ describe('ProductPricePage', () => {
   };
   const api = jasmine.createSpyObj<ProdutoApiService>('api', ['buscarPorCodigo', 'atualizarPreco']);
   const router = jasmine.createSpyObj<Router>('router', ['navigateByUrl']);
-  const notifications = jasmine.createSpyObj<NotificationService>('notifications', ['show']);
 
   beforeEach(() => {
     Object.defineProperty(router, 'events', { value: of(new NavigationEnd(1, '/produto/00123', '/produto/00123')), configurable: true });
@@ -33,8 +31,7 @@ describe('ProductPricePage', () => {
       providers: [provideIonicAngular(),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ codigo: '00123' }) } } },
         { provide: ProdutoApiService, useValue: api },
-        { provide: Router, useValue: router },
-        { provide: NotificationService, useValue: notifications }]
+        { provide: Router, useValue: router }]
     });
   });
 
@@ -42,7 +39,6 @@ describe('ProductPricePage', () => {
     api.buscarPorCodigo.calls.reset();
     api.atualizarPreco.calls.reset();
     router.navigateByUrl.calls.reset();
-    notifications.show.calls.reset();
   });
 
   it('consulta usando o código da rota e encerra loading', () => {
@@ -53,16 +49,14 @@ describe('ProductPricePage', () => {
     expect(fixture.componentInstance.loading()).toBeFalse();
   });
 
-  it('valida o preço e atualiza pelo ID correto', fakeAsync(() => {
+  it('valida o preço, atualiza pelo ID correto e segue para a tela de Sucesso', () => {
     const page = TestBed.createComponent(ProductPricePage).componentInstance;
     page.ngOnInit();
     page.form.controls.novoPreco.setValue('10,50');
     page.save();
-    flushMicrotasks();
     expect(api.atualizarPreco).toHaveBeenCalledOnceWith(15, 10.5);
-    expect(notifications.show).toHaveBeenCalledWith(
-      'Preço atualizado com sucesso.', { color: 'success', duration: 1800 });
-  }));
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/sucesso');
+  });
 
   it('bloqueia envio duplo enquanto a primeira requisição está ativa', () => {
     const pending = new Subject<void>();

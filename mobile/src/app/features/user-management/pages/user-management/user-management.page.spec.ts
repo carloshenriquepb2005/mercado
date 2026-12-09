@@ -85,6 +85,17 @@ describe('UserManagementPage', () => {
     expect(TestBed.createComponent(UserManagementPage).componentInstance.currentUserCode()).toBeNull();
   });
 
+  it('diferencia pela cor os perfis usuário, gerencial e administrador', () => {
+    // O cabeçalho renderizado usa o NavController do Ionic, que assina os eventos do roteador.
+    Object.defineProperty(router, 'events', { value: of(), configurable: true });
+    const fixture = TestBed.createComponent(UserManagementPage);
+    fixture.detectChanges();
+    const chips = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.chip'));
+
+    expect(chips.map((chip) => [chip.textContent?.trim(), chip.classList.contains('manager'), chip.classList.contains('admin')]))
+      .toEqual([['Gerencial', true, false], ['Admin', false, true], ['Usuário', false, false]]);
+  });
+
   it('filtra por nome ignorando maiúsculas e acentos e atualiza o contador', () => {
     const page = createPage();
     page.search({ target: { value: 'jose' } } as unknown as Event);

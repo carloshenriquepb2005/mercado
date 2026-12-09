@@ -189,7 +189,7 @@ CODIGO_PRODUTO    varchar(13)
 - O estoque resultante não pode exceder `9999999.999`. A condição é verificada no próprio `UPDATE` (cláusula `WHERE`) para ser atômica; sem linha afetada, o UseCase distingue produto inexistente de limite excedido.
 - Produto inexistente retorna `404`; dados inválidos retornam `400`; banco indisponível retorna `503`.
 - Valores monetários e quantidades usam `BigDecimal` (nunca `double`).
-- Se `PRECO_CUSTO` informado for maior que `PRECO_UNITARIO` (e `PRECO_UNITARIO` não for nulo), o app exibe apenas um **aviso**, sem bloquear.
+- Se `PRECO_CUSTO` informado for maior que `PRECO_UNITARIO` (e `PRECO_UNITARIO` não for nulo), o app exibe apenas um **aviso** em destaque (card vermelho com ícone), sem bloquear.
 
 ## 15.4 Contrato da API
 
@@ -229,7 +229,7 @@ Não existe tabela de idempotência e não é permitido criá-la. Para evitar so
 
 1. Na **Home**, usuários logados com `PERFIL = 3` veem o card **Usuários**, que substitui o antigo card "Configurações" (a reconfiguração do servidor continua no **Menu**, pelo botão inferior). Para os demais perfis o card não aparece e a rota `/usuarios` redireciona para `/home`.
 2. Ao tocar no card, o app pede a **senha do caixa** (mesmo modal da Configuração do servidor) e abre `/usuarios`.
-3. A tela mostra, de cima para baixo: o botão **"Novo usuário"** (destacado, na largura da tela), a busca por nome, **filtros rápidos por perfil** ("Todos" e um chip por perfil de `perfil_acesso`, com a quantidade; tocar no chip ativo remove o filtro) e a **tabela** com todos os usuários (nome e perfil), ordenada por nome. A tabela é **paginada de 20 em 20 quando o filtro atual tem mais de 20 usuários**; busca e filtro voltam à primeira página. O usuário logado aparece com "(você)".
+3. A tela mostra, de cima para baixo: o botão **"Novo usuário"** (destacado, na largura da tela), a busca por nome, **filtros rápidos por perfil** ("Todos" e um chip por perfil de `perfil_acesso`, com a quantidade; tocar no chip ativo remove o filtro) e a **tabela** com todos os usuários (nome e perfil), ordenada por nome. A tabela é **paginada de 20 em 20 quando o filtro atual tem mais de 20 usuários**; busca e filtro voltam à primeira página. O usuário logado aparece com "(você)". O selo de perfil tem cor própria para o gerencial (`PERFIL = 2`, azul intermediário) e o administrador (`PERFIL = 3`, azul-escuro); os demais usam cinza.
 4. **"Novo usuário"** abre uma folha inferior com o formulário em modo cadastro: **nome**, **senha** e **perfil** (combobox preenchida com `perfil_acesso`), todos obrigatórios.
 5. **Tocar numa linha** abre a **mesma folha** em modo edição: nome somente leitura, **senha** opcional (vazia mantém a atual) e **perfil**. O botão só habilita quando algo mudou. Na própria linha do administrador, o perfil fica desabilitado.
 6. Ao salvar, a folha fecha, a lista é recarregada da API e o app exibe o aviso de sucesso. Erros aparecem dentro da folha.

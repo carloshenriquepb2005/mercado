@@ -264,6 +264,24 @@ describe('StockEntryPage', () => {
     expect(withoutPrice.costAboveSalePrice()).toBeFalse();
   });
 
+  it('exibe o aviso em destaque somente quando o custo supera o preço unitário', () => {
+    const fixture = TestBed.createComponent(StockEntryPage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    const element = fixture.nativeElement as HTMLElement;
+
+    page.formatCost('950');
+    fixture.detectChanges();
+    expect(element.querySelector('.cost-warning')).toBeNull();
+
+    page.formatCost('951');
+    fixture.detectChanges();
+    const warning = element.querySelector('.cost-warning');
+    expect(warning?.getAttribute('role')).toBe('alert');
+    expect(warning?.querySelector('ion-icon')).not.toBeNull();
+    expect(warning?.textContent).toContain('maior que o preço unitário');
+  });
+
   it('formata os dígitos do custo com duas casas decimais fixas', () => {
     const page = createPage();
     page.formatCost('1');

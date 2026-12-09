@@ -88,7 +88,24 @@ form { display: grid; gap: 16px; }
 }
 .projection strong { color: var(--app-brand-dark); font-variant-numeric: tabular-nums; }
 
-.cost-warning { margin-top: 10px; }
+.cost-warning {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 0;
+  padding: 14px 16px;
+  border: 2px solid #a80000;
+  border-radius: var(--app-radius-md);
+  background: #d90f0f;
+  box-shadow: 0 8px 20px rgb(217 15 15 / 34%);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 20px;
+  animation: app-shake 280ms linear backwards;
+}
+.cost-warning ion-icon { flex: none; font-size: 30px; }
+.cost-warning strong { display: block; font-size: 16px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
 
 .form-actions { display: grid; gap: 8px; margin-top: 2px; }
 

@@ -69,6 +69,7 @@ tbody tr:focus-visible { box-shadow: inset 3px 0 0 var(--app-brand); }
   font-weight: 700;
   white-space: nowrap;
 }
+.chip.manager { background: var(--ion-color-primary-shade); color: #fff; }
 .chip.admin { background: var(--app-brand-ink); color: #fff; }
 
 .chevron { width: 28px; padding-left: 0; color: var(--app-outline); font-size: 20px; text-align: right; }

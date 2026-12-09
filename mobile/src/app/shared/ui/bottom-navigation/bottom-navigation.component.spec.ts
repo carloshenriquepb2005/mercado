@@ -16,13 +16,13 @@ describe('BottomNavigationComponent', () => {
 
   afterEach(() => router.navigateByUrl.calls.reset());
 
-  it('exibe somente Início, Scanner e Menu, sem o botão Etiquetas', () => {
+  it('exibe somente Início, Consulta e Menu, sem o botão Etiquetas', () => {
     const fixture = TestBed.createComponent(BottomNavigationComponent);
     fixture.detectChanges();
 
     const labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'))
       .map((button) => button.textContent?.trim());
-    expect(labels).toEqual(['Início', 'Scanner', 'Menu']);
+    expect(labels).toEqual(['Início', 'Consulta', 'Menu']);
   });
 
   it('marca o item ativo e navega pelos botões', () => {
