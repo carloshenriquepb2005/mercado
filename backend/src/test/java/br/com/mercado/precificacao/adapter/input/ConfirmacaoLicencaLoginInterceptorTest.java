@@ -12,6 +12,7 @@ import br.com.mercado.precificacao.core.model.Usuario;
 import br.com.mercado.precificacao.port.input.AutenticarUsuarioInputPort;
 import br.com.mercado.precificacao.port.input.ConfirmarLicencaNoLoginInputPort;
 import br.com.mercado.precificacao.port.input.ExigirLicencaAtivaInputPort;
+import br.com.mercado.precificacao.port.input.RegistrarLoginInputPort;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -58,7 +59,8 @@ class ConfirmacaoLicencaLoginInterceptorTest {
             return null;
         }).when(exigir).executar();
         // Mesma ordem de LicencaWebConfiguration: confirma no login e depois avalia o token.
-        MockMvc api = MockMvcBuilders.standaloneSetup(new AuthController(autenticar))
+        RegistrarLoginInputPort registrarLogin = mock(RegistrarLoginInputPort.class);
+        MockMvc api = MockMvcBuilders.standaloneSetup(new AuthController(autenticar, registrarLogin))
                 .addMappedInterceptors(new String[]{LicencaWebConfiguration.ROTA_LOGIN}, interceptor)
                 .addInterceptors(new LicencaInterceptor(exigir))
                 .setControllerAdvice(new GlobalExceptionHandler())
@@ -69,6 +71,7 @@ class ConfirmacaoLicencaLoginInterceptorTest {
                 .andExpect(jsonPath("$.code").value("LICENCA_INVALIDA"))
                 .andExpect(jsonPath("$.message").value("A licença foi bloqueada."));
         verify(autenticar, never()).executar(any(), any());
+        verify(registrarLogin, never()).executar();
     }
 
     @Test

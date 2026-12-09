@@ -1,4 +1,4 @@
-import type { Evento, Instalacao } from './tipos';
+import type { Evento, Instalacao, UsoDiario } from './tipos';
 
 export class Repositorio {
   constructor(private readonly db: D1Database) {}
@@ -46,6 +46,30 @@ export class Repositorio {
     await this.db.prepare(
       'INSERT INTO eventos (instalacao_id, data_hora, autor, acao, detalhe) VALUES (?, ?, ?, ?, ?)')
       .bind(instalacaoId, agora, autor, acao, detalhe).run();
+  }
+
+  /** Reenviar o mesmo dia é inofensivo: vale o maior total já informado. */
+  async registrarUso(instalacaoId: number, usos: Pick<UsoDiario, 'dia' | 'logins'>[]): Promise<void> {
+    if (usos.length === 0) return;
+    const comando = this.db.prepare(
+      `INSERT INTO uso_diario (instalacao_id, dia, logins) VALUES (?, ?, ?)
+       ON CONFLICT (instalacao_id, dia) DO UPDATE SET logins = MAX(logins, excluded.logins)`);
+    await this.db.batch(usos.map(({ dia, logins }) => comando.bind(instalacaoId, dia, logins)));
+  }
+
+  /** Uso a partir do dia informado, de uma instalação ou (null) de todas. */
+  async usoDesde(dia: string, instalacaoId: number | null = null): Promise<UsoDiario[]> {
+    const { results } = await this.db.prepare(
+      'SELECT * FROM uso_diario WHERE dia >= ?1 AND (?2 IS NULL OR instalacao_id = ?2)')
+      .bind(dia, instalacaoId).all<UsoDiario>();
+    return results;
+  }
+
+  /** Instalações que já informaram uso alguma vez (as demais têm app anterior à contagem de logins). */
+  async instalacoesComUso(): Promise<Set<number>> {
+    const { results } = await this.db.prepare('SELECT DISTINCT instalacao_id FROM uso_diario')
+      .all<{ instalacao_id: number }>();
+    return new Set(results.map((linha) => linha.instalacao_id));
   }
 
   async eventos(instalacaoId: number, limite = 50): Promise<Evento[]> {

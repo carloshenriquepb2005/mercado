@@ -76,6 +76,14 @@ Abra `https://licencas.<seu-subdominio>.workers.dev/painel`, faça o login e con
 
 ## Uso do painel
 
+- A busca aceita nome, CNPJ (com ou sem máscara) ou e-mail, com filtro de situação; ela vale para a tabela e para os
+  gráficos.
+- Os gráficos mostram os **logins** por dia, semana ou mês, no total e por mercado. Quem informa é o app de cada
+  mercado, na confirmação da licença (atraso de até 6 h). Mercados com uma versão anterior à contagem aparecem como
+  "sem dados". O histórico começa na publicação desta versão.
+- **Exclusão**: "Excluir ou agendar desativação" abre uma página de confirmação. Sem data, o mercado sai da lista e é
+  bloqueado na próxima confirmação; com data, usa até o fim do dia escolhido. Nada é apagado: no filtro "Excluídos",
+  "Restaurar mercado" desfaz; um agendamento pode ser cancelado. O CNPJ não ganha um novo teste grátis.
 - A lista mostra situação, prazo, último contato e versão de cada mercado. O último contato fica em vermelho
   quando passa de 24 horas.
 - Na página de cada mercado: renomear, estender o prazo, marcar como paga (com data ou sem término), bloquear e

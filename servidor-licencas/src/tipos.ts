@@ -26,6 +26,15 @@ export interface Instalacao {
   versao_app: string | null;
   ultimo_contato: number | null;
   criado_em: number;
+  /** Soft delete: no passado, excluído; no futuro, desativação agendada. */
+  excluido_em: number | null;
+}
+
+export interface UsoDiario {
+  instalacao_id: number;
+  /** 'AAAA-MM-DD' no horário de Brasília. */
+  dia: string;
+  logins: number;
 }
 
 export interface Evento {

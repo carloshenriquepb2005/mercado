@@ -17,7 +17,7 @@
 ## Licença e período de teste
 
 1. **Uma única vez (desenvolvedor):** publique o servidor de licenças seguindo `servidor-licencas/README.md` (Cloudflare Workers + D1 + Access, no plano gratuito) e anote o endereço `https://licencas.<conta>.workers.dev`.
-2. **Em cada mercado:** preencha `LICENCA_SERVIDOR_URL` no `.env` com esse endereço. O computador da API precisa de **saída HTTPS (porta 443) para a internet**; nenhuma porta de entrada é aberta. O token fica em `C:\ProgramData\PrecificacaoAPI\licenca.dat`, fora da pasta da API e fora do banco legado.
+2. **Em cada mercado:** preencha `LICENCA_SERVIDOR_URL` no `.env` com esse endereço. O computador da API precisa de **saída HTTPS (porta 443) para a internet**; nenhuma porta de entrada é aberta. O token fica em `C:\ProgramData\PrecificacaoAPI\licenca.dat`, fora da pasta da API e fora do banco legado; ao lado dele, o `uso.dat` guarda a contagem de logins por dia enviada ao painel (só números).
 3. Depois de instalar, abra o app: sem licença, ele mostra a tela **Licença**. Um administrador informa o CNPJ do mercado, um e-mail de contato e as próprias credenciais e toca em **Ativar teste**. O teste de 30 dias começa nesse momento, contado pelo relógio do servidor de licenças.
 4. Acompanhe o mercado no painel (`/painel`). Para contratar, estender, bloquear ou trocar de computador, use as ações do painel; a mudança chega ao mercado no próximo login, em até 6 horas, ou na hora, pelo botão **Verificar agora** (Menu › Licença).
 5. **Troca de computador:** no painel, use **Liberar troca de máquina** e ative de novo no computador novo com o mesmo CNPJ; o prazo é mantido.

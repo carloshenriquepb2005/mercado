@@ -1,4 +1,4 @@
-import type { Instalacao } from './tipos';
+import type { Instalacao, UsoDiario } from './tipos';
 
 export const DIA = 86_400;
 export const DIAS_TESTE = 30;
@@ -57,17 +57,25 @@ export function versaoApp(valor: unknown): string | null {
  * v1|cnpj|tipo|situacao|inicioTeste|expiraEm|emitidoEm|validoAte|fingerprintHash
  */
 export function payloadToken(instalacao: Instalacao, fingerprint: string, agora: number): string {
+  // Desativação agendada: o token não vale além da data, mesmo que o mercado fique sem internet.
+  const agendada = instalacao.excluido_em !== null && instalacao.excluido_em > agora ? instalacao.excluido_em : null;
+  const aluguel = agora + DIAS_ALUGUEL * DIA;
   return [
     'v1',
     instalacao.cnpj,
     instalacao.tipo,
-    instalacao.situacao,
+    excluida(instalacao, agora) ? 'REVOGADA' : instalacao.situacao,
     instalacao.inicio_teste,
     instalacao.expira_em ?? '',
     agora,
-    agora + DIAS_ALUGUEL * DIA,
+    agendada === null ? aluguel : Math.min(aluguel, agendada),
     fingerprint
   ].join('|');
+}
+
+/** Excluído (soft delete) a partir do instante de `excluido_em`; antes disso, a exclusão está só agendada. */
+export function excluida(instalacao: Instalacao, agora: number): boolean {
+  return instalacao.excluido_em !== null && instalacao.excluido_em <= agora;
 }
 
 export type DecisaoTeste =
@@ -99,7 +107,8 @@ export function decidirTeste(porMaquina: Instalacao | null, porCnpj: Instalacao 
   return { acao: 'criar' };
 }
 
-export type RotuloSituacao = 'Teste ativo' | 'Teste expirado' | 'Pago' | 'Pago expirado' | 'Bloqueado';
+export type RotuloSituacao =
+  'Teste ativo' | 'Teste expirado' | 'Pago' | 'Pago expirado' | 'Bloqueado' | 'Excluído';
 
 export interface Resumo {
   rotulo: RotuloSituacao;
@@ -107,6 +116,8 @@ export interface Resumo {
   diasRestantes: number | null;
   semContato: boolean;
   maquinaLiberada: boolean;
+  /** Quando a desativação agendada vai acontecer, ou null. */
+  exclusaoAgendada: number | null;
 }
 
 export function resumir(instalacao: Instalacao, agora: number): Resumo {
@@ -115,7 +126,8 @@ export function resumir(instalacao: Instalacao, agora: number): Resumo {
     : Math.max(0, Math.ceil((instalacao.expira_em - agora) / DIA));
   const expirada = instalacao.expira_em !== null && agora >= instalacao.expira_em;
   let rotulo: RotuloSituacao;
-  if (instalacao.situacao === 'REVOGADA') rotulo = 'Bloqueado';
+  if (excluida(instalacao, agora)) rotulo = 'Excluído';
+  else if (instalacao.situacao === 'REVOGADA') rotulo = 'Bloqueado';
   else if (instalacao.tipo === 'TESTE') rotulo = expirada ? 'Teste expirado' : 'Teste ativo';
   else rotulo = expirada ? 'Pago expirado' : 'Pago';
   const classe = rotulo === 'Pago' ? 'ok'
@@ -127,7 +139,8 @@ export function resumir(instalacao: Instalacao, agora: number): Resumo {
     diasRestantes,
     semContato: instalacao.ultimo_contato === null
       || agora - instalacao.ultimo_contato > HORAS_SEM_CONTATO_ALERTA * 3600,
-    maquinaLiberada: instalacao.fingerprint_hash === null
+    maquinaLiberada: instalacao.fingerprint_hash === null,
+    exclusaoAgendada: instalacao.excluido_em !== null && instalacao.excluido_em > agora ? instalacao.excluido_em : null
   };
 }
 
@@ -223,4 +236,79 @@ export function reverterLiberacao(instalacao: Instalacao, donoDaMaquinaAnterior:
     throw new ErroNegocio(400, 'DADOS_INVALIDOS', 'O computador anterior já está vinculado a outro mercado.');
   }
   return { fingerprint_hash: instalacao.fingerprint_anterior, fingerprint_anterior: null };
+}
+
+/** Instante da exclusão: sem data, agora; com data, o fim do dia escolhido (nunca no passado). */
+export function dataExclusao(data: string, agora: number): number {
+  const quando = fimDoDia(data);
+  if (quando === null) return agora;
+  if (quando < agora) {
+    throw new ErroNegocio(400, 'DADOS_INVALIDOS', 'A data da desativação não pode estar no passado.');
+  }
+  return quando;
+}
+
+export const SITUACOES_FILTRO = {
+  teste: 'Teste ativo',
+  'teste-expirado': 'Teste expirado',
+  pago: 'Pago',
+  'pago-expirado': 'Pago expirado',
+  bloqueado: 'Bloqueado',
+  'sem-contato': 'Sem contato há mais de 24 h',
+  agendada: 'Desativação agendada',
+  excluido: 'Excluídos'
+} as const;
+
+export type FiltroSituacao = keyof typeof SITUACOES_FILTRO | '';
+
+export function filtroSituacao(valor: string | null): FiltroSituacao {
+  return valor !== null && Object.hasOwn(SITUACOES_FILTRO, valor) ? valor as FiltroSituacao : '';
+}
+
+const semAcentos = (texto: string): string => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+/** Busca por nome, e-mail ou CNPJ (com ou sem máscara) e filtro de situação; excluídos só quando pedidos. */
+export function correspondeBusca(instalacao: Instalacao, resumo: Resumo, busca: string,
+  situacao: FiltroSituacao): boolean {
+  if ((resumo.rotulo === 'Excluído') !== (situacao === 'excluido')) return false;
+  if (situacao === 'sem-contato') {
+    if (!resumo.semContato) return false;
+  } else if (situacao === 'agendada') {
+    if (resumo.exclusaoAgendada === null) return false;
+  } else if (situacao !== '' && situacao !== 'excluido' && resumo.rotulo !== SITUACOES_FILTRO[situacao]) {
+    return false;
+  }
+  const termo = semAcentos(busca.trim());
+  if (termo === '') return true;
+  if (semAcentos(`${instalacao.nome_mercado ?? ''}\n${instalacao.email}`).includes(termo)) return true;
+  const documento = normalizarCnpj(busca);
+  return /\d/.test(documento) && instalacao.cnpj.includes(documento);
+}
+
+/** O dia ('AAAA-MM-DD') de um instante no horário de Brasília. */
+export function diaBrasilia(segundos: number): string {
+  return new Date((segundos - 3 * 3600) * 1000).toISOString().slice(0, 10);
+}
+
+export function somarDias(dia: string, dias: number): string {
+  return new Date(Date.parse(`${dia}T00:00:00Z`) + dias * DIA * 1000).toISOString().slice(0, 10);
+}
+
+const DIAS_ACEITOS = 35;
+const LOGINS_MAXIMO = 100_000;
+
+/**
+ * Contagens {"AAAA-MM-DD": n} enviadas pelo app. São estatística: o que for inválido é ignorado, sem
+ * fazer a renovação da licença falhar.
+ */
+export function loginsInformados(valor: unknown, agora: number): Pick<UsoDiario, 'dia' | 'logins'>[] {
+  if (valor === null || typeof valor !== 'object' || Array.isArray(valor)) return [];
+  const hoje = diaBrasilia(agora);
+  const minimo = somarDias(hoje, -DIAS_ACEITOS);
+  const maximo = somarDias(hoje, 1);
+  return Object.entries(valor as Record<string, unknown>).slice(0, 60).flatMap(([dia, logins]) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(dia) && dia >= minimo && dia <= maximo && !Number.isNaN(Date.parse(dia))
+      && somarDias(dia, 0) === dia
+      && typeof logins === 'number' && Number.isInteger(logins) && logins >= 1 && logins <= LOGINS_MAXIMO
+      ? [{ dia, logins }] : []);
 }

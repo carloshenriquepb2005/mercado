@@ -13,7 +13,7 @@ port.output → adapter.output (Spring Data JPA)
 MySQL 5.5 legado → PDV VB.NET
 ```
 
-Licença (seção 18 da especificação): o backend também faz chamadas HTTPS de saída ao servidor de licenças, a cada 6 horas, em cada login (esperando no máximo 5 segundos) e na ativação.
+Licença (seção 18 da especificação): o backend também faz chamadas HTTPS de saída ao servidor de licenças, a cada 6 horas, em cada login (esperando no máximo 5 segundos) e na ativação. A renovação leva também a contagem de logins por dia, guardada em `uso.dat` ao lado do `licenca.dat`, que alimenta os gráficos do painel.
 
 ```text
 API local (PC do mercado) ──HTTPS──► Cloudflare Worker (servidor-licencas)

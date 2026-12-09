@@ -17,7 +17,7 @@ export function cnpj(base: string): string {
 }
 
 export function fp(caractere: string): string {
-  return caractere.repeat(64);
+  return caractere.repeat(64 / caractere.length);
 }
 
 export function post(caminho: string, corpo: unknown, agora = AGORA): Promise<Response> {

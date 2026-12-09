@@ -1,8 +1,13 @@
+import {
+  graficoRanking, graficoTempo, intervalos, lerPeriodo, logins, PERIODOS, somarPorIntervalo, type Periodo
+} from './graficos';
 import { NOME_PNG, SIMBOLO_PNG } from './marca';
 import { Repositorio } from './repositorio';
 import {
-  DIA, DIAS_ALUGUEL, DIAS_TESTE, ErroNegocio, estenderAte, EVENTOS_POR_PAGINA, filtroHistorico, fimDoDia, formatarCnpj,
-  liberarMaquina, reiniciarTeste, resumir, reverterLiberacao, terminoTeste, type FiltroHistorico, type Resumo
+  correspondeBusca, dataExclusao, DIA, DIAS_ALUGUEL, DIAS_TESTE, diaBrasilia, ErroNegocio, estenderAte,
+  EVENTOS_POR_PAGINA, excluida, filtroHistorico, filtroSituacao, fimDoDia, formatarCnpj, liberarMaquina,
+  reiniciarTeste, resumir, reverterLiberacao, SITUACOES_FILTRO, terminoTeste, type FiltroHistorico,
+  type FiltroSituacao, type Resumo
 } from './regras';
 import type { Env, Evento, Instalacao } from './tipos';
 
@@ -25,7 +30,11 @@ const ROTULOS_EVENTO: Readonly<Record<string, string>> = {
   MAQUINA_LIBERADA: 'Troca de máquina liberada',
   LIBERACAO_REVERTIDA: 'Liberação da troca de máquina revertida',
   TESTE_DEFINIDO: 'Teste grátis definido',
-  TESTE_REINICIADO: 'Teste grátis reiniciado'
+  TESTE_REINICIADO: 'Teste grátis reiniciado',
+  EXCLUIDA: 'Mercado excluído',
+  EXCLUSAO_AGENDADA: 'Desativação agendada',
+  CADASTRO_RESTAURADO: 'Mercado restaurado',
+  EXCLUSAO_CANCELADA: 'Desativação agendada cancelada'
 };
 
 export function escapar(valor: unknown): string {
@@ -133,6 +142,7 @@ margin-bottom:18px;box-shadow:var(--sombra-sm)}
 .vazio-estado{text-align:center;padding:44px 22px}.vazio-estado img{height:56px;width:auto;opacity:.9;margin-bottom:12px}
 .vazio-estado p{margin:0;color:var(--suave)}
 
+.bloco-tabela{margin-bottom:18px}.bloco-tabela th,.bloco-tabela td{padding-left:13px;padding-right:13px}
 .tabela{overflow-x:auto;background:var(--cartao);border:1px solid var(--borda);border-radius:var(--raio-lg);
 box-shadow:var(--sombra-sm)}
 table{width:100%;border-collapse:collapse}
@@ -151,6 +161,7 @@ font-size:12px;font-weight:650;letter-spacing:.01em;border:1px solid transparent
 .selo.alerta::before{background:var(--alerta-ponto)}
 .selo.erro{background:var(--erro-fundo);color:var(--erro);border-color:var(--erro-borda)}.selo.erro::before{background:var(--erro-ponto)}
 h1 .selo{font-size:13px}
+td .selo+.selo{display:flex;width:max-content;margin-top:4px}
 .sem-contato{color:var(--erro-ponto);font-weight:650}
 .sem-contato::after{content:"sem contato";margin-left:8px;padding:1px 7px;border-radius:var(--raio-pilula);
 background:var(--erro-fundo);border:1px solid var(--erro-borda);color:var(--erro);font-size:11px;font-weight:650}
@@ -170,6 +181,8 @@ input{height:40px;padding:0 12px;border:1px solid var(--borda);border-radius:var
 color:var(--texto);font:inherit;min-width:0;flex:1;
 transition:border-color var(--duration-quick) var(--ease-out),box-shadow var(--duration-quick) var(--ease-out)}
 input:hover{border-color:#b9c7da}input:focus{outline:0;border-color:var(--marca);box-shadow:var(--anel-foco)}
+select{height:40px;padding:0 10px;border:1px solid var(--borda);border-radius:var(--raio-xs);background:var(--cartao);
+color:var(--texto);font:inherit}
 input[type=date]{flex:0 1 170px}input[type=number]{flex:0 1 110px}
 button,a.botao{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;
 border:0;border-radius:var(--raio-xs);background:var(--marca-gradiente);color:#fff;font:inherit;font-weight:600;
@@ -191,6 +204,45 @@ border-top:1px solid var(--linha);font-size:14px;color:var(--suave)}
 .paginacao a{font-weight:600;padding:6px 10px;border-radius:var(--raio-xs);
 transition:background-color var(--duration-quick) var(--ease-out)}
 .paginacao a:hover{background:var(--marca-suave)}.paginacao .vazio{visibility:hidden}
+
+.busca{margin-bottom:14px}.busca input[type=search]{flex:1 1 260px}
+.periodos{display:inline-flex;gap:2px;padding:3px;border-radius:var(--raio-sm);background:var(--superficie-baixa)}
+.periodos a{padding:4px 12px;border-radius:var(--raio-xs);color:var(--suave);font-size:13px;font-weight:600}
+.periodos a[aria-current]{background:var(--cartao);color:var(--marca-tinta);box-shadow:var(--sombra-xs)}
+.total{margin:0 0 12px;color:var(--suave);font-size:13px}
+.total strong{font-size:24px;color:var(--texto);font-weight:650;margin-right:8px}
+.grafico{display:flex;gap:8px;--plot:160px}
+.eixo-y{display:flex;flex-direction:column;justify-content:space-between;height:calc(var(--plot) + 14px);margin-top:15px;
+text-align:right;color:var(--suave);font-size:11px;line-height:14px;font-variant-numeric:tabular-nums}
+.colunas{flex:1;min-width:0;display:flex;list-style:none;margin:0;padding:22px 0 0;
+background:linear-gradient(var(--linha),var(--linha)) 0 22px/100% 1px no-repeat,
+linear-gradient(var(--linha),var(--linha)) 0 calc(22px + var(--plot) / 2)/100% 1px no-repeat}
+.coluna{flex:1;min-width:0;display:flex;flex-direction:column}
+.area{position:relative;display:flex;align-items:flex-end;justify-content:center;height:var(--plot);padding:0 1px;
+border-bottom:1px solid var(--borda)}
+.barra{width:100%;max-width:24px;height:var(--altura);min-height:2px;border-radius:4px 4px 0 0;background:var(--marca)}
+.coluna:hover .barra,.coluna:focus-visible .barra{background:var(--marca-escura)}
+.coluna:hover .area,.coluna:focus-visible .area{background:var(--marca-mais-suave)}
+.pico{position:absolute;bottom:calc(var(--altura) + 2px);left:50%;transform:translateX(-50%);font-size:11px;
+font-weight:650;color:var(--texto);line-height:1.2}
+.balao{position:absolute;bottom:calc(var(--altura) + 20px);left:50%;transform:translateX(-50%);z-index:2;
+padding:4px 8px;border-radius:var(--raio-xs);background:var(--marca-tinta);color:#fff;font-size:12px;white-space:nowrap;
+pointer-events:none;visibility:hidden}
+.coluna:nth-child(-n+3) .balao{left:0;transform:none}
+.coluna:nth-last-child(-n+3) .balao{left:auto;right:0;transform:none}
+.coluna:hover .balao,.coluna:focus-visible .balao{visibility:visible}
+.eixo-x{height:20px;display:flex;justify-content:center;color:var(--suave);font-size:11px;white-space:nowrap}
+.coluna:last-child .eixo-x{justify-content:flex-end}
+.dados-grafico{margin-top:8px;font-size:13px}.dados-grafico summary{cursor:pointer;color:var(--suave);font-weight:600}
+.dados-grafico table{margin-top:8px;max-width:360px}.dados-grafico th,.dados-grafico td{padding:5px 12px}
+h3.subtitulo{margin-top:22px}
+.ranking{list-style:none;margin:0;padding:0}
+.ranking li{display:grid;grid-template-columns:minmax(90px,220px) 1fr 76px;align-items:center;gap:12px;padding:5px 0}
+.ranking-nome{min-width:0;overflow-wrap:anywhere;font-weight:600}
+.ranking-nome a{color:var(--marca-tinta)}
+.ranking-trilho{display:block;height:14px;border-left:1px solid var(--borda)}
+.ranking-barra{display:block;height:100%;min-width:2px;border-radius:0 4px 4px 0;background:var(--marca)}
+.ranking-valor{text-align:right;font-variant-numeric:tabular-nums}.ranking-valor.vazio{color:var(--suave);font-size:12px}
 
 .dica{color:var(--suave);font-size:13px;margin:8px 0 0}
 code{font:13px/1.4 ui-monospace,"Cascadia Code",Consolas,monospace;background:var(--superficie-baixa);
@@ -280,7 +332,7 @@ ul.eventos li:first-child::before{background:var(--marca);box-shadow:var(--anel-
 @media (max-width:760px){.acoes{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){
   .topo-interno{padding:10px 16px}.topo-rotulo,.topo-divisor{display:none}.topo-selo{font-size:0;gap:0;padding:6px}
-  main{padding:20px 16px 32px}h1{font-size:23px}.dados{grid-template-columns:repeat(2,minmax(0,1fr))}.bloco{padding:16px;border-radius:var(--raio-md)}
+  main{padding:20px 16px 32px}.grafico{--plot:130px}.ranking li{grid-template-columns:minmax(0,45%) 1fr auto;gap:8px}h1{font-size:23px}.dados{grid-template-columns:repeat(2,minmax(0,1fr))}.bloco{padding:16px;border-radius:var(--raio-md)}
 }
 @media (prefers-reduced-motion: reduce) {
   html{scroll-behavior:auto}
@@ -300,6 +352,7 @@ const ICONES: Readonly<Record<string, string>> = {
   ajustes: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
   maquina: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   historico: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/><path d="M12 7.5V12l3 2"/>',
+  grafico: '<path d="M4 20h16"/><path d="M7 20v-7M12 20V6M17 20v-10"/>',
   escudo: '<path d="M12 3 4.5 6v5.5c0 4.4 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5.1 7.5-9.5V6L12 3z"/><path d="m9 12 2 2 4-4"/>',
   ok: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>',
   erro: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01"/>'
@@ -364,33 +417,110 @@ function indicador(rotulo: string, valor: number, nomeIcone: keyof typeof ICONES
 <strong class="indicador-valor">${valor}</strong><span class="indicador-icone">${icone(nomeIcone)}</span></div>`;
 }
 
-export async function paginaLista(env: Env, agora: number): Promise<Response> {
-  const instalacoes = await new Repositorio(env.DB).listar();
-  const resumos = instalacoes.map((instalacao) => ({ instalacao, resumo: resumir(instalacao, agora) }));
-  const contar = (filtro: (resumo: Resumo) => boolean): number => resumos.filter(({ resumo }) => filtro(resumo)).length;
+function seloExclusao(resumo: Resumo): string {
+  return resumo.exclusaoAgendada === null ? ''
+    : ` <span class="selo alerta">Desativa em ${DATA.format(resumo.exclusaoAgendada * 1000)}</span>`;
+}
 
-  const linhas = resumos.map(({ instalacao, resumo }) => `<tr>
-<td><a class="t-learn" href="/painel/instalacao/${instalacao.id}">${escapar(instalacao.nome_mercado ?? 'Sem nome')}${CHEVRON}</a></td>
-<td class="numero suave">${escapar(formatarCnpj(instalacao.cnpj))}</td><td>${selo(resumo)}</td>
+function seletorPeriodo(atual: Periodo, link: (periodo: Periodo) => string): string {
+  return `<nav class="periodos" aria-label="Agrupar o uso por">${(Object.keys(PERIODOS) as Periodo[]).map((periodo) =>
+    `<a href="${escapar(link(periodo))}"${periodo === atual ? ' aria-current="true"' : ''}>${PERIODOS[periodo].rotulo}</a>`)
+    .join('')}</nav>`;
+}
+
+/** Endereço da lista preservando busca e filtros. */
+function linkLista(busca: string, situacao: FiltroSituacao, periodo: Periodo): string {
+  const parametros = new URLSearchParams();
+  if (busca) parametros.set('q', busca);
+  if (situacao) parametros.set('situacao', situacao);
+  if (periodo !== 'dia') parametros.set('periodo', periodo);
+  const consulta = parametros.toString();
+  return `/painel${consulta ? `?${consulta}` : ''}`;
+}
+
+export async function paginaLista(env: Env, agora: number,
+  parametros: URLSearchParams = new URLSearchParams()): Promise<Response> {
+  const repositorio = new Repositorio(env.DB);
+  const todos = (await repositorio.listar())
+    .map((instalacao) => ({ instalacao, resumo: resumir(instalacao, agora) }));
+  // Os contadores são gerais (sem os excluídos); a busca filtra a tabela e os gráficos.
+  const ativos = todos.filter(({ instalacao }) => !excluida(instalacao, agora));
+  const contar = (filtro: (resumo: Resumo) => boolean): number => ativos.filter(({ resumo }) => filtro(resumo)).length;
+
+  const busca = (parametros.get('q') ?? '').trim().slice(0, 100);
+  const situacao = filtroSituacao(parametros.get('situacao'));
+  const periodo = lerPeriodo(parametros.get('periodo'));
+  const encontrados = todos.filter(({ instalacao, resumo }) => correspondeBusca(instalacao, resumo, busca, situacao));
+  const filtrado = busca !== '' || situacao !== '';
+
+  const nome = (instalacao: Instalacao): string => `<a class="t-learn" href="/painel/instalacao/${instalacao.id}">${
+    escapar(instalacao.nome_mercado ?? 'Sem nome')}${CHEVRON}</a>`;
+  const linhas = encontrados.map(({ instalacao, resumo }) => `<tr>
+<td>${nome(instalacao)}</td>
+<td class="numero suave">${escapar(formatarCnpj(instalacao.cnpj))}</td><td>${selo(resumo)}${seloExclusao(resumo)}</td>
 <td class="numero">${escapar(prazo(resumo, instalacao))}</td>
 <td${resumo.semContato ? ' class="sem-contato"' : ''}>${escapar(relativo(instalacao.ultimo_contato, agora))}</td>
 <td class="numero suave">${escapar(instalacao.versao_app ?? '—')}</td></tr>`).join('');
+
+  const opcoes = Object.entries(SITUACOES_FILTRO).map(([valor, rotulo]) =>
+    `<option value="${valor}"${valor === situacao ? ' selected' : ''}>${rotulo}</option>`).join('');
+  const formularioBusca = `<form class="filtro busca" method="get" action="/painel" role="search">
+<input type="search" name="q" value="${escapar(busca)}" maxlength="100" placeholder="Nome, CNPJ ou e-mail" aria-label="Buscar mercado">
+<select name="situacao" aria-label="Situação"><option value="">Todos os mercados</option>${opcoes}</select>
+${periodo === 'dia' ? '' : `<input type="hidden" name="periodo" value="${periodo}">`}
+<button type="submit">Buscar</button>
+${filtrado ? `<a class="cancelar" href="${linkLista('', '', periodo)}">Limpar</a>` : ''}</form>`;
+
+  const vazio = (texto: string): string => `<div class="bloco vazio-estado">
+<img src="/painel/marca/simbolo.png" alt="" width="111" height="128"><p>${texto}</p></div>`;
+  const tabela = todos.length === 0
+    ? vazio('Nenhum mercado ativou o teste ainda.')
+    : encontrados.length === 0
+      ? vazio(filtrado ? 'Nenhum mercado encontrado.' : 'Todos os mercados estão excluídos.')
+      : `<div class="tabela bloco-tabela"><table><thead><tr><th>Mercado</th><th>CNPJ</th><th>Situação</th><th>Prazo</th>
+<th>Último contato</th><th>Versão</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
+
+  let uso = '';
+  if (encontrados.length > 0) {
+    const faixas = intervalos(periodo, diaBrasilia(agora));
+    const ultimoDia = faixas[faixas.length - 1].fim;
+    const ids = new Set(encontrados.map(({ instalacao }) => instalacao.id));
+    const usos = (await repositorio.usoDesde(faixas[0].inicio))
+      .filter((linha) => ids.has(linha.instalacao_id) && linha.dia <= ultimoDia);
+    const comUso = await repositorio.instalacoesComUso();
+    const valores = somarPorIntervalo(faixas, usos);
+    const porMercado = new Map<number, number>();
+    for (const linha of usos) {
+      porMercado.set(linha.instalacao_id, (porMercado.get(linha.instalacao_id) ?? 0) + linha.logins);
+    }
+    uso = `<section class="bloco" id="uso"><div class="bloco-topo">
+<h2>${icone('grafico')}Logins · ${PERIODOS[periodo].resumo}</h2>
+${seletorPeriodo(periodo, (outro) => `${linkLista(busca, situacao, outro)}#uso`)}</div>
+<p class="total"><strong>${logins(valores.reduce((soma, valor) => soma + valor, 0))}</strong>${
+      filtrado ? 'nos mercados da busca' : 'em todos os mercados'}</p>
+${graficoTempo(periodo, faixas, valores)}
+<h3 class="subtitulo">Logins por mercado</h3>
+${graficoRanking(encontrados.map(({ instalacao }) => ({
+      nome: nome(instalacao),
+      total: comUso.has(instalacao.id) ? porMercado.get(instalacao.id) ?? 0 : null
+    })))}
+<p class="dica">Informado pelo app de cada mercado, com atraso de até 6 h. "Sem dados": o app ainda não enviou nenhum
+login (versão anterior ou sem uso desde a atualização).</p></section>`;
+  }
 
   return pagina('Mercados', `<h1>Mercados</h1>
 <p class="sub">Cada mercado confirma a licença a cada 6 horas e em cada login. Mudanças feitas aqui chegam ao
 mercado no próximo login, nessa confirmação, ou na hora se alguém tocar em "Verificar agora" na tela de licença do app.</p>
 <section class="indicadores" aria-label="Resumo das instalações">
-${indicador('Instalações', instalacoes.length, 'loja')}
+${indicador('Instalações', ativos.length, 'loja')}
 ${indicador('Em teste', contar((r) => r.rotulo === 'Teste ativo'), 'relogio')}
 ${indicador('Teste acabando (≤ 7 dias)', contar((r) => r.rotulo === 'Teste ativo' && r.classe === 'alerta'), 'alerta', 'alerta')}
 ${indicador('Pagos', contar((r) => r.rotulo === 'Pago'), 'pago')}
 ${indicador('Sem contato há mais de 24 h', contar((r) => r.semContato), 'semSinal', 'erro')}
 </section>
-${instalacoes.length === 0
-    ? `<div class="bloco vazio-estado"><img src="/painel/marca/simbolo.png" alt="" width="111" height="128">
-<p>Nenhum mercado ativou o teste ainda.</p></div>`
-    : `<div class="tabela"><table><thead><tr><th>Mercado</th><th>CNPJ</th><th>Situação</th><th>Prazo</th>
-<th>Último contato</th><th>Versão</th></tr></thead><tbody>${linhas}</tbody></table></div>`}`);
+${todos.length === 0 ? '' : formularioBusca}
+${tabela}
+${uso}`);
 }
 
 function evento(item: Evento): string {
@@ -407,8 +537,9 @@ type Aviso = { tipo: 'ok' | 'erro'; texto: string };
 
 const SEM_FILTRO: FiltroHistorico = { deTexto: '', ateTexto: '', de: null, ate: null, pagina: 1 };
 
-function linkHistorico(id: number, filtro: FiltroHistorico, pagina: number): string {
+function linkHistorico(id: number, filtro: FiltroHistorico, pagina: number, periodo: Periodo): string {
   const parametros = new URLSearchParams();
+  if (periodo !== 'dia') parametros.set('periodo', periodo);
   if (filtro.deTexto) parametros.set('de', filtro.deTexto);
   if (filtro.ateTexto) parametros.set('ate', filtro.ateTexto);
   if (pagina > 1) parametros.set('pagina', String(pagina));
@@ -416,7 +547,8 @@ function linkHistorico(id: number, filtro: FiltroHistorico, pagina: number): str
   return escapar(`/painel/instalacao/${id}${consulta ? `?${consulta}` : ''}#historico`);
 }
 
-async function historico(repositorio: Repositorio, id: number, filtro: FiltroHistorico): Promise<string> {
+async function historico(repositorio: Repositorio, id: number, filtro: FiltroHistorico,
+  periodo: Periodo): Promise<string> {
   const buscar = (pagina: number) =>
     repositorio.historico(id, filtro.de, filtro.ate, EVENTOS_POR_PAGINA, (pagina - 1) * EVENTOS_POR_PAGINA);
   let pagina = filtro.pagina;
@@ -429,19 +561,20 @@ async function historico(repositorio: Repositorio, id: number, filtro: FiltroHis
   const filtrado = filtro.de !== null || filtro.ate !== null;
 
   const formularioFiltro = `<form class="filtro" method="get" action="/painel/instalacao/${id}">
+${periodo === 'dia' ? '' : `<input type="hidden" name="periodo" value="${periodo}">`}
 <label>De <input type="date" name="de" value="${escapar(filtro.deTexto)}"></label>
 <label>Até <input type="date" name="ate" value="${escapar(filtro.ateTexto)}"></label>
 <button type="submit" class="neutro">Filtrar</button>
-${filtrado ? `<a class="cancelar" href="/painel/instalacao/${id}#historico">Limpar filtro</a>` : ''}</form>`;
+${filtrado ? `<a class="cancelar" href="/painel/instalacao/${id}${periodo === 'dia' ? '' : `?periodo=${periodo}`}#historico">Limpar filtro</a>` : ''}</form>`;
 
   const lista = eventos.length === 0
     ? `<p class="dica">${filtrado ? 'Nenhum evento no período.' : 'Sem eventos.'}</p>`
     : `<ul class="eventos">${eventos.map(evento).join('')}</ul>`;
 
   const anterior = pagina > 1
-    ? `<a href="${linkHistorico(id, filtro, pagina - 1)}">← Mais recentes</a>` : '<span class="vazio">←</span>';
+    ? `<a href="${linkHistorico(id, filtro, pagina - 1, periodo)}">← Mais recentes</a>` : '<span class="vazio">←</span>';
   const proxima = pagina < totalPaginas
-    ? `<a href="${linkHistorico(id, filtro, pagina + 1)}">Mais antigos →</a>` : '<span class="vazio">→</span>';
+    ? `<a href="${linkHistorico(id, filtro, pagina + 1, periodo)}">Mais antigos →</a>` : '<span class="vazio">→</span>';
   const paginacao = total === 0 ? '' : `<nav class="paginacao" aria-label="Páginas do histórico">${anterior}
 <span>Página ${pagina} de ${totalPaginas} · ${total} ${total === 1 ? 'evento' : 'eventos'}</span>${proxima}</nav>`;
 
@@ -485,18 +618,57 @@ export async function paginaDetalhe(env: Env, id: number, agora: number, aviso?:
     aviso ??= { tipo: 'erro', texto: `Filtro do histórico: ${exception.message}` };
   }
 
-  const bloqueada = instalacao.situacao === 'REVOGADA';
-  return pagina(titulo, `${voltar('/painel', 'Todos os mercados')}
-<h1>${escapar(titulo)} ${selo(resumo)}</h1><p class="sub numero">CNPJ ${escapar(formatarCnpj(instalacao.cnpj))}</p>
-${aviso ? `<div class="aviso ${aviso.tipo}" role="${aviso.tipo === 'erro' ? 'alert' : 'status'}">${icone(aviso.tipo)}${escapar(aviso.texto)}</div>` : ''}
-<section class="bloco"><div class="bloco-topo"><h2>${icone('documento')}Licença</h2></div><dl class="dados">
+  const periodo = lerPeriodo(parametros.get('periodo'));
+  const faixas = intervalos(periodo, diaBrasilia(agora));
+  const valores = somarPorIntervalo(faixas, await repositorio.usoDesde(faixas[0].inicio, id));
+  const semDados = !(await repositorio.instalacoesComUso()).has(id);
+  const linkPeriodo = (outro: Periodo): string => {
+    const consulta = new URLSearchParams(parametros);
+    consulta.delete('periodo');
+    if (outro !== 'dia') consulta.set('periodo', outro);
+    const texto = consulta.toString();
+    return `/painel/instalacao/${id}${texto ? `?${texto}` : ''}#uso`;
+  };
+  const blocoUso = `<section class="bloco" id="uso"><div class="bloco-topo">
+<h2>${icone('grafico')}Logins · ${PERIODOS[periodo].resumo}</h2>
+${seletorPeriodo(periodo, linkPeriodo)}</div>${semDados
+    ? '<p class="dica">Sem dados: o app deste mercado ainda não enviou nenhum login.</p>'
+    : `<p class="total"><strong>${logins(valores.reduce((soma, valor) => soma + valor, 0))}</strong>no período</p>
+${graficoTempo(periodo, faixas, valores)}`}</section>`;
+
+  const cabecalho = `${voltar('/painel', 'Todos os mercados')}
+<h1>${escapar(titulo)} ${selo(resumo)}${seloExclusao(resumo)}</h1><p class="sub numero">CNPJ ${escapar(formatarCnpj(instalacao.cnpj))}</p>
+${aviso ? `<div class="aviso ${aviso.tipo}" role="${aviso.tipo === 'erro' ? 'alert' : 'status'}">${icone(aviso.tipo)}${escapar(aviso.texto)}</div>` : ''}`;
+  const blocoLicenca = `<section class="bloco"><div class="bloco-topo"><h2>${icone('documento')}Licença</h2></div><dl class="dados">
 <div><dt>Tipo</dt><dd>${instalacao.tipo === 'TESTE' ? 'Teste grátis' : 'Licença paga'}</dd></div>
 <div><dt>Prazo</dt><dd class="numero">${escapar(prazo(resumo, instalacao))}</dd></div>
 <div><dt>Início do teste</dt><dd class="numero">${escapar(dataHora(instalacao.inicio_teste))}</dd></div>
 <div><dt>Último contato</dt><dd${resumo.semContato ? ' class="sem-contato"' : ''}>${escapar(relativo(instalacao.ultimo_contato, agora))} (${escapar(dataHora(instalacao.ultimo_contato))})</dd></div>
 <div><dt>Versão do app</dt><dd class="numero">${escapar(instalacao.versao_app ?? '—')}</dd></div>
 <div><dt>E-mail</dt><dd>${escapar(instalacao.email)}</dd></div>
-</dl></section>
+</dl></section>`;
+
+  // Excluído: só dá para restaurar; as demais ações voltam depois da restauração.
+  if (excluida(instalacao, agora)) {
+    return pagina(titulo, `${cabecalho}
+<section class="bloco atencao"><h2>${icone('alerta')}Mercado excluído</h2>
+<p>Excluído em ${escapar(dataHora(instalacao.excluido_em))}. O app do mercado fica bloqueado a partir da próxima
+confirmação, e o CNPJ não ganha um novo teste grátis.</p>
+${formulario(id, 'restaurar', '', 'Restaurar mercado')}
+<p class="dica">Volta para a lista na situação em que estava.</p></section>
+${blocoLicenca}${blocoUso}
+${await historico(repositorio, id, filtro, periodo)}`);
+  }
+
+  const bloqueada = instalacao.situacao === 'REVOGADA';
+  const blocoExclusao = resumo.exclusaoAgendada === null
+    ? `<a class="botao" href="/painel/instalacao/${id}/excluir">Excluir ou agendar desativação…</a>
+<p class="dica">Tira o mercado da lista e bloqueia o app. Pode ser desfeito.</p>`
+    : `<p>O mercado será excluído em <strong>${escapar(dataHora(resumo.exclusaoAgendada))}</strong>.</p>
+<div class="confirmar">${formulario(id, 'restaurar', '', 'Cancelar agendamento', 'neutro')}
+<a class="botao" href="/painel/instalacao/${id}/excluir">Mudar a data ou excluir agora…</a></div>`;
+  return pagina(titulo, `${cabecalho}
+${blocoLicenca}${blocoUso}
 <section class="bloco"><div class="bloco-topo"><h2>${icone('ajustes')}Ações</h2></div><div class="acoes">
 <div class="acao"><h3>Nome do mercado</h3>${formulario(id, 'nome', `<input name="nome" maxlength="60" placeholder="Nome do mercado" value="${escapar(instalacao.nome_mercado ?? '')}" aria-label="Nome do mercado">`, 'Salvar nome')}</div>
 <div class="acao"><h3>Prazo</h3>${formulario(id, 'estender', '<input name="dias" type="number" min="1" max="365" value="15" aria-label="Dias">', 'Estender prazo')}
@@ -515,13 +687,43 @@ ${aviso ? `<div class="aviso ${aviso.tipo}" role="${aviso.tipo === 'erro' ? 'ale
 <p class="dica">Novo período de ${DIAS_TESTE} dias a partir de agora; o início do teste passa a ser hoje.</p></div>
 </div></section>
 <section class="bloco"><div class="bloco-topo"><h2>${icone('maquina')}Máquina</h2></div>${blocoMaquina(id, instalacao)}</section>
-${await historico(repositorio, id, filtro)}`);
+<section class="bloco"><div class="bloco-topo"><h2>${icone('alerta')}Exclusão</h2></div>${blocoExclusao}</section>
+${await historico(repositorio, id, filtro, periodo)}`);
+}
+
+/** Página de confirmação da exclusão (soft delete), imediata ou agendada. */
+export async function paginaConfirmarExclusao(env: Env, id: number, agora: number): Promise<Response> {
+  const instalacao = await new Repositorio(env.DB).porId(id);
+  if (!instalacao) return new Response('Instalação não encontrada.', { status: 404 });
+  if (excluida(instalacao, agora)) {
+    return paginaDetalhe(env, id, agora, { tipo: 'erro', texto: 'Este mercado já está excluído.' });
+  }
+  const titulo = instalacao.nome_mercado ?? formatarCnpj(instalacao.cnpj);
+
+  return pagina('Excluir mercado', `${voltar(`/painel/instalacao/${id}`, `Voltar para ${escapar(titulo)}`)}
+<h1>Excluir o mercado?</h1><p class="sub">${escapar(titulo)} · CNPJ ${escapar(formatarCnpj(instalacao.cnpj))}</p>
+<section class="bloco atencao"><h2>${icone('alerta')}O que acontece</h2><ul>
+<li>O mercado <strong>sai da lista</strong> e dos contadores. Ele continua disponível no filtro "Excluídos".</li>
+<li>O app é <strong>bloqueado</strong> no próximo login ou em até 6 horas. Um computador sem internet para, no máximo,
+${DIAS_ALUGUEL} dias depois da última confirmação.</li>
+<li>Numa <strong>desativação agendada</strong>, o mercado usa normalmente até o fim do dia escolhido.</li>
+<li>Nada é apagado: dá para <strong>restaurar</strong> o mercado ou cancelar o agendamento, e o CNPJ não ganha um novo
+teste grátis.</li>
+</ul></section>
+<form class="confirmar" method="post" action="/painel/instalacao/${id}/excluir"><input type="hidden" name="confirmar" value="sim">
+<label>Desativar no fim do dia <input type="date" name="quando" min="${diaBrasilia(agora)}"></label>
+<button type="submit" class="perigo">Confirmar exclusão</button>
+<a class="cancelar" href="/painel/instalacao/${id}">Cancelar</a></form>
+<p class="dica">Deixe a data vazia para excluir agora.</p>`);
 }
 
 /** Página de confirmação da liberação de troca de máquina, com as consequências. */
 export async function paginaConfirmarLiberacao(env: Env, id: number, agora: number): Promise<Response> {
   const instalacao = await new Repositorio(env.DB).porId(id);
   if (!instalacao) return new Response('Instalação não encontrada.', { status: 404 });
+  if (excluida(instalacao, agora)) {
+    return paginaDetalhe(env, id, agora, { tipo: 'erro', texto: 'Restaure o mercado antes de alterá-lo.' });
+  }
   if (instalacao.fingerprint_hash === null) {
     return paginaDetalhe(env, id, agora, { tipo: 'erro', texto: 'A troca de máquina já está liberada.' });
   }
@@ -561,6 +763,9 @@ export async function executarAcaoPainel(request: Request, env: Env, id: number,
   if (!instalacao) return new Response('Instalação não encontrada.', { status: 404 });
 
   try {
+    if (acao !== 'restaurar' && excluida(instalacao, agora)) {
+      throw new ErroNegocio(400, 'DADOS_INVALIDOS', 'Restaure o mercado antes de alterá-lo.');
+    }
     switch (acao) {
       case 'nome': {
         const nome = (await campo(request, 'nome')).slice(0, 60);
@@ -614,6 +819,26 @@ export async function executarAcaoPainel(request: Request, env: Env, id: number,
         await repositorio.registrarEvento(id, agora, autor, 'LIBERACAO_REVERTIDA');
         break;
       }
+      case 'excluir': {
+        const dados = await request.formData();
+        if (dados.get('confirmar') !== 'sim') {
+          throw new ErroNegocio(400, 'DADOS_INVALIDOS', 'Confirme a exclusão na página de confirmação.');
+        }
+        const quando = dataExclusao(String(dados.get('quando') ?? '').trim(), agora);
+        const agendada = quando > agora;
+        await repositorio.atualizar(id, { excluido_em: quando });
+        await repositorio.registrarEvento(id, agora, autor, agendada ? 'EXCLUSAO_AGENDADA' : 'EXCLUIDA',
+          agendada ? `para ${DATA.format(quando * 1000)}` : null);
+        break;
+      }
+      case 'restaurar':
+        if (instalacao.excluido_em === null) {
+          throw new ErroNegocio(400, 'DADOS_INVALIDOS', 'Este mercado não está excluído nem tem desativação agendada.');
+        }
+        await repositorio.atualizar(id, { excluido_em: null });
+        await repositorio.registrarEvento(id, agora, autor,
+          excluida(instalacao, agora) ? 'CADASTRO_RESTAURADO' : 'EXCLUSAO_CANCELADA');
+        break;
       default:
         return new Response('Ação desconhecida.', { status: 404 });
     }

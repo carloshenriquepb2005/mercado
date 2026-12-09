@@ -17,6 +17,8 @@ import org.springframework.web.client.RestClientException;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.Map;
 
 /** Única chamada de saída para a internet do backend: o servidor de licenças (seção 18). */
@@ -49,11 +51,19 @@ public class ServidorLicencaHttpAdapter implements ServidorLicencaOutputPort {
     }
 
     @Override
-    public String renovar(String fingerprintHash) {
-        return enviar("/renovar", Map.of("fingerprintHash", fingerprintHash, "versaoApp", versaoApp));
+    public String renovar(String fingerprintHash, Map<LocalDate, Integer> loginsPorDia) {
+        Map<String, Object> corpo = new HashMap<>();
+        corpo.put("fingerprintHash", fingerprintHash);
+        corpo.put("versaoApp", versaoApp);
+        if (!loginsPorDia.isEmpty()) {
+            Map<String, Integer> logins = new HashMap<>();
+            loginsPorDia.forEach((dia, total) -> logins.put(dia.toString(), total));
+            corpo.put("logins", logins);
+        }
+        return enviar("/renovar", corpo);
     }
 
-    private String enviar(String caminho, Map<String, String> corpo) {
+    private String enviar(String caminho, Map<String, ?> corpo) {
         RespostaToken resposta;
         try {
             resposta = restClient.post().uri(caminho)

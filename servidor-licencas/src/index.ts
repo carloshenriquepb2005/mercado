@@ -1,6 +1,8 @@
 import { AccessNaoConfigurado, usuarioDoAccess } from './access';
 import { ativarTeste, renovar } from './api';
-import { executarAcaoPainel, imagemMarca, paginaConfirmarLiberacao, paginaDetalhe, paginaLista } from './painel';
+import {
+  executarAcaoPainel, imagemMarca, paginaConfirmarExclusao, paginaConfirmarLiberacao, paginaDetalhe, paginaLista
+} from './painel';
 import { ErroNegocio } from './regras';
 import type { Env } from './tipos';
 
@@ -21,7 +23,7 @@ async function painel(request: Request, env: Env, url: URL, agora: number): Prom
   if (!autor) return new Response('Acesso negado.', { status: 403 });
 
   const caminho = url.pathname.replace(/\/+$/, '') || '/painel';
-  if (request.method === 'GET' && caminho === '/painel') return paginaLista(env, agora);
+  if (request.method === 'GET' && caminho === '/painel') return paginaLista(env, agora, url.searchParams);
   const marca = /^\/painel\/marca\/([a-z]+\.png)$/.exec(caminho);
   if (request.method === 'GET' && marca) return imagemMarca(marca[1]);
   const detalhe = /^\/painel\/instalacao\/(\d+)$/.exec(caminho);
@@ -31,6 +33,10 @@ async function painel(request: Request, env: Env, url: URL, agora: number): Prom
   const confirmarLiberacao = /^\/painel\/instalacao\/(\d+)\/liberar-maquina$/.exec(caminho);
   if (request.method === 'GET' && confirmarLiberacao) {
     return paginaConfirmarLiberacao(env, Number(confirmarLiberacao[1]), agora);
+  }
+  const confirmarExclusao = /^\/painel\/instalacao\/(\d+)\/excluir$/.exec(caminho);
+  if (request.method === 'GET' && confirmarExclusao) {
+    return paginaConfirmarExclusao(env, Number(confirmarExclusao[1]), agora);
   }
   const acao = /^\/painel\/instalacao\/(\d+)\/([a-z-]+)$/.exec(caminho);
   if (request.method === 'POST' && acao) {

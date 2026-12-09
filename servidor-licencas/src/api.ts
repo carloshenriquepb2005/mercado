@@ -1,7 +1,7 @@
 import { Repositorio } from './repositorio';
 import {
   cnpjValido, decidirTeste, DIA, DIAS_TESTE, emailValido, ErroNegocio, fingerprintValido,
-  normalizarCnpj, normalizarEmail, payloadToken, versaoApp
+  loginsInformados, normalizarCnpj, normalizarEmail, payloadToken, versaoApp
 } from './regras';
 import { assinarToken, importarChavePrivada } from './token';
 import type { Env, Instalacao } from './tipos';
@@ -62,7 +62,7 @@ export async function ativarTeste(request: Request, env: Env, agora: number): Pr
   return emitir(env, instalacao, fingerprint, agora);
 }
 
-/** POST /renovar: sinal de vida do mercado e entrega das mudanças feitas no painel. */
+/** POST /renovar: sinal de vida do mercado, contagem de logins e entrega das mudanças feitas no painel. */
 export async function renovar(request: Request, env: Env, agora: number): Promise<Response> {
   const corpo = await lerCorpo(request);
   const fingerprint = corpo.fingerprintHash;
@@ -77,5 +77,11 @@ export async function renovar(request: Request, env: Env, agora: number): Promis
   }
   const instalacao = await repositorio.atualizar(encontrada.id,
     { versao_app: versaoApp(corpo.versaoApp) ?? encontrada.versao_app, ultimo_contato: agora });
+  try {
+    await repositorio.registrarUso(instalacao.id, loginsInformados(corpo.logins, agora));
+  } catch (exception) {
+    // A estatística nunca impede a licença de ser renovada.
+    console.error('Falha ao registrar o uso', exception);
+  }
   return emitir(env, instalacao, fingerprint, agora);
 }

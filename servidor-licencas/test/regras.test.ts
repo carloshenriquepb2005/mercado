@@ -11,7 +11,7 @@ const BASE: Instalacao = {
   id: 1, cnpj: '11222333000181', fingerprint_hash: 'f'.repeat(64), fingerprint_anterior: null, email: 'a@b.com',
   nome_mercado: null,
   tipo: 'TESTE', situacao: 'ATIVA', inicio_teste: AGORA, expira_em: AGORA + 30 * DIA, versao_app: '1.0.0',
-  ultimo_contato: AGORA, criado_em: AGORA
+  ultimo_contato: AGORA, criado_em: AGORA, excluido_em: null
 };
 
 describe('CNPJ e e-mail', () => {

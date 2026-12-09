@@ -5,6 +5,7 @@ import br.com.mercado.precificacao.adapter.input.controller.AuthController;
 import br.com.mercado.precificacao.core.exception.CredenciaisInvalidasException;
 import br.com.mercado.precificacao.core.model.Usuario;
 import br.com.mercado.precificacao.port.input.AutenticarUsuarioInputPort;
+import br.com.mercado.precificacao.port.input.RegistrarLoginInputPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -12,6 +13,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -19,12 +22,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class AuthControllerTest {
     private AutenticarUsuarioInputPort autenticar;
+    private RegistrarLoginInputPort registrarLogin;
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         autenticar = mock(AutenticarUsuarioInputPort.class);
-        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(autenticar))
+        registrarLogin = mock(RegistrarLoginInputPort.class);
+        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(autenticar, registrarLogin))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
@@ -42,6 +47,7 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.username").value("Carlos"))
                 .andExpect(jsonPath("$.displayName").value("Carlos"))
                 .andExpect(jsonPath("$.perfil").value(2));
+        verify(registrarLogin).executar();
     }
 
     @Test
@@ -57,5 +63,6 @@ class AuthControllerTest {
                         .content("{\"username\":\"carlos\",\"password\":\"errada\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("CREDENCIAIS_INVALIDAS"));
+        verifyNoInteractions(registrarLogin);
     }
 }

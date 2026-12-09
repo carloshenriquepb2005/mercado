@@ -10,6 +10,7 @@ A licença (seção 18) é coberta sem rede nem servidor real. Os testes geram u
 - `LicencaServiceTest`: assinatura adulterada, formatos inválidos, cada situação, relógio retroativo, aluguel vencido, dias restantes e CNPJ numérico e alfanumérico;
 - os use cases de status, exigência, ativação e renovação;
 - `ArquivoLicencaAdapterTest` (com `@TempDir`), `IdentificacaoMaquinaAdapterTest`, `ExecutorComandoTest` e `ServidorLicencaHttpAdapterTest` (com `MockRestServiceServer`);
+- `RegistrarLoginUseCaseTest` e `ArquivoUsoAdapterTest` (com `@TempDir`): contagem de logins por dia de Brasília, retenção de 31 dias, linhas inválidas e falhas de arquivo que não interrompem o login;
 - `LicencaControllerTest`, que inclui o interceptor respondendo `403 LICENCA_INVALIDA`.
 - `ConfirmarLicencaNoLoginUseCaseTest` e `ConfirmacaoLicencaLoginInterceptorTest`: o login força a renovação, espera no máximo 5 segundos, segue com o token atual em falha ou sem resposta, ignora o preflight de CORS e já recusa com `403 LICENCA_INVALIDA` um bloqueio trazido pela confirmação.
 - `GlobalExceptionHandlerTest`: a mensagem de `400 DADOS_INVALIDOS` é a da regra de negócio e nunca traz texto técnico do framework.
@@ -23,6 +24,7 @@ Servidor de licenças: em `servidor-licencas/`, `npm test` roda o Vitest dentro 
 - o JWT do Cloudflare Access, com uma chave RSA gerada no teste e as chaves do time simuladas;
 - as páginas e ações do painel, incluindo a proteção contra CSRF;
 - a logo do SisBac no cabeçalho do painel (`/painel/marca/*.png`, só com o login do Access) e a CSP sem scripts;
+- exclusão imediata e agendada, restauração, token bloqueado, busca e filtros, contagem de logins recebida na renovação e os gráficos (`exclusao-uso.test.ts` e `painel.test.ts`);
 - o mesmo token fixo do teste de contrato.
 
 `npm run typecheck` confere os tipos.

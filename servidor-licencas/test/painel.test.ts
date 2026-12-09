@@ -344,3 +344,109 @@ describe('escapar', () => {
     expect(escapar(null)).toBe('');
   });
 });
+
+describe('exclusão de mercados', () => {
+  const excluir = (id: number, campos: Record<string, string> = { confirmar: 'sim' }): Promise<Response> =>
+    painel(`/painel/instalacao/${id}/excluir`, formulario(campos));
+
+  it('pede confirmação, exclui, esconde da lista e restaura', async () => {
+    const id = await instalar('910000000001', 'c1');
+    const repositorio = new Repositorio(ENV.DB);
+    await repositorio.atualizar(id, { nome_mercado: 'Mercado Excluível' });
+    expect(await (await painel(`/painel/instalacao/${id}`)).text())
+      .toContain(`href="/painel/instalacao/${id}/excluir"`);
+    expect(await (await painel(`/painel/instalacao/${id}/excluir`)).text()).toContain('Confirmar exclusão');
+
+    expect((await excluir(id, {})).status).toBe(400);
+    expect((await repositorio.porId(id))!.excluido_em).toBeNull();
+
+    expect((await excluir(id)).status).toBe(303);
+    expect((await repositorio.porId(id))!.excluido_em).toBe(AGORA);
+    expect(await (await painel('/painel')).text()).not.toContain('Mercado Excluível');
+    expect(await (await painel('/painel?situacao=excluido')).text()).toContain('Mercado Excluível');
+
+    const detalhe = await (await painel(`/painel/instalacao/${id}`)).text();
+    expect(detalhe).toContain('Restaurar mercado');
+    expect(detalhe).not.toContain('Estender prazo');
+    const recusada = await painel(`/painel/instalacao/${id}/pagar`, formulario({ expiraEm: '' }));
+    expect(recusada.status).toBe(400);
+    expect(await recusada.text()).toContain('Restaure o mercado antes');
+    for (const caminho of ['excluir', 'liberar-maquina']) {
+      expect(await (await painel(`/painel/instalacao/${id}/${caminho}`)).text()).toContain('class="aviso erro"');
+    }
+
+    expect((await painel(`/painel/instalacao/${id}/restaurar`, formulario())).status).toBe(303);
+    expect((await repositorio.porId(id))!.excluido_em).toBeNull();
+    expect((await painel(`/painel/instalacao/${id}/restaurar`, formulario())).status).toBe(400);
+    expect((await repositorio.eventos(id)).map((e) => e.acao))
+      .toEqual(['CADASTRO_RESTAURADO', 'EXCLUIDA', 'TESTE_INICIADO']);
+  });
+
+  it('agenda a desativação e permite cancelar', async () => {
+    const id = await instalar('910000000002', 'c2');
+    const repositorio = new Repositorio(ENV.DB);
+    const passado = await excluir(id, { confirmar: 'sim', quando: '2026-12-01' });
+    expect(passado.status).toBe(400);
+    expect(await passado.text()).toContain('não pode estar no passado');
+
+    expect((await excluir(id, { confirmar: 'sim', quando: '2026-12-20' })).status).toBe(303);
+    expect((await repositorio.porId(id))!.excluido_em).toBe(Date.parse('2026-12-20T23:59:59-03:00') / 1000);
+    const detalhe = await (await painel(`/painel/instalacao/${id}`)).text();
+    expect(detalhe).toContain('Desativa em 20/12/2026');
+    expect(detalhe).toContain('Cancelar agendamento');
+    expect(detalhe).toContain('Estender prazo');
+    expect(await (await painel('/painel?situacao=agendada')).text()).toContain(`/painel/instalacao/${id}`);
+
+    await painel(`/painel/instalacao/${id}/restaurar`, formulario());
+    expect((await repositorio.porId(id))!.excluido_em).toBeNull();
+    expect((await repositorio.eventos(id)).slice(0, 2).map((e) => e.acao))
+      .toEqual(['EXCLUSAO_CANCELADA', 'EXCLUSAO_AGENDADA']);
+  });
+
+  it('recusa exclusão vinda de outra origem', async () => {
+    const id = await instalar('910000000003', 'c3');
+    const resposta = await painel(`/painel/instalacao/${id}/excluir`,
+      formulario({ confirmar: 'sim' }, 'https://malicioso.test'));
+    expect(resposta.status).toBe(403);
+    expect((await new Repositorio(ENV.DB).porId(id))!.excluido_em).toBeNull();
+  });
+});
+
+describe('busca e gráficos', () => {
+  it('filtra a tabela e o ranking pela busca e preserva os filtros nos links', async () => {
+    const padaria = await instalar('920000000001', 'c4');
+    const acougue = await instalar('920000000002', 'c5');
+    const repositorio = new Repositorio(ENV.DB);
+    await repositorio.atualizar(padaria, { nome_mercado: 'Padaria Central' });
+    await repositorio.atualizar(acougue, { nome_mercado: 'Açougue Norte' });
+    await repositorio.registrarUso(padaria, [{ dia: '2026-12-03', logins: 7 }]);
+
+    const todos = await (await painel('/painel')).text();
+    expect(todos).toContain('Logins · últimos 30 dias');
+    expect(todos).toContain('<strong>7 logins</strong>em todos os mercados');
+    expect(todos).toContain('sem dados');
+    expect(todos).not.toContain('<script');
+
+    const html = await (await painel('/painel?q=acougue&periodo=mes')).text();
+    expect(html).toContain('Açougue Norte');
+    expect(html).not.toContain('Padaria Central');
+    expect(html).toContain('<strong>0 logins</strong>nos mercados da busca');
+    expect(html).toContain('Logins · últimos 12 meses');
+    expect(html).toContain('href="/painel?q=acougue&#38;periodo=semana#uso"');
+    expect(html).toContain('<input type="hidden" name="periodo" value="mes">');
+
+    expect(await (await painel('/painel?q=%3Cinexistente%3E')).text()).toContain('Nenhum mercado encontrado.');
+  });
+
+  it('mostra o gráfico do mercado no detalhe', async () => {
+    const id = await instalar('920000000003', 'c6');
+    expect(await (await painel(`/painel/instalacao/${id}`)).text()).toContain('ainda não enviou nenhum login');
+    await new Repositorio(ENV.DB).registrarUso(id, [{ dia: '2026-12-02', logins: 3 }]);
+    const html = await (await painel(`/painel/instalacao/${id}?periodo=semana&de=2026-12-01`)).text();
+    expect(html).toContain('Logins · últimas 12 semanas');
+    expect(html).toContain('<strong>3 logins</strong>no período');
+    expect(html).toContain('30/11 a 06/12: 3 logins');
+    expect(html).toContain(`href="/painel/instalacao/${id}?de=2026-12-01#uso"`);
+    expect(html).toContain('<input type="hidden" name="periodo" value="semana">');
+  });
+});

@@ -7,7 +7,10 @@ import br.com.mercado.precificacao.core.usecase.AtivarTesteUseCase;
 import br.com.mercado.precificacao.core.usecase.ConfirmarLicencaNoLoginUseCase;
 import br.com.mercado.precificacao.core.usecase.ConsultarStatusLicencaUseCase;
 import br.com.mercado.precificacao.core.usecase.ExigirLicencaAtivaUseCase;
+import br.com.mercado.precificacao.core.usecase.RegistrarLoginUseCase;
 import br.com.mercado.precificacao.core.usecase.RenovarLicencaUseCase;
+import br.com.mercado.precificacao.port.input.RegistrarLoginInputPort;
+import br.com.mercado.precificacao.port.output.RegistroUsoOutputPort;
 import br.com.mercado.precificacao.port.input.AtivarTesteInputPort;
 import br.com.mercado.precificacao.port.input.ConfirmarLicencaNoLoginInputPort;
 import br.com.mercado.precificacao.port.input.ConsultarStatusLicencaInputPort;
@@ -274,10 +277,16 @@ public class BeanConfiguration {
             ArmazenamentoLicencaOutputPort armazenamentoLicencaOutputPort,
             IdentificacaoMaquinaOutputPort identificacaoMaquinaOutputPort,
             ServidorLicencaOutputPort servidorLicencaOutputPort,
+            RegistroUsoOutputPort registroUsoOutputPort,
             LicencaService licencaService,
             Clock clock) {
         return new RenovarLicencaUseCase(armazenamentoLicencaOutputPort, identificacaoMaquinaOutputPort,
-                servidorLicencaOutputPort, licencaService, clock);
+                servidorLicencaOutputPort, registroUsoOutputPort, licencaService, clock);
+    }
+
+    @Bean
+    RegistrarLoginInputPort registrarLoginInputPort(RegistroUsoOutputPort registroUsoOutputPort, Clock clock) {
+        return new RegistrarLoginUseCase(registroUsoOutputPort, clock);
     }
 
     /**
