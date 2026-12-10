@@ -1,6 +1,7 @@
 package br.com.mercado.precificacao.core.usecase;
 
 import br.com.mercado.precificacao.core.exception.CredenciaisInvalidasException;
+import br.com.mercado.precificacao.core.exception.PrecoAlteradoException;
 import br.com.mercado.precificacao.core.exception.PrecoInvalidoException;
 import br.com.mercado.precificacao.core.exception.ProdutoNaoEncontradoException;
 import br.com.mercado.precificacao.core.model.AcaoLog;
@@ -64,7 +65,7 @@ class AtualizarPrecoProdutoUseCaseTest {
         when(atualizarPrecoProdutoOutputPort.atualizarPreco(15L, new BigDecimal("10.50"))).thenReturn(true);
 
         // Act
-        useCase.executar("Maria", "1234", 15L, new BigDecimal("10.5"));
+        useCase.executar("Maria", "1234", 15L, new BigDecimal("10.5"), null);
 
         // Assert
         verify(atualizarPrecoProdutoOutputPort).atualizarPreco(15L, new BigDecimal("10.50"));
@@ -81,13 +82,40 @@ class AtualizarPrecoProdutoUseCaseTest {
     }
 
     @Test
+    void deveAtualizarQuandoOPrecoExibidoAindaForOGravado() {
+        // Arrange
+        when(buscarProdutoOutputPort.buscarPorIdBloqueando(15L)).thenReturn(Optional.of(produto("9.50")));
+        when(atualizarPrecoProdutoOutputPort.atualizarPreco(15L, new BigDecimal("10.50"))).thenReturn(true);
+
+        // Act: 9.5 e 9.50 são o mesmo preço
+        useCase.executar("Maria", "1234", 15L, new BigDecimal("10.50"), new BigDecimal("9.5"));
+
+        // Assert
+        verify(atualizarPrecoProdutoOutputPort).atualizarPreco(15L, new BigDecimal("10.50"));
+        assertThat(logsRegistrados()).singleElement().extracting(LogAlteracao::valorAntigo).isEqualTo("9.50");
+    }
+
+    @Test
+    void naoDeveGravarNadaQuandoOPrecoMudouDesdeQueFoiExibido() {
+        // Arrange: o app exibia 9.50, mas outra pessoa já gravou 12.00
+        when(buscarProdutoOutputPort.buscarPorIdBloqueando(15L)).thenReturn(Optional.of(produto("12.00")));
+
+        // Act / Assert
+        assertThatThrownBy(() -> useCase.executar("Maria", "1234", 15L, new BigDecimal("10.50"),
+                new BigDecimal("9.50")))
+                .isInstanceOf(PrecoAlteradoException.class);
+        verify(atualizarPrecoProdutoOutputPort, never()).atualizarPreco(any(), any());
+        verifyNoInteractions(registrarLogAlteracaoOutputPort);
+    }
+
+    @Test
     void naoDeveGerarLinhaDeLogQuandoPrecoNaoMudou() {
         // Arrange
         when(buscarProdutoOutputPort.buscarPorIdBloqueando(15L)).thenReturn(Optional.of(produto("9.50")));
         when(atualizarPrecoProdutoOutputPort.atualizarPreco(15L, new BigDecimal("9.50"))).thenReturn(true);
 
         // Act
-        useCase.executar("Maria", "1234", 15L, new BigDecimal("9.5"));
+        useCase.executar("Maria", "1234", 15L, new BigDecimal("9.5"), null);
 
         // Assert
         assertThat(logsRegistrados()).isEmpty();
@@ -99,7 +127,7 @@ class AtualizarPrecoProdutoUseCaseTest {
         when(buscarProdutoOutputPort.buscarPorIdBloqueando(15L)).thenReturn(Optional.empty());
 
         // Act / Assert
-        assertThatThrownBy(() -> useCase.executar("Maria", "1234", 15L, BigDecimal.ONE))
+        assertThatThrownBy(() -> useCase.executar("Maria", "1234", 15L, BigDecimal.ONE, null))
                 .isInstanceOf(ProdutoNaoEncontradoException.class);
         verify(atualizarPrecoProdutoOutputPort, never()).atualizarPreco(any(), any());
         verifyNoInteractions(registrarLogAlteracaoOutputPort);
@@ -112,7 +140,7 @@ class AtualizarPrecoProdutoUseCaseTest {
         when(atualizarPrecoProdutoOutputPort.atualizarPreco(15L, new BigDecimal("1.00"))).thenReturn(false);
 
         // Act / Assert
-        assertThatThrownBy(() -> useCase.executar("Maria", "1234", 15L, BigDecimal.ONE))
+        assertThatThrownBy(() -> useCase.executar("Maria", "1234", 15L, BigDecimal.ONE, null))
                 .isInstanceOf(ProdutoNaoEncontradoException.class);
         verifyNoInteractions(registrarLogAlteracaoOutputPort);
     }
@@ -125,7 +153,7 @@ class AtualizarPrecoProdutoUseCaseTest {
         doThrow(new IllegalStateException("falha no log")).when(registrarLogAlteracaoOutputPort).registrar(any());
 
         // Act / Assert
-        assertThatThrownBy(() -> useCase.executar("Maria", "1234", 15L, BigDecimal.TEN))
+        assertThatThrownBy(() -> useCase.executar("Maria", "1234", 15L, BigDecimal.TEN, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -135,7 +163,7 @@ class AtualizarPrecoProdutoUseCaseTest {
         when(autenticarUsuarioInputPort.executar("Maria", "errada")).thenThrow(new CredenciaisInvalidasException());
 
         // Act / Assert
-        assertThatThrownBy(() -> useCase.executar("Maria", "errada", 15L, BigDecimal.ONE))
+        assertThatThrownBy(() -> useCase.executar("Maria", "errada", 15L, BigDecimal.ONE, null))
                 .isInstanceOf(CredenciaisInvalidasException.class);
         verifyNoInteractions(buscarProdutoOutputPort, atualizarPrecoProdutoOutputPort,
                 registrarLogAlteracaoOutputPort);
@@ -144,13 +172,13 @@ class AtualizarPrecoProdutoUseCaseTest {
     @Test
     void deveRejeitarIdOuPrecoInvalidoSemTocarNoBanco() {
         // Act / Assert
-        assertThatThrownBy(() -> useCase.executar("Maria", "1234", null, BigDecimal.ONE))
+        assertThatThrownBy(() -> useCase.executar("Maria", "1234", null, BigDecimal.ONE, null))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> useCase.executar("Maria", "1234", 0L, BigDecimal.ONE))
+        assertThatThrownBy(() -> useCase.executar("Maria", "1234", 0L, BigDecimal.ONE, null))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> useCase.executar("Maria", "1234", 1L, null))
+        assertThatThrownBy(() -> useCase.executar("Maria", "1234", 1L, null, null))
                 .isInstanceOf(PrecoInvalidoException.class);
-        assertThatThrownBy(() -> useCase.executar("Maria", "1234", 1L, BigDecimal.ZERO))
+        assertThatThrownBy(() -> useCase.executar("Maria", "1234", 1L, BigDecimal.ZERO, null))
                 .isInstanceOf(PrecoInvalidoException.class);
         verifyNoInteractions(buscarProdutoOutputPort, atualizarPrecoProdutoOutputPort,
                 registrarLogAlteracaoOutputPort);

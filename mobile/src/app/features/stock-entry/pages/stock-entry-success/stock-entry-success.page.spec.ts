@@ -25,7 +25,7 @@ describe('StockEntrySuccessPage', () => {
 
     const text = fixture.nativeElement.textContent as string;
     for (const expected of ['Entrada registrada com sucesso!', 'Produto', '00123',
-      '18.5 UN', '31 UN', 'Estoque anterior', 'Novo custo']) {
+      '18,5 UN', '31 UN', 'Estoque anterior', 'Novo custo']) {
       expect(text).toContain(expected);
     }
   });

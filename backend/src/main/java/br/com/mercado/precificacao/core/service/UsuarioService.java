@@ -40,6 +40,10 @@ public final class UsuarioService {
         if (senha.length() > SENHA_MAXIMA) {
             throw new UsuarioInvalidoException("A senha deve ter no máximo 10 caracteres.");
         }
+        // SENHA é CHAR no legado: espaços no fim somem ao gravar, e o login exige a senha exata.
+        if (!senha.equals(senha.strip())) {
+            throw new UsuarioInvalidoException("A senha não pode começar nem terminar com espaço.");
+        }
         validarCaracteres(senha, "A senha");
         return senha;
     }

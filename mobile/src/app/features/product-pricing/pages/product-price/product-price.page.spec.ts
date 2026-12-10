@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, NavigationEnd, Router } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular/standalone';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { AppError } from '../../../../core/http/app-error';
 import { ProdutoApiService } from '../../data-access/produto-api.service';
 import type { ProdutoResponse } from '../../models/produto-response';
@@ -44,7 +44,7 @@ describe('ProductPricePage', () => {
   it('consulta usando o código da rota e encerra loading', () => {
     const fixture = TestBed.createComponent(ProductPricePage);
     fixture.detectChanges();
-    expect(api.buscarPorCodigo).toHaveBeenCalledWith('00123');
+    expect(api.buscarPorCodigo).toHaveBeenCalledWith('00123', undefined);
     expect(fixture.componentInstance.product()?.id).toBe(15);
     expect(fixture.componentInstance.loading()).toBeFalse();
   });
@@ -54,7 +54,7 @@ describe('ProductPricePage', () => {
     page.ngOnInit();
     page.form.controls.novoPreco.setValue('10,50');
     page.save();
-    expect(api.atualizarPreco).toHaveBeenCalledOnceWith(15, 10.5);
+    expect(api.atualizarPreco).toHaveBeenCalledOnceWith(15, 10.5, 9.5);
     expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/sucesso');
   });
 
@@ -173,6 +173,58 @@ describe('ProductPricePage', () => {
     expect(page.form.controls.novoPreco.value).toBe('');
     page.formatPrice('1234567890123');
     expect(page.form.controls.novoPreco.value).toBe('12345678,90');
+  });
+
+  it('quando outra pessoa mudou o preço, mostra o aviso e o preço atual sem apagar o valor digitado', () => {
+    api.atualizarPreco.and.returnValue(throwError(() => new AppError(409,
+      'O preço deste produto foi alterado por outra pessoa enquanto você editava.', 'PRECO_ALTERADO')));
+    const page = TestBed.createComponent(ProductPricePage).componentInstance;
+    page.ngOnInit();
+    api.buscarPorCodigo.and.returnValue(of({ ...product, precoVenda: 12 }));
+    page.form.controls.novoPreco.setValue('10,50');
+
+    page.save();
+
+    expect(api.buscarPorCodigo).toHaveBeenCalledWith('00123', 15);
+    expect(page.product()?.precoVenda).toBe(12);
+    expect(page.form.controls.novoPreco.value).toBe('10,50');
+    expect(page.errorMessage()).toContain('alterado por outra pessoa');
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('no sucesso, o preço anterior é o preço exibido (confirmado pela API)', () => {
+    const page = TestBed.createComponent(ProductPricePage).componentInstance;
+    page.ngOnInit();
+    api.buscarPorCodigo.and.returnValue(of({ ...product, precoVenda: 12 }));
+    api.atualizarPreco.and.returnValue(throwError(() => new AppError(409, 'Alterado.', 'PRECO_ALTERADO')));
+    page.form.controls.novoPreco.setValue('10,50');
+    page.save();
+
+    api.atualizarPreco.and.returnValue(of(undefined));
+    page.save();
+
+    expect(api.atualizarPreco.calls.mostRecent().args).toEqual([15, 10.5, 12]);
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/sucesso');
+  });
+
+  it('mostra os candidatos quando o código está ligado a mais de um produto e abre o escolhido', () => {
+    const other = { ...product, id: 16, descricao: 'Outro produto' };
+    api.buscarPorCodigo.and.returnValue(throwError(() => new AppError(409, 'Vários produtos.', 'PRODUTO_AMBIGUO',
+      { code: 'PRODUTO_AMBIGUO', produtos: [product, other] })));
+    const fixture = TestBed.createComponent(ProductPricePage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+
+    expect(page.candidates()?.map((candidate) => candidate.id)).toEqual([15, 16]);
+    expect(page.errorMessage()).toBe('');
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('app-product-choice .option').length).toBe(2);
+
+    api.buscarPorCodigo.and.returnValue(of(other));
+    page.choose(other);
+
+    expect(api.buscarPorCodigo).toHaveBeenCalledWith('00123', 16);
+    expect(page.candidates()).toBeNull();
+    expect(page.product()?.id).toBe(16);
   });
 
   it('cancela e volta ao scanner', () => {

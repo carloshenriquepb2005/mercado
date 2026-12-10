@@ -156,6 +156,8 @@ CODIGO_SIMILAR    varchar(13)
 CODIGO_PRODUTO    varchar(13)
 ```
 
+A busca por código (`GET /api/produtos/{ean}`) procura primeiro em `produtos.CODIGO_PRODUTO` e, sem resultado, nos códigos principais ligados ao código em `produtos_similares`. Como nenhum dos índices é único, um mesmo código pode levar a **mais de um produto** (ex.: um código similar ligado a dois principais). O app **nunca escolhe sozinho**: a API retorna `409` `PRODUTO_AMBIGUO` com a lista dos candidatos (ordenada por descrição e ID, sem repetição), o atendente escolhe o produto e o app repete a busca com `?produtoId=`, aceito somente se o ID estiver entre os candidatos do código. A correção do cadastro continua sendo feita no sistema principal.
+
 ---
 
 # 15. Feature — Entrada no Estoque
@@ -182,7 +184,7 @@ CODIGO_PRODUTO    varchar(13)
 
 ## 15.3 Regras de negócio (somente em UseCase e Service)
 
-- `quantidade`: obrigatória, maior que zero, no máximo 3 casas decimais e no máximo `9999999.999` (`decimal(10,3)`).
+- `quantidade`: obrigatória, maior que zero, no máximo 3 casas decimais e no máximo `9999999.999` (`decimal(10,3)`). No app, o campo usa máscara com **3 casas decimais para todos os produtos**, independentemente da unidade (ex.: digitar `12500` resulta em `12,500`). Estoques e quantidades são exibidos no formato pt-BR (vírgula decimal, de 0 a 3 casas).
 - `precoCusto`: obrigatório, maior que zero, no máximo 2 casas decimais e no máximo `99999999.99` (`decimal(10,2)`).
 - `dataVencimento`: opcional. Se informada, deve ser uma data válida no formato `yyyy-MM-dd`; texto vazio é tratado como "não informada". Não há restrição de data passada ou futura.
 - `ESTOQUE_ATUAL` nulo é tratado como `0` no incremento.
@@ -213,7 +215,7 @@ Body: { "quantidade": 12.500, "precoCusto": 7.35, "dataVencimento": "2027-03-15"
 Não existe tabela de idempotência e não é permitido criá-la. Para evitar somar a mesma entrada duas vezes:
 
 - o botão de salvar fica desabilitado durante o envio;
-- após erro **sem resposta HTTP de sucesso** (rede, timeout, `503`, `500`), o app **recarrega o produto** com as informações atualizadas, exibe o estoque e o custo atuais, limpa o campo de quantidade e exige nova confirmação do atendente antes de permitir novo envio;
+- após erro **sem resposta HTTP de sucesso** (rede, timeout, `503`, `500`), o app **recarrega o produto** com as informações atualizadas, exibe o estoque e o custo atuais, limpa o campo de quantidade e exige nova confirmação do atendente antes de permitir novo envio. Enquanto a recarga não acontece, o app avisa: "Não foi possível confirmar se a entrada foi registrada. Confira o estoque atual antes de registrar novamente."; quando a recarga dá certo, a mensagem de erro é retirada;
 - o app nunca reenvia automaticamente.
 
 ## 15.6 Fora de escopo desta feature
@@ -230,9 +232,10 @@ Não existe tabela de idempotência e não é permitido criá-la. Para evitar so
 1. Na **Home**, usuários logados com `PERFIL = 3` veem o card **Usuários**, que substitui o antigo card "Configurações" (a reconfiguração do servidor continua no **Menu**, pelo botão inferior). Para os demais perfis o card não aparece e a rota `/usuarios` redireciona para `/home`.
 2. Ao tocar no card, o app pede a **senha do caixa** (mesmo modal da Configuração do servidor) e abre `/usuarios`.
 3. A tela mostra, de cima para baixo: o botão **"Novo usuário"** (destacado, na largura da tela), a busca por nome, **filtros rápidos por perfil** ("Todos" e um chip por perfil de `perfil_acesso`, com a quantidade; tocar no chip ativo remove o filtro) e a **tabela** com todos os usuários (nome e perfil), ordenada por nome. A tabela é **paginada de 20 em 20 quando o filtro atual tem mais de 20 usuários**; busca e filtro voltam à primeira página. O usuário logado aparece com "(você)". O selo de perfil tem cor própria para o gerencial (`PERFIL = 2`, azul intermediário) e o administrador (`PERFIL = 3`, azul-escuro); os demais usam cinza.
-4. **"Novo usuário"** abre uma folha inferior com o formulário em modo cadastro: **nome**, **senha** e **perfil** (combobox preenchida com `perfil_acesso`), todos obrigatórios.
-5. **Tocar numa linha** abre a **mesma folha** em modo edição: nome somente leitura, **senha** opcional (vazia mantém a atual) e **perfil**. O botão só habilita quando algo mudou. Na própria linha do administrador, o perfil fica desabilitado.
-6. Ao salvar, a folha fecha, a lista é recarregada da API e o app exibe o aviso de sucesso. Erros aparecem dentro da folha.
+4. **"Novo usuário"** abre uma folha inferior com o formulário em modo cadastro: **nome**, **senha**, **confirmar senha** e **perfil** (combobox preenchida com `perfil_acesso`), todos obrigatórios.
+5. **Tocar numa linha** abre a **mesma folha** em modo edição: nome somente leitura, **senha** opcional (vazia mantém a atual) e **perfil**. Quando uma nova senha é digitada, aparece o campo **confirmar nova senha**. O botão só habilita quando algo mudou. Na própria linha do administrador, o perfil fica desabilitado.
+6. A senha e a confirmação precisam ser **idênticas** (inclusive maiúsculas e minúsculas); caso contrário o app mostra "As senhas não conferem." e não deixa salvar. A conferência é feita no app; a API recebe somente a senha.
+7. Ao salvar, a folha fecha, a lista é recarregada da API e o app exibe o aviso de sucesso. Depois de um **cadastro**, a lista vai para a página do novo usuário (limpando busca e filtro se o esconderem). Erros aparecem dentro da folha e somem quando o formulário é alterado.
 
 ## 16.2 Mapeamento do banco legado
 
@@ -305,7 +308,7 @@ Body: { "senha": "nova", "perfil": 2,
 
 1. Autentica o administrador (`administrador.username` + `administrador.password`) como no login. Falha: `401`.
 2. O administrador deve ter `PERFIL = 3`. Caso contrário: `403`.
-3. `nome`: obrigatório, com `trim` e **sempre convertido para maiúsculas** (antes das demais checagens, pois a conversão pode alterar o tamanho, como `ß` → `SS`, ou sair do latin1), no máximo 15 caracteres. `senha`: obrigatória (não pode ser só espaços), sem `trim`, no máximo 10 caracteres. Ambos somente com caracteres representáveis em latin1 (`windows-1252`). Falha: `400`.
+3. `nome`: obrigatório, com `trim` e **sempre convertido para maiúsculas** (antes das demais checagens, pois a conversão pode alterar o tamanho, como `ß` → `SS`, ou sair do latin1), no máximo 15 caracteres. `senha`: obrigatória (não pode ser só espaços), sem `trim`, **sem espaço no começo nem no fim** (a coluna `SENHA` é `CHAR(10)` e o banco descarta o espaço final ao gravar, o que impediria o login), no máximo 10 caracteres. Ambos somente com caracteres representáveis em latin1 (`windows-1252`). Falha: `400`.
 4. `perfil` deve existir em `perfil_acesso`. Falha: `400`.
 5. O `nome` não pode existir em `usuarios`, sem diferenciar maiúsculas de minúsculas. Falha: `409`. A checagem e o `INSERT` não são atômicos porque não é permitido criar índice único; o risco é aceito.
 6. Grava o usuário e devolve `codigo`, `nome` e `perfil`.
@@ -314,7 +317,8 @@ Body: { "senha": "nova", "perfil": 2,
 
 - A senha do administrador fica **somente em memória** no app (nunca em `sessionStorage`/`localStorage`) e é descartada no logout. Sessão restaurada sem a senha em memória exige novo login.
 - A senha continua em texto puro (requisito atual) e a API continua sem token; a API revalida o administrador a cada cadastro, edição e listagem.
-- Se o administrador troca a própria senha, o app atualiza a senha mantida em memória. Se a senha ou o perfil de **outro** administrador for alterado, a sessão dele fica defasada: a próxima chamada recebe `401`/`403` e o app pede novo login.
+- A **senha é comparada de forma exata** no login, na revalidação das credenciais e na senha do caixa (`BINARY`, diferencia maiúsculas, minúsculas e acentos). O **nome** do usuário continua sem diferenciar maiúsculas de minúsculas, pois é gravado sempre em maiúsculas. A consulta de autenticação não seleciona a coluna `SENHA`.
+- Se o administrador troca a própria senha, o app atualiza a senha mantida em memória. Se a senha ou o perfil de **outro** administrador for alterado, a sessão dele fica defasada: a próxima chamada recebe `401`/`403` e o app pede novo login. Qualquer `401` numa chamada feita com as credenciais da sessão (alteração de preço, entrada no estoque, logs, usuários) encerra a sessão e leva à tela de login com o aviso "Sua sessão expirou ou sua senha foi alterada. Entre novamente.".
 - Log em `info` apenas de `codigo`, `perfil` (e, na edição, `senhaAlterada=true|false`). Nunca registrar senha (própria ou do administrador).
 - O mesmo modelo de credenciais no corpo, revalidadas a cada chamada, vale para a alteração de preço, a entrada no estoque e a consulta de logs (seção 17).
 
@@ -501,6 +505,19 @@ POST /api/licenca/sincronizar  → força a renovação agora; 200 (status) | 40
 
 - O JAR e o APK não são ofuscados. Quem altera o JAR consegue pular a verificação. As medidas acima fecham as fraudes por banco, arquivo, relógio e reinstalação.
 - Com a internet desligada e o relógio "congelado" entre a última emissão e o término, o aluguel de 7 dias não expira. Mitigações futuras: ofuscação, hash do JAR conferido na renovação e consulta do CNPJ na Receita antes de conceder o teste.
+
+---
+
+# 19. Concorrência e consistência
+
+O app é usado ao mesmo tempo por até cerca de 20 pessoas, além do sistema legado. Regras:
+
+- **Alteração de preço com conferência:** o app envia `precoAnterior` (o preço que o atendente via). Dentro da transação, com a linha bloqueada (`SELECT ... FOR UPDATE`), se `PRECO_UNITARIO` for diferente do preço exibido, nada é gravado e a API retorna `409` `PRECO_ALTERADO`. O app recarrega o preço atual, mantém o valor digitado e exige nova confirmação. Sem `precoAnterior` (versões antigas do app), a conferência não acontece. A comparação é numérica (`9.5` = `9.50`).
+- **Entrada no estoque:** incremento atômico no banco (seção 15.2), seguro com vendas e entradas simultâneas.
+- **Bloqueios:** cada conexão define `innodb_lock_wait_timeout = 5` (sessão). Se a linha do produto ficar bloqueada por mais tempo, a API responde `503` `REGISTRO_EM_USO` ("Este produto está sendo alterado em outro terminal. Tente novamente em instantes."), sem gravar nada.
+- **Pool de conexões:** Hikari com no máximo 10 conexões. Falha ao obter conexão ou abrir a transação responde `503` `BANCO_INDISPONIVEL`.
+- **Licença:** a renovação forçada (login e `POST /api/licenca/sincronizar`) é feita uma vez só quando chega ao mesmo tempo; quem chega depois aguarda o resultado da renovação em andamento. A gravação do arquivo da licença usa arquivo temporário exclusivo e troca atômica.
+- **Erros HTTP:** rota inexistente `404` `RECURSO_NAO_ENCONTRADO`, método não suportado `405` `METODO_NAO_SUPORTADO`, corpo em formato não suportado `415` `TIPO_NAO_SUPORTADO`; nunca `500` nesses casos.
 
 ---
 

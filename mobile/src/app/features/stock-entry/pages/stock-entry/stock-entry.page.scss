@@ -26,6 +26,8 @@ dl div {
 }
 dt { color: var(--app-on-surface-variant); font-size: 13px; }
 dd { margin: 0; overflow-wrap: anywhere; color: var(--app-on-surface); font-size: 14px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+/* O EAN não quebra no meio (telas estreitas com fonte grande): o rótulo é que encolhe. */
+dd.code { flex: none; overflow-wrap: normal; white-space: nowrap; }
 .unit-price, .current-cost { color: var(--app-brand-dark); }
 .stock-row { margin-top: 6px; border-top: 0; border-radius: var(--app-radius-md); background: var(--app-brand-softer); }
 .stock-row dd { color: var(--app-brand-dark); font-size: 16px; }

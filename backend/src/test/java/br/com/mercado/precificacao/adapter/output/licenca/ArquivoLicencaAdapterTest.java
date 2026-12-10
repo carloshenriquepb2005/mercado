@@ -8,11 +8,20 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ArquivoLicencaAdapterTest {
     @TempDir
@@ -32,6 +41,37 @@ class ArquivoLicencaAdapterTest {
         adapter.salvar(segunda);
         assertEquals(Optional.of(segunda), adapter.ler());
         assertFalse(Files.exists(arquivo.resolveSibling("licenca.dat.tmp")));
+    }
+
+    @Test
+    void gravacoesSimultaneasNaoDevemFalharNemDeixarTemporarios() throws Exception {
+        // Vários logins renovando ao mesmo tempo disputavam o mesmo licenca.dat.tmp (seção 18).
+        Path arquivo = pasta.resolve("licenca.dat");
+        ArquivoLicencaAdapter adapter = new ArquivoLicencaAdapter(arquivo);
+        ExecutorService threads = Executors.newFixedThreadPool(8);
+        CountDownLatch largada = new CountDownLatch(1);
+        try {
+            List<Future<?>> gravacoes = new ArrayList<>();
+            for (int i = 0; i < 40; i++) {
+                LicencaArmazenada licenca = new LicencaArmazenada("token." + i, Instant.ofEpochSecond(100 + i));
+                gravacoes.add(threads.submit(() -> {
+                    largada.await();
+                    adapter.salvar(licenca);
+                    return null;
+                }));
+            }
+            largada.countDown();
+            for (Future<?> gravacao : gravacoes) {
+                gravacao.get(10, TimeUnit.SECONDS);
+            }
+        } finally {
+            threads.shutdownNow();
+        }
+
+        assertTrue(adapter.ler().orElseThrow().token().startsWith("token."));
+        try (Stream<Path> arquivos = Files.list(pasta)) {
+            assertEquals(List.of(arquivo), arquivos.toList());
+        }
     }
 
     @Test

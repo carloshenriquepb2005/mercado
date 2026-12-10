@@ -15,6 +15,10 @@ public record AtualizarPrecoRequest(
         @Digits(integer = 8, fraction = 2, message = "O novo preço deve ter até oito dígitos inteiros e duas casas decimais.")
         BigDecimal novoPreco,
 
+        /** Preço exibido ao usuário quando ele abriu o produto; se o gravado for outro, a API responde 409. */
+        @Digits(integer = 8, fraction = 2, message = "O preço anterior deve ter até oito dígitos inteiros e duas casas decimais.")
+        BigDecimal precoAnterior,
+
         @NotNull(message = "Informe as credenciais do usuário.")
         @Valid
         CredenciaisUsuarioRequest usuario

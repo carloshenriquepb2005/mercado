@@ -110,7 +110,8 @@ export class UserManagementPage implements OnInit, ViewDidEnter, ViewWillLeave {
     this.backButtonSubscription = null;
   }
 
-  load(): void {
+  /** `focusCode`: depois de cadastrar, mostra a página da lista em que o novo usuário está. */
+  load(focusCode?: number): void {
     const credentials = this.session.adminCredentials();
     if (!credentials) {
       this.requireNewLogin();
@@ -125,6 +126,7 @@ export class UserManagementPage implements OnInit, ViewDidEnter, ViewWillLeave {
       next: ({ profiles, users }) => {
         this.profiles.set(profiles);
         this.users.set(users);
+        if (focusCode !== undefined) this.showUser(focusCode);
       },
       error: (error: unknown) => this.loadError.set(this.loadMessageFor(error))
     });
@@ -173,7 +175,17 @@ export class UserManagementPage implements OnInit, ViewDidEnter, ViewWillLeave {
     void this.notifications.show(
       event.created ? 'Usuário cadastrado com sucesso!' : 'Usuário atualizado com sucesso!',
       { color: 'success' });
-    this.load();
+    this.load(event.created ? event.user.codigo : undefined);
+  }
+
+  /** Vai para a página em que o usuário aparece, limpando a busca e o filtro se o esconderem. */
+  private showUser(code: number): void {
+    if (!this.filtered().some((user) => user.codigo === code)) {
+      this.query.set('');
+      this.profileFilter.set(null);
+    }
+    const index = this.filtered().findIndex((user) => user.codigo === code);
+    if (index >= 0) this.pageIndex.set(Math.floor(index / PAGE_SIZE));
   }
 
   requireNewLogin(): void {

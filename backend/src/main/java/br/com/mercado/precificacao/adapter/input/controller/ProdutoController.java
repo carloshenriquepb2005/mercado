@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @Validated
@@ -33,8 +34,9 @@ public class ProdutoController implements ProdutoControllerSwagger {
 
     @Override
     @GetMapping("/{ean}")
-    public ProdutoResponse buscar(@PathVariable String ean) {
-        return produtoInputMapper.toResponse(buscarProdutoInputPort.executar(ean));
+    public ProdutoResponse buscar(@PathVariable String ean,
+                                  @RequestParam(required = false) Long produtoId) {
+        return produtoInputMapper.toResponse(buscarProdutoInputPort.executar(ean, produtoId));
     }
 
     @Override
@@ -43,7 +45,8 @@ public class ProdutoController implements ProdutoControllerSwagger {
             @PathVariable Long id,
             @RequestBody AtualizarPrecoRequest request) {
         atualizarPrecoInputPort.executar(
-                request.usuario().username(), request.usuario().password(), id, request.novoPreco());
+                request.usuario().username(), request.usuario().password(), id, request.novoPreco(),
+                request.precoAnterior());
         return ResponseEntity.noContent().build();
     }
 }

@@ -2,6 +2,8 @@ import { HttpErrorResponse, type HttpInterceptorFn } from '@angular/common/http'
 import { inject, Injector } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
+import { USES_SESSION_CREDENTIALS } from '../auth/session-credentials.context';
+import { SESSION_EXPIRED_MESSAGE, SessionExpiryService } from '../auth/session-expiry.service';
 import { AppError } from './app-error';
 
 const messages: Readonly<Record<number, string>> = {
@@ -16,21 +18,28 @@ const messages: Readonly<Record<number, string>> = {
 };
 
 /**
- * Códigos cuja mensagem vem pronta do servidor para o usuário: os de licença e os dados inválidos
- * (400), que dizem exatamente qual campo corrigir, como "Informe um CNPJ válido.".
+ * Códigos cuja mensagem vem pronta do servidor para o usuário: os de licença, os dados inválidos
+ * (400), que dizem exatamente qual campo corrigir, como "Informe um CNPJ válido.", e os conflitos de
+ * produto e preço.
  */
 const SERVER_MESSAGE_CODES = new Set([
-  'LICENCA_INVALIDA', 'LICENCA_RECUSADA', 'SERVIDOR_LICENCA_INDISPONIVEL', 'DADOS_INVALIDOS'
+  'LICENCA_INVALIDA', 'LICENCA_RECUSADA', 'SERVIDOR_LICENCA_INDISPONIVEL', 'DADOS_INVALIDOS',
+  'PRODUTO_AMBIGUO', 'PRECO_ALTERADO', 'REGISTRO_EM_USO'
 ]);
 const LICENSE_ROUTE = '/licenca';
 
-function serverError(error: unknown): { code: string; message: string } | null {
-  if (!(error instanceof HttpErrorResponse)) return null;
+interface ServerErrorBody { code: string | null; message: string | null; body: unknown }
+
+function serverError(error: unknown): ServerErrorBody {
+  if (!(error instanceof HttpErrorResponse)) return { code: null, message: null, body: null };
   const body = error.error as { code?: unknown; message?: unknown } | null;
-  return body !== null && typeof body === 'object' && typeof body.code === 'string'
-    && SERVER_MESSAGE_CODES.has(body.code) && typeof body.message === 'string' && body.message.trim() !== ''
-    ? { code: body.code, message: body.message }
+  if (body === null || typeof body !== 'object') return { code: null, message: null, body: null };
+  const code = typeof body.code === 'string' ? body.code : null;
+  const message = code !== null && SERVER_MESSAGE_CODES.has(code)
+    && typeof body.message === 'string' && body.message.trim() !== ''
+    ? body.message
     : null;
+  return { code, message, body };
 }
 
 export const appErrorInterceptor: HttpInterceptorFn = (request, next) => {
@@ -40,12 +49,18 @@ export const appErrorInterceptor: HttpInterceptorFn = (request, next) => {
       if (error instanceof AppError) return throwError(() => error);
       const status = error instanceof HttpErrorResponse ? error.status : 500;
       const server = serverError(error);
-      if (server?.code === 'LICENCA_INVALIDA') {
+      if (server.code === 'LICENCA_INVALIDA') {
         // A licença do servidor está bloqueada: leva o usuário para a tela de licença.
         const router = injector.get(Router);
         if (!router.url.startsWith(LICENSE_ROUTE)) void router.navigateByUrl(LICENSE_ROUTE, { replaceUrl: true });
       }
-      return throwError(() => new AppError(status, server?.message ?? messages[status] ?? messages[500]));
+      if (status === 401 && request.context.get(USES_SESSION_CREDENTIALS)) {
+        // A senha guardada na sessão deixou de valer: encerra a sessão e volta ao login.
+        injector.get(SessionExpiryService).expire();
+        return throwError(() => new AppError(status, SESSION_EXPIRED_MESSAGE, server.code, server.body));
+      }
+      return throwError(() => new AppError(status, server.message ?? messages[status] ?? messages[500],
+        server.code, server.body));
     })
   );
 };

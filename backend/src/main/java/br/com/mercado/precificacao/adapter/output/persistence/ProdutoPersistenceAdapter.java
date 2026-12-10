@@ -15,6 +15,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 @Component
@@ -37,33 +39,42 @@ public class ProdutoPersistenceAdapter
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<Produto> buscarPorCodigoPrincipal(String codigoBarras) {
-        return produtoRepository.findByCodigoProduto(codigoBarras).map(mapper::toDomain);
+    public List<Produto> buscarPorCodigosPrincipais(Collection<String> codigosPrincipais) {
+        if (codigosPrincipais.isEmpty()) {
+            return List.of();
+        }
+        return produtoRepository.findAllByCodigoProdutoIn(codigosPrincipais).stream()
+                .map(mapper::toDomain)
+                .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<Produto> buscarPorId(Long id) {
-        return produtoRepository.findById(Math.toIntExact(id)).map(mapper::toDomain);
+        return idLegado(id).flatMap(produtoRepository::findById).map(mapper::toDomain);
     }
 
     @Override
     @Transactional
     public Optional<Produto> buscarPorIdBloqueando(Long id) {
-        return produtoRepository.buscarPorIdBloqueando(Math.toIntExact(id)).map(mapper::toDomain);
+        return idLegado(id).flatMap(produtoRepository::buscarPorIdBloqueando).map(mapper::toDomain);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<String> buscarCodigoPrincipal(String codigoSimilar) {
-        return similarRepository.buscarCodigoPrincipal(codigoSimilar);
+    public List<String> buscarCodigosPrincipais(String codigoSimilar) {
+        return similarRepository.buscarCodigosPrincipais(codigoSimilar);
     }
 
     @Override
     @Transactional
     public boolean atualizarPreco(Long produtoId, BigDecimal novoPreco) {
+        Optional<Integer> id = idLegado(produtoId);
+        if (id.isEmpty()) {
+            return false;
+        }
         log.info("Tentativa de atualização de preço para o produto id={}", produtoId);
-        int linhasAtualizadas = produtoRepository.atualizarPrecoPorId(Math.toIntExact(produtoId), novoPreco);
+        int linhasAtualizadas = produtoRepository.atualizarPrecoPorId(id.get(), novoPreco);
         if (linhasAtualizadas > 0) {
             log.info("Preço atualizado para o produto id={}", produtoId);
         }
@@ -73,7 +84,11 @@ public class ProdutoPersistenceAdapter
     @Override
     @Transactional
     public boolean registrarEntrada(Long produtoId, NovaEntradaEstoque entrada) {
-        int id = Math.toIntExact(produtoId);
+        Optional<Integer> idLegado = idLegado(produtoId);
+        if (idLegado.isEmpty()) {
+            return false;
+        }
+        int id = idLegado.get();
         int linhasAtualizadas = entrada.dataVencimento() == null
                 ? produtoRepository.registrarEntradaEstoque(id, entrada.quantidade(), entrada.precoCusto(),
                         entrada.dataAtualizacao(), entrada.limiteEstoque())
@@ -81,5 +96,10 @@ public class ProdutoPersistenceAdapter
                         entrada.precoCusto(), entrada.dataAtualizacao(), entrada.dataVencimento(),
                         entrada.limiteEstoque());
         return linhasAtualizadas > 0;
+    }
+
+    /** O ID de produtos é int no legado: um ID maior não existe (vira "produto não encontrado", e não erro 500). */
+    private static Optional<Integer> idLegado(Long id) {
+        return id == null || id <= 0 || id > Integer.MAX_VALUE ? Optional.empty() : Optional.of(id.intValue());
     }
 }

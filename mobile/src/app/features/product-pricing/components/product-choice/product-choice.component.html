@@ -1,0 +1,28 @@
+<section class="choice app-rise" aria-labelledby="product-choice-title">
+  <p class="eyebrow app-eyebrow">VÁRIOS PRODUTOS</p>
+  <h1 id="product-choice-title">Qual é o produto?</h1>
+  <p class="intro">O código <strong>{{ code() }}</strong> está ligado a mais de um produto. Toque no que corresponde à embalagem.</p>
+
+  <ul>
+    @for (product of products(); track product.id) {
+      <li>
+        <button type="button" class="option" (click)="chosen.emit(product)">
+          <app-product-symbol size="small" />
+          <span class="copy">
+            <strong>{{ product.descricao }}</strong>
+            <small>Cód. {{ product.codigoBarras }}</small>
+          </span>
+          <span class="price">
+            @if (product.precoVenda !== null) { {{ product.precoVenda | brlCurrency }} } @else { — }
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+
+  <p class="notice app-alert app-alert--warning" role="status">
+    Avise o responsável pelo cadastro para corrigir este código no sistema principal.
+  </p>
+
+  <button type="button" class="app-btn app-btn--ghost app-btn--block" (click)="cancelled.emit()">Voltar ao scanner</button>
+</section>

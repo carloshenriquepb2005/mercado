@@ -1,4 +1,4 @@
-import { maskPriceDigits, parseDecimal } from './price-mask.util';
+import { maskPriceDigits, maskQuantityDigits, parseDecimal } from './price-mask.util';
 
 describe('price-mask.util', () => {
   describe('maskPriceDigits', () => {
@@ -20,6 +20,22 @@ describe('price-mask.util', () => {
       expect(maskPriceDigits(undefined)).toBe('');
       expect(maskPriceDigits('000')).toBe('');
       expect(maskPriceDigits('abc')).toBe('');
+    });
+  });
+
+  describe('maskQuantityDigits', () => {
+    it('usa três casas fixas (gramas em produtos por KG)', () => {
+      expect(maskQuantityDigits('5')).toBe('0,005');
+      expect(maskQuantityDigits('642')).toBe('0,642');
+      expect(maskQuantityDigits('12642')).toBe('12,642');
+      expect(maskQuantityDigits('1000')).toBe('1,000');
+    });
+
+    it('limita a sete dígitos inteiros e ignora o que não é dígito', () => {
+      expect(maskQuantityDigits('99999999999')).toBe('9999999,999');
+      expect(maskQuantityDigits('12,5 KG')).toBe('0,125');
+      expect(maskQuantityDigits('')).toBe('');
+      expect(maskQuantityDigits('000')).toBe('');
     });
   });
 

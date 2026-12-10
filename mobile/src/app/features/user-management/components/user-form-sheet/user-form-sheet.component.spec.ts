@@ -59,13 +59,13 @@ describe('UserFormSheetComponent', () => {
       expect(sheet.canSubmit()).toBeFalse();
       expect(element.querySelector('.submit-button')?.textContent).toContain('Cadastrar usuário');
 
-      sheet.form.setValue({ nome: 'Maria', senha: '1234', perfil: 1 });
+      sheet.form.setValue({ nome: 'Maria', senha: '1234', confirmarSenha: '1234', perfil: 1 });
       expect(sheet.canSubmit()).toBeTrue();
     });
 
     it('cadastra com as credenciais do administrador e avisa o sucesso', () => {
       const { sheet, saved } = createSheet();
-      sheet.form.setValue({ nome: '  Maria ', senha: '1234', perfil: 1 });
+      sheet.form.setValue({ nome: '  Maria ', senha: '1234', confirmarSenha: '1234', perfil: 1 });
       sheet.save();
 
       expect(api.cadastrar).toHaveBeenCalledWith({
@@ -82,20 +82,63 @@ describe('UserFormSheetComponent', () => {
       expect(api.cadastrar).not.toHaveBeenCalled();
       expect(sheet.form.controls.nome.touched).toBeTrue();
 
-      sheet.form.setValue({ nome: '1234567890123456', senha: '12345678901', perfil: 1 });
+      sheet.form.setValue({ nome: '1234567890123456', senha: '12345678901', confirmarSenha: '12345678901', perfil: 1 });
       expect(sheet.form.controls.nome.hasError('maxlength')).toBeTrue();
       expect(sheet.form.controls.senha.hasError('maxlength')).toBeTrue();
 
-      sheet.form.setValue({ nome: 'Maria 😀', senha: '   ', perfil: 1 });
+      sheet.form.setValue({ nome: 'Maria 😀', senha: '   ', confirmarSenha: '   ', perfil: 1 });
       expect(sheet.form.controls.nome.hasError('latin1')).toBeTrue();
       expect(sheet.form.controls.senha.hasError('blank')).toBeTrue();
       sheet.save();
       expect(api.cadastrar).not.toHaveBeenCalled();
     });
 
+    it('exige a confirmação igual à senha antes de cadastrar', () => {
+      const { fixture, sheet } = createSheet();
+      const element = fixture.nativeElement as HTMLElement;
+      expect(element.querySelector('#user-password-confirmation')).not.toBeNull();
+
+      sheet.form.setValue({ nome: 'Maria', senha: 'Abc1', confirmarSenha: 'abc1', perfil: 1 });
+      sheet.form.controls.confirmarSenha.markAsTouched();
+      fixture.detectChanges();
+
+      expect(sheet.canSubmit()).toBeFalse();
+      expect(sheet.passwordMismatch()).toBeTrue();
+      expect(element.textContent).toContain('As senhas não conferem.');
+      sheet.save();
+      expect(api.cadastrar).not.toHaveBeenCalled();
+
+      sheet.form.controls.confirmarSenha.setValue('Abc1');
+      expect(sheet.canSubmit()).toBeTrue();
+      sheet.save();
+      expect(api.cadastrar).toHaveBeenCalledWith({ nome: 'Maria', senha: 'Abc1', perfil: 1, administrador: credentials });
+    });
+
+    it('recusa senha que começa ou termina com espaço', () => {
+      const { sheet } = createSheet();
+      for (const invalid of ['abc ', ' abc']) {
+        sheet.form.setValue({ nome: 'Maria', senha: invalid, confirmarSenha: invalid, perfil: 1 });
+        expect(sheet.form.controls.senha.hasError('edgeSpaces')).withContext(invalid).toBeTrue();
+        expect(sheet.canSubmit()).toBeFalse();
+      }
+      sheet.form.setValue({ nome: 'Maria', senha: 'a b', confirmarSenha: 'a b', perfil: 1 });
+      expect(sheet.canSubmit()).toBeTrue();
+    });
+
+    it('apaga o erro do servidor quando o usuário corrige o formulário', () => {
+      const { sheet } = createSheet();
+      sheet.form.setValue({ nome: 'Maria', senha: '1234', confirmarSenha: '1234', perfil: 1 });
+      api.cadastrar.and.returnValue(throwError(() => new AppError(409, 'x')));
+      sheet.save();
+      expect(sheet.errorMessage()).toBe('Já existe um usuário com este nome.');
+
+      sheet.form.controls.nome.setValue('Maria2');
+      expect(sheet.errorMessage()).toBe('');
+    });
+
     it('mostra erro por status e mantém o formulário preenchido', () => {
       const { sheet } = createSheet();
-      sheet.form.setValue({ nome: 'Maria', senha: '1234', perfil: 1 });
+      sheet.form.setValue({ nome: 'Maria', senha: '1234', confirmarSenha: '1234', perfil: 1 });
       const cases: [number, string][] = [
         [400, 'Confira o nome (até 15 caracteres), a senha (até 10) e o perfil informados.'],
         [401, 'Não foi possível validar o administrador. Entre novamente para continuar.'],
@@ -124,7 +167,7 @@ describe('UserFormSheetComponent', () => {
       expect(element.querySelector('h2')?.textContent).toContain('Editar usuário');
       expect(element.querySelector('.submit-button')?.textContent).toContain('Salvar alterações');
       expect(sheet.form.controls.nome.disabled).toBeTrue();
-      expect(sheet.form.getRawValue()).toEqual({ nome: 'ANA', senha: '', perfil: 1 });
+      expect(sheet.form.getRawValue()).toEqual({ nome: 'ANA', senha: '', confirmarSenha: '', perfil: 1 });
       expect(sheet.form.controls.perfil.enabled).toBeTrue();
       expect(sheet.canSubmit()).toBeFalse();
 
@@ -134,6 +177,25 @@ describe('UserFormSheetComponent', () => {
       expect(sheet.canSubmit()).toBeFalse();
 
       sheet.form.controls.senha.setValue('nova');
+      sheet.form.controls.confirmarSenha.setValue('nova');
+      expect(sheet.canSubmit()).toBeTrue();
+    });
+
+    it('só pede a confirmação quando uma nova senha é digitada, e exige que confira', () => {
+      const { fixture, sheet } = createSheet(ana);
+      const element = fixture.nativeElement as HTMLElement;
+      expect(element.querySelector('#user-password-confirmation')).toBeNull();
+
+      sheet.form.controls.senha.setValue('nova');
+      fixture.detectChanges();
+      expect(element.querySelector('#user-password-confirmation')).not.toBeNull();
+      expect(sheet.canSubmit()).toBeFalse();
+
+      sheet.form.controls.confirmarSenha.setValue('Nova');
+      expect(sheet.passwordMismatch()).toBeTrue();
+      expect(sheet.canSubmit()).toBeFalse();
+
+      sheet.form.controls.confirmarSenha.setValue('nova');
       expect(sheet.canSubmit()).toBeTrue();
     });
 
@@ -148,6 +210,7 @@ describe('UserFormSheetComponent', () => {
     it('envia senha e perfil pelo código do usuário', () => {
       const { sheet, saved } = createSheet(ana);
       sheet.form.controls.senha.setValue('nova');
+      sheet.form.controls.confirmarSenha.setValue('nova');
       sheet.form.controls.perfil.setValue(2);
       sheet.save();
 
@@ -179,6 +242,7 @@ describe('UserFormSheetComponent', () => {
 
       api.editar.and.returnValue(of({ codigo: 1, nome: 'ADMIN', perfil: 3 }));
       sheet.form.controls.senha.setValue('nova');
+      sheet.form.controls.confirmarSenha.setValue('nova');
       sheet.save();
 
       expect(api.editar).toHaveBeenCalledWith(1, { senha: 'nova', perfil: 3, administrador: credentials });
@@ -189,6 +253,7 @@ describe('UserFormSheetComponent', () => {
       const { sheet } = createSheet(ana, 1);
       expect(sheet.isSelf()).toBeFalse();
       sheet.form.controls.senha.setValue('nova');
+      sheet.form.controls.confirmarSenha.setValue('nova');
       sheet.save();
       expect(session.updateAdminPassword).not.toHaveBeenCalled();
     });
@@ -196,6 +261,7 @@ describe('UserFormSheetComponent', () => {
     it('mostra a mensagem de edição para falhas', () => {
       const { sheet } = createSheet(ana);
       sheet.form.controls.senha.setValue('nova');
+      sheet.form.controls.confirmarSenha.setValue('nova');
 
       api.editar.and.returnValue(throwError(() => new AppError(403, 'x')));
       sheet.save();
@@ -210,7 +276,7 @@ describe('UserFormSheetComponent', () => {
   it('avisa quando a senha do administrador não está mais em memória', () => {
     session.adminCredentials.and.returnValue(null);
     const { sheet, sessionExpired } = createSheet();
-    sheet.form.setValue({ nome: 'Maria', senha: '1234', perfil: 1 });
+    sheet.form.setValue({ nome: 'Maria', senha: '1234', confirmarSenha: '1234', perfil: 1 });
     sheet.save();
 
     expect(sessionExpired).toHaveBeenCalledTimes(1);

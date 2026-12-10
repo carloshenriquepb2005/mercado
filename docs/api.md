@@ -11,7 +11,7 @@ Corpo: `{ "username": "Carlos", "password": "senha" }`. Valida `username` contra
 
 Antes de autenticar, o login confirma a licença no servidor de licenças (espera no máximo 5 segundos; sem resposta, vale a licença atual). Se a licença foi bloqueada ou não está ativa, o login retorna `403` com `LICENCA_INVALIDA` e a mensagem da situação.
 
-O requisito atual usa comparação simples, sem hash. A senha não é devolvida pela API. Os únicos endpoints que gravam em `usuarios` são o cadastro (`POST /api/usuarios`) e a edição de senha e perfil (`PATCH /api/usuarios/{codigo}`), descritos abaixo; não existe endpoint para excluir usuários nem para alterar o nome.
+O requisito atual usa comparação simples, sem hash. O `username` é comparado sem diferenciar maiúsculas de minúsculas (os nomes são gravados em maiúsculas), mas a **senha é comparada de forma exata** (`BINARY`): maiúsculas, minúsculas, acentos e espaços precisam ser iguais aos cadastrados. A consulta não seleciona a coluna `SENHA`. A senha não é devolvida pela API. Os únicos endpoints que gravam em `usuarios` são o cadastro (`POST /api/usuarios`) e a edição de senha e perfil (`PATCH /api/usuarios/{codigo}`), descritos abaixo; não existe endpoint para excluir usuários nem para alterar o nome.
 
 ## `POST /api/usuarios`
 
@@ -20,7 +20,7 @@ Cadastra um usuário. Corpo: `{ "nome": "Maria", "senha": "1234", "perfil": 2, "
 A API **revalida o administrador a cada chamada**: autentica `administrador` como no login (`401` com `CREDENCIAIS_INVALIDAS` se inválido) e exige `PERFIL = 3` (`403` com `ACESSO_NEGADO` caso contrário). Em seguida valida os dados (`400` com `DADOS_INVALIDOS`):
 
 - `nome`: obrigatório, com `trim`, **sempre gravado em maiúsculas** (a resposta devolve o nome já em maiúsculas) e no máximo 15 caracteres, conferidos após a conversão;
-- `senha`: obrigatória, sem `trim` e não só espaços, no máximo 10 caracteres;
+- `senha`: obrigatória, sem `trim`, não só espaços, **sem espaço no começo nem no fim** (a coluna legada `SENHA` é `CHAR(10)` e descartaria o espaço final, impedindo o login), no máximo 10 caracteres;
 - `nome` e `senha` somente com caracteres representáveis em latin1 (`windows-1252`), pois o schema legado é `latin1`;
 - `perfil`: obrigatório e existente em `perfil_acesso`.
 
@@ -79,15 +79,19 @@ Valida a comunicação entre a API e o banco legado consultando internamente o u
 
 ## `POST /api/configuracoes/validar-senha-caixa`
 
-Corpo: `{ "senha": "1234" }`. Verifica somente para leitura se o valor existe em `senha.SENHA_CAIXA`. Retorna `204` quando válida, `400` para campo vazio ou maior que 10 caracteres e `401` com o código `SENHA_CAIXA_INVALIDA` quando não encontrada. A senha não é persistida nem devolvida.
+Corpo: `{ "senha": "1234" }`. Verifica somente para leitura se o valor existe em `senha.SENHA_CAIXA`, com comparação exata (`BINARY`, diferencia maiúsculas de minúsculas). Retorna `204` quando válida, `400` para campo vazio ou maior que 10 caracteres e `401` com o código `SENHA_CAIXA_INVALIDA` quando não encontrada. A senha não é persistida nem devolvida.
 
 ## `GET /api/produtos/{ean}`
 
 Retorna `200` com `id`, `codigoBarras`, `descricao`, `unidade`, `precoVenda`, `precoCusto`, `codigoNcm` e `estoqueAtual`. Os campos correspondem, respectivamente, a `ID`, `CODIGO_PRODUTO`, `DESCRICAO`, `UN`, `PRECO_UNITARIO`, `PRECO_CUSTO`, `CODIGO_NCM` e `ESTOQUE_ATUAL` da tabela legada `produtos`; `unidade`, `precoVenda`, `precoCusto`, `codigoNcm` e `estoqueAtual` podem ser nulos. A operação é somente leitura. Retorna `400` para código inválido e `404` quando principal/similar não forem encontrados.
 
+A busca procura primeiro em `produtos.CODIGO_PRODUTO`; sem resultado, procura em `produtos_similares` e carrega os produtos principais ligados ao código. Como nenhum dos dois índices é único, o código pode levar a **mais de um produto**: nesse caso a API retorna `409` com `PRODUTO_AMBIGUO` e a lista dos candidatos (ordenada por descrição) no campo `produtos`, no formato `{ timestamp, status, error, code, message, path, produtos: [ { id, codigoBarras, descricao, ... } ] }`. O app mostra a lista para o atendente escolher e repete a busca com o parâmetro opcional `?produtoId=<id>`, que só é aceito se o ID estiver entre os candidatos daquele código (caso contrário, `404`). ID fora do intervalo do legado (`int`) também retorna `404`.
+
 ## `PATCH /api/produtos/{id}`
 
-Corpo: `{ "novoPreco": 10.50, "usuario": { "username": "Maria", "password": "1234" } }`. Atualiza apenas `PRECO_UNITARIO` pelo ID e retorna `204`. `usuario` é obrigatório (qualquer perfil) e revalidado a cada chamada: credenciais inválidas retornam `401` com `CREDENCIAIS_INVALIDAS`; corpo sem `usuario`, ID ou preço inválidos retornam `400`; produto inexistente retorna `404`.
+Corpo: `{ "novoPreco": 10.50, "precoAnterior": 9.90, "usuario": { "username": "Maria", "password": "1234" } }`. Atualiza apenas `PRECO_UNITARIO` pelo ID e retorna `204`.
+
+`precoAnterior` é opcional e é o preço que o atendente via na tela. Com ele, a API bloqueia a linha (`SELECT ... FOR UPDATE`) e, se o preço gravado for diferente (outra pessoa alterou enquanto ele editava), não grava nada e retorna `409` com `PRECO_ALTERADO`; o app recarrega o preço atual e mantém o valor digitado para nova confirmação. Sem `precoAnterior` (versões antigas do app), a conferência não é feita. `usuario` é obrigatório (qualquer perfil) e revalidado a cada chamada: credenciais inválidas retornam `401` com `CREDENCIAIS_INVALIDAS`; corpo sem `usuario`, ID ou preço inválidos retornam `400`; produto inexistente retorna `404`.
 
 Na mesma transação do `UPDATE`, grava uma linha em `logs_alteracoes` (`ALTERACAO_PRECO_APP`, campo `PRECO_UNITARIO`, valores antigo e novo). Se o novo preço for igual ao atual, responde `204` mas não grava log. Se o log não puder ser gravado, a alteração é desfeita e a resposta é `503`. Ver `POST /api/logs-alteracoes/consulta`.
 
@@ -115,4 +119,4 @@ Histórico pessoal: devolve somente as alterações feitas pelo próprio usuári
 
 Retorna `200` no mesmo formato de `POST /api/logs-alteracoes/consulta`, ordenado por `DATA_HORA` e `ID` decrescentes (página a partir de `0`; `tamanho` padrão `20`, máximo `50`). Corpo sem `usuario`, filtros inválidos, página negativa ou tamanho fora de 1–50 retornam `400`; credenciais inválidas retornam `401` com `CREDENCIAIS_INVALIDAS`; banco indisponível retorna `503`. Somente leitura de `logs_alteracoes`.
 
-Erros seguem o contrato `timestamp`, `status`, `error`, `code`, `message` e `path`. Indisponibilidade de banco retorna `503`. A documentação interativa fica em `/swagger-ui.html`.
+Erros seguem o contrato `timestamp`, `status`, `error`, `code`, `message` e `path`. Indisponibilidade de banco (inclusive falha ao abrir a transação ou pool de conexões esgotado) retorna `503` com `BANCO_INDISPONIVEL`. Se o produto estiver bloqueado por outra gravação por mais de 5 segundos (`innodb_lock_wait_timeout` da sessão), a resposta é `503` com `REGISTRO_EM_USO`. Rota inexistente retorna `404` `RECURSO_NAO_ENCONTRADO`, método HTTP não suportado retorna `405` `METODO_NAO_SUPORTADO` e corpo em formato não suportado retorna `415` `TIPO_NAO_SUPORTADO` (nunca `500`). A documentação interativa fica em `/swagger-ui.html`.

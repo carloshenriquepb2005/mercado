@@ -10,7 +10,19 @@ import java.util.List;
 import java.util.Optional;
 
 public interface UsuarioJpaRepository extends JpaRepository<UsuarioJpaEntity, Long> {
-    Optional<UsuarioJpaEntity> findFirstByNomeAndSenha(String nome, String senha);
+    /**
+     * Login. A collation do legado (latin1_swedish_ci) faria a senha valer sem diferenciar maiúsculas e
+     * minúsculas e ignorando espaços no fim; a comparação binária (bytes em latin1) exige a senha exata.
+     * O nome continua sem diferenciar maiúsculas (é gravado sempre em maiúsculas). SENHA não é selecionada.
+     */
+    @Query(value = """
+            SELECT u.CODIGO AS codigo, u.NOME AS nome, u.PERFIL AS perfil
+              FROM usuarios u
+             WHERE u.NOME = :nome
+               AND BINARY u.SENHA = BINARY CONVERT(:senha USING latin1)
+             LIMIT 1
+            """, nativeQuery = true)
+    Optional<UsuarioResumo> buscarPorNomeESenhaExata(@Param("nome") String nome, @Param("senha") String senha);
 
     boolean existsByNomeIgnoreCase(String nome);
 

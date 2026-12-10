@@ -37,13 +37,13 @@ class UsuarioPersistenceAdapterTest {
 
     @Test
     void deveBuscarPorNomeESenhaSemExporSenha() {
-        when(repository.findFirstByNomeAndSenha("Carlos", "123"))
-                .thenReturn(Optional.of(new UsuarioJpaEntity(7L, "Carlos", "123", 3)));
+        when(repository.buscarPorNomeESenhaExata("Carlos", "123"))
+                .thenReturn(Optional.of(resumo(7L, "Carlos", 3)));
         Usuario usuario = adapter.buscarPorNomeESenha("Carlos", "123").orElseThrow();
         assertEquals(7L, usuario.codigo());
         assertEquals("Carlos", usuario.nome());
         assertEquals(3, usuario.perfil());
-        verify(repository).findFirstByNomeAndSenha("Carlos", "123");
+        verify(repository).buscarPorNomeESenhaExata("Carlos", "123");
     }
 
     @Test
@@ -121,7 +121,23 @@ class UsuarioPersistenceAdapterTest {
 
     @Test
     void deveRetornarVazioParaCredenciaisInexistentes() {
-        when(repository.findFirstByNomeAndSenha("Carlos", "x")).thenReturn(Optional.empty());
+        when(repository.buscarPorNomeESenhaExata("Carlos", "x")).thenReturn(Optional.empty());
         assertTrue(adapter.buscarPorNomeESenha("Carlos", "x").isEmpty());
+    }
+
+    @Test
+    void naoDeveConsultarSenhaComCaractereForaDoLatin1() {
+        // Na conversão para latin1 o emoji viraria "?" e poderia coincidir com uma senha gravada com "?".
+        assertTrue(adapter.buscarPorNomeESenha("Carlos", "a\uD83D\uDE00").isEmpty());
+        verify(repository, never()).buscarPorNomeESenhaExata(anyString(), anyString());
+    }
+
+    @Test
+    void oLoginDeveCompararASenhaDeFormaExataSemSelecionarASenha() throws NoSuchMethodException {
+        // A collation latin1_swedish_ci ignoraria maiúsculas/minúsculas e espaços no fim da senha.
+        String sql = UsuarioJpaRepository.class.getMethod("buscarPorNomeESenhaExata", String.class, String.class)
+                .getAnnotation(org.springframework.data.jpa.repository.Query.class).value();
+        assertTrue(sql.contains("BINARY u.SENHA = BINARY CONVERT(:senha USING latin1)"));
+        assertFalse(sql.substring(0, sql.indexOf("FROM")).contains("SENHA"));
     }
 }

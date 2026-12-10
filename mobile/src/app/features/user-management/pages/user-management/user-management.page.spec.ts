@@ -185,6 +185,38 @@ describe('UserManagementPage', () => {
       expect(page.pageItems()[0].nome).toBe('USUARIO 21');
     });
 
+    it('depois de cadastrar, mostra a página em que o novo usuário está', () => {
+      const before = many(30);
+      api.listarUsuarios.and.returnValue(of(before));
+      const page = createPage();
+      page.nextPage();
+      expect(page.currentPage()).toBe(1);
+
+      // O novo usuário entra no começo da ordem alfabética, na página 1.
+      const created: Usuario = { codigo: 999, nome: 'AAA NOVO', perfil: 1 };
+      api.listarUsuarios.and.returnValue(of([created, ...before]));
+      page.onSaved({ user: created, created: true });
+
+      expect(page.currentPage()).toBe(0);
+      expect(page.pageItems().some((user) => user.codigo === 999)).toBeTrue();
+    });
+
+    it('depois de cadastrar, limpa a busca e o filtro que esconderiam o novo usuário', () => {
+      const before = many(30);
+      api.listarUsuarios.and.returnValue(of(before));
+      const page = createPage();
+      page.search({ target: { value: 'usuario 2' } } as unknown as Event);
+      page.selectProfile(2);
+
+      const created: Usuario = { codigo: 999, nome: 'ZECA', perfil: 1 };
+      api.listarUsuarios.and.returnValue(of([...before, created]));
+      page.onSaved({ user: created, created: true });
+
+      expect(page.query()).toBe('');
+      expect(page.profileFilter()).toBeNull();
+      expect(page.pageItems().some((user) => user.codigo === 999)).toBeTrue();
+    });
+
     it('volta à primeira página ao buscar ou filtrar', () => {
       api.listarUsuarios.and.returnValue(of(many(45)));
       const page = createPage();

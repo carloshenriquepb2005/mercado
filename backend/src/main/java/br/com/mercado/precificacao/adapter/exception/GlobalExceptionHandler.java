@@ -1,13 +1,17 @@
 package br.com.mercado.precificacao.adapter.exception;
 
+import br.com.mercado.precificacao.adapter.input.mapper.ProdutoInputMapper;
 import br.com.mercado.precificacao.adapter.input.response.ApiErrorResponse;
+import br.com.mercado.precificacao.adapter.input.response.ProdutoAmbiguoResponse;
 import br.com.mercado.precificacao.core.exception.AcessoNegadoException;
 import br.com.mercado.precificacao.core.exception.CodigoBarrasInvalidoException;
 import br.com.mercado.precificacao.core.exception.CredenciaisInvalidasException;
 import br.com.mercado.precificacao.core.exception.DadosLicencaInvalidosException;
 import br.com.mercado.precificacao.core.exception.LicencaInvalidaException;
 import br.com.mercado.precificacao.core.exception.LicencaRecusadaException;
+import br.com.mercado.precificacao.core.exception.PrecoAlteradoException;
 import br.com.mercado.precificacao.core.exception.PrecoInvalidoException;
+import br.com.mercado.precificacao.core.exception.ProdutoAmbiguoException;
 import br.com.mercado.precificacao.core.exception.EstoqueLimiteExcedidoException;
 import br.com.mercado.precificacao.core.exception.ProdutoNaoEncontradoException;
 import br.com.mercado.precificacao.core.exception.QuantidadeInvalidaException;
@@ -23,13 +27,19 @@ import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.transaction.TransactionException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -39,6 +49,7 @@ public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
     private static final String DADOS_INVALIDOS = "Os dados informados são inválidos.";
+    private static final ProdutoInputMapper PRODUTO_MAPPER = new ProdutoInputMapper();
 
     @ExceptionHandler(CredenciaisInvalidasException.class)
     ResponseEntity<ApiErrorResponse> handleUnauthorized(CredenciaisInvalidasException exception,
@@ -101,11 +112,49 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.NOT_FOUND, "PRODUTO_NAO_ENCONTRADO", exception.getMessage(), request);
     }
 
+    @ExceptionHandler(ProdutoAmbiguoException.class)
+    ResponseEntity<ProdutoAmbiguoResponse> handleAmbiguousProduct(ProdutoAmbiguoException exception,
+                                                                  HttpServletRequest request) {
+        HttpStatus status = HttpStatus.CONFLICT;
+        ProdutoAmbiguoResponse body = new ProdutoAmbiguoResponse(
+                OffsetDateTime.now(ZONE), status.value(), status.getReasonPhrase(), "PRODUTO_AMBIGUO",
+                exception.getMessage(), request.getRequestURI(),
+                exception.getCandidatos().stream().map(PRODUTO_MAPPER::toResponse).toList());
+        return ResponseEntity.status(status).body(body);
+    }
+
+    @ExceptionHandler(PrecoAlteradoException.class)
+    ResponseEntity<ApiErrorResponse> handlePriceChanged(PrecoAlteradoException exception,
+                                                        HttpServletRequest request) {
+        return error(HttpStatus.CONFLICT, "PRECO_ALTERADO", exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    ResponseEntity<ApiErrorResponse> handleNoResource(NoResourceFoundException exception,
+                                                      HttpServletRequest request) {
+        return error(HttpStatus.NOT_FOUND, "RECURSO_NAO_ENCONTRADO", "Recurso não encontrado.", request);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    ResponseEntity<ApiErrorResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException exception,
+                                                              HttpServletRequest request) {
+        return error(HttpStatus.METHOD_NOT_ALLOWED, "METODO_NAO_SUPORTADO",
+                "Operação não suportada neste endereço.", request);
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    ResponseEntity<ApiErrorResponse> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException exception,
+                                                                 HttpServletRequest request) {
+        return error(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "TIPO_NAO_SUPORTADO",
+                "O corpo da requisição deve ser JSON.", request);
+    }
+
     @ExceptionHandler({PrecoInvalidoException.class, QuantidadeInvalidaException.class,
             EstoqueLimiteExcedidoException.class, CodigoBarrasInvalidoException.class,
             UsuarioInvalidoException.class, DadosLicencaInvalidosException.class,
             IllegalArgumentException.class, ConstraintViolationException.class,
-            MethodArgumentTypeMismatchException.class, HttpMessageNotReadableException.class})
+            MethodArgumentTypeMismatchException.class, HttpMessageNotReadableException.class,
+            MissingServletRequestParameterException.class})
     ResponseEntity<ApiErrorResponse> handleBadRequest(Exception exception, HttpServletRequest request) {
         return error(HttpStatus.BAD_REQUEST, "DADOS_INVALIDOS", mensagemDadosInvalidos(exception), request);
     }
@@ -115,7 +164,8 @@ public class GlobalExceptionHandler {
         if (exception instanceof HttpMessageNotReadableException) {
             return "O corpo da requisição é inválido.";
         }
-        if (exception instanceof MethodArgumentTypeMismatchException) {
+        if (exception instanceof MethodArgumentTypeMismatchException
+                || exception instanceof MissingServletRequestParameterException) {
             return DADOS_INVALIDOS;
         }
         if (exception instanceof ConstraintViolationException violacao) {
@@ -139,8 +189,21 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, "DADOS_INVALIDOS", message, request);
     }
 
-    @ExceptionHandler(DataAccessException.class)
-    ResponseEntity<ApiErrorResponse> handleDatabase(DataAccessException exception, HttpServletRequest request) {
+    /**
+     * A linha do produto está bloqueada por outra transação (por exemplo, no sistema principal) além do
+     * innodb_lock_wait_timeout da sessão: nada foi gravado.
+     */
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    ResponseEntity<ApiErrorResponse> handleLocked(PessimisticLockingFailureException exception,
+                                                  HttpServletRequest request) {
+        log.warn("Registro bloqueado por outra transação: {}", exception.getClass().getSimpleName());
+        return error(HttpStatus.SERVICE_UNAVAILABLE, "REGISTRO_EM_USO",
+                "Este produto está sendo alterado em outro terminal. Tente novamente em instantes.", request);
+    }
+
+    /** Sem conexão disponível (banco fora do ar ou pool esgotado) a transação nem começa. */
+    @ExceptionHandler({DataAccessException.class, TransactionException.class})
+    ResponseEntity<ApiErrorResponse> handleDatabase(Exception exception, HttpServletRequest request) {
         log.warn("Falha de acesso ao banco legado: {}", exception.getClass().getSimpleName());
         return error(HttpStatus.SERVICE_UNAVAILABLE, "BANCO_INDISPONIVEL",
                 "Servidor ou banco de dados indisponível.", request);

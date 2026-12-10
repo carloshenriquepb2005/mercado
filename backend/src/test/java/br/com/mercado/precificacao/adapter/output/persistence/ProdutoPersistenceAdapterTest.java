@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,10 +39,30 @@ class ProdutoPersistenceAdapterTest {
     @Test
     void deveBuscarPrincipalEPorId() {
         ProdutoJpaEntity entity = entity();
-        when(produtoRepository.findByCodigoProduto("123")).thenReturn(Optional.of(entity));
+        when(produtoRepository.findAllByCodigoProdutoIn(List.of("123"))).thenReturn(List.of(entity));
         when(produtoRepository.findById(1)).thenReturn(Optional.of(entity));
-        assertThat(adapter.buscarPorCodigoPrincipal("123")).get().extracting("descricao").isEqualTo("Produto");
+        assertThat(adapter.buscarPorCodigosPrincipais(List.of("123"))).singleElement()
+                .extracting("descricao").isEqualTo("Produto");
         assertThat(adapter.buscarPorId(1L)).get().extracting("id").isEqualTo(1L);
+    }
+
+    @Test
+    void deveDevolverListaVaziaSemConsultarQuandoNaoHaCodigos() {
+        assertThat(adapter.buscarPorCodigosPrincipais(List.of())).isEmpty();
+        verify(produtoRepository, never()).findAllByCodigoProdutoIn(any());
+    }
+
+    @Test
+    void deveTratarIdForaDoIntDoLegadoComoProdutoInexistente() {
+        // O ID de produtos é int no legado: um ID maior não pode virar erro 500.
+        long foraDoInt = Integer.MAX_VALUE + 1L;
+
+        assertThat(adapter.buscarPorId(foraDoInt)).isEmpty();
+        assertThat(adapter.buscarPorIdBloqueando(foraDoInt)).isEmpty();
+        assertThat(adapter.atualizarPreco(foraDoInt, BigDecimal.TEN)).isFalse();
+        verify(produtoRepository, never()).findById(any());
+        verify(produtoRepository, never()).buscarPorIdBloqueando(any());
+        verify(produtoRepository, never()).atualizarPrecoPorId(any(), any());
     }
 
     @Test
@@ -58,8 +79,8 @@ class ProdutoPersistenceAdapterTest {
 
     @Test
     void deveBuscarSimilar() {
-        when(similarRepository.buscarCodigoPrincipal("999")).thenReturn(Optional.of("123"));
-        assertThat(adapter.buscarCodigoPrincipal("999")).contains("123");
+        when(similarRepository.buscarCodigosPrincipais("999")).thenReturn(List.of("123", "456"));
+        assertThat(adapter.buscarCodigosPrincipais("999")).containsExactly("123", "456");
     }
 
     @Test

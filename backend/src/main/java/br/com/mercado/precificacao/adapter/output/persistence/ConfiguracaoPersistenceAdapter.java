@@ -6,9 +6,14 @@ import br.com.mercado.precificacao.port.output.ValidarSenhaCaixaOutputPort;
 import br.com.mercado.precificacao.port.output.VerificarUsuarioReferenciaOutputPort;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.Charset;
+
 @Component
 public class ConfiguracaoPersistenceAdapter implements VerificarUsuarioReferenciaOutputPort,
         ValidarSenhaCaixaOutputPort {
+    /** O "latin1" do MySQL corresponde ao windows-1252 do Java. */
+    private static final Charset CHARSET_LEGADO = Charset.forName("windows-1252");
+
     private final UsuarioJpaRepository usuarioRepository;
     private final SenhaCaixaJpaRepository senhaCaixaRepository;
 
@@ -25,6 +30,7 @@ public class ConfiguracaoPersistenceAdapter implements VerificarUsuarioReferenci
 
     @Override
     public boolean existePorSenha(String senha) {
-        return senhaCaixaRepository.existsBySenhaCaixa(senha);
+        // Um caractere fora do latin1 viraria "?" na conversão e poderia coincidir com um "?" gravado.
+        return CHARSET_LEGADO.newEncoder().canEncode(senha) && senhaCaixaRepository.contarPorSenhaExata(senha) > 0;
     }
 }

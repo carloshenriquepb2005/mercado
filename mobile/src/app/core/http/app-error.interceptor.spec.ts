@@ -2,6 +2,8 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { sessionCredentialsContext } from '../auth/session-credentials.context';
+import { SessionExpiryService } from '../auth/session-expiry.service';
 import type { AppError } from './app-error';
 import { appErrorInterceptor } from './app-error.interceptor';
 
@@ -96,5 +98,64 @@ describe('appErrorInterceptor com mensagens do servidor', () => {
     request(409, { code: 'LICENCA_RECUSADA' });
     expect(message).toBe('O registro informado já existe.');
     expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+});
+
+describe('appErrorInterceptor com códigos e sessão', () => {
+  const sessionExpiry = jasmine.createSpyObj<SessionExpiryService>('sessionExpiry', ['expire']);
+  let http: HttpTestingController;
+  let client: HttpClient;
+
+  beforeEach(() => {
+    sessionExpiry.expire.calls.reset();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(withInterceptors([appErrorInterceptor])), provideHttpClientTesting(),
+        { provide: SessionExpiryService, useValue: sessionExpiry }]
+    });
+    http = TestBed.inject(HttpTestingController);
+    client = TestBed.inject(HttpClient);
+  });
+
+  it('repassa o código e o corpo do erro, com a mensagem do servidor para produto ambíguo', () => {
+    let error: AppError | undefined;
+    client.get('/api/produtos/7702626213453').subscribe({ error: (e: AppError) => error = e });
+    const body = { code: 'PRODUTO_AMBIGUO', message: 'Este código está ligado a mais de um produto.', produtos: [{ id: 1 }] };
+    http.expectOne('/api/produtos/7702626213453').flush(body, { status: 409, statusText: 'Conflict' });
+
+    expect(error?.status).toBe(409);
+    expect(error?.code).toBe('PRODUTO_AMBIGUO');
+    expect(error?.userMessage).toBe('Este código está ligado a mais de um produto.');
+    expect(error?.details).toEqual(body);
+  });
+
+  it('mostra a mensagem do servidor para preço alterado e registro em uso', () => {
+    const messages: string[] = [];
+    client.patch('/api/produtos/15', {}).subscribe({ error: (e: AppError) => messages.push(e.userMessage) });
+    http.expectOne('/api/produtos/15').flush({ code: 'PRECO_ALTERADO', message: 'O preço mudou.' },
+      { status: 409, statusText: 'Conflict' });
+    client.patch('/api/produtos/15', {}).subscribe({ error: (e: AppError) => messages.push(e.userMessage) });
+    http.expectOne('/api/produtos/15').flush({ code: 'REGISTRO_EM_USO', message: 'Produto em uso.' },
+      { status: 503, statusText: 'Unavailable' });
+
+    expect(messages).toEqual(['O preço mudou.', 'Produto em uso.']);
+  });
+
+  it('encerra a sessão quando as credenciais da sessão deixam de valer', () => {
+    let error: AppError | undefined;
+    client.post('/api/produtos/15/entrada-estoque', {}, { context: sessionCredentialsContext() })
+      .subscribe({ error: (e: AppError) => error = e });
+    http.expectOne('/api/produtos/15/entrada-estoque')
+      .flush({ code: 'CREDENCIAIS_INVALIDAS' }, { status: 401, statusText: 'Unauthorized' });
+
+    expect(sessionExpiry.expire).toHaveBeenCalledTimes(1);
+    expect(error?.status).toBe(401);
+    expect(error?.userMessage).toContain('Entre novamente');
+  });
+
+  it('não encerra a sessão em 401 de credenciais digitadas (login, licença)', () => {
+    client.post('/api/auth/login', {}).subscribe({ error: () => undefined });
+    http.expectOne('/api/auth/login').flush({ code: 'CREDENCIAIS_INVALIDAS' }, { status: 401, statusText: 'Unauthorized' });
+
+    expect(sessionExpiry.expire).not.toHaveBeenCalled();
   });
 });

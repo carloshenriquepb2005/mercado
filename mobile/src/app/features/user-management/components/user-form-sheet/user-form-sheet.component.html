@@ -51,12 +51,28 @@
               Informe a senha do usuário.
             } @else if (form.controls.senha.hasError('maxlength')) {
               A senha deve ter no máximo {{ passwordMaxLength }} caracteres.
+            } @else if (form.controls.senha.hasError('edgeSpaces')) {
+              A senha não pode começar nem terminar com espaço.
             } @else {
               A senha contém caracteres não suportados.
             }
           </p>
         }
       </section>
+
+      @if (showConfirmation()) {
+        <section class="field">
+          <label for="user-password-confirmation">{{ isEdit() ? 'Confirmar nova senha' : 'Confirmar senha' }}</label>
+          <div class="field-input" [class.invalid]="passwordMismatch()">
+            <input id="user-password-confirmation" formControlName="confirmarSenha"
+              [type]="showPassword() ? 'text' : 'password'" [maxLength]="passwordMaxLength"
+              autocomplete="new-password" autocapitalize="off" spellcheck="false" />
+          </div>
+          @if (passwordMismatch()) {
+            <p class="error-message">As senhas não conferem.</p>
+          }
+        </section>
+      }
 
       <section class="field">
         <label for="user-profile">Perfil</label>

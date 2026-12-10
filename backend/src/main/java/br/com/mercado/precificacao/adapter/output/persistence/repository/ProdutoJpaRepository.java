@@ -10,10 +10,13 @@ import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface ProdutoJpaRepository extends JpaRepository<ProdutoJpaEntity, Integer> {
-    Optional<ProdutoJpaEntity> findByCodigoProduto(String codigoProduto);
+    /** CODIGO_PRODUTO não tem índice único no legado: a busca devolve todas as linhas encontradas. */
+    List<ProdutoJpaEntity> findAllByCodigoProdutoIn(Collection<String> codigosProduto);
 
     /** SELECT ... FOR UPDATE: segura a linha até o fim da transação, para o log registrar o valor antigo correto. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

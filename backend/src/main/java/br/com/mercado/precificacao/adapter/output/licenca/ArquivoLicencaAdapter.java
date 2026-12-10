@@ -49,17 +49,35 @@ public class ArquivoLicencaAdapter implements ArmazenamentoLicencaOutputPort {
         }
     }
 
+    /**
+     * Grava em um temporário próprio e troca o arquivo de uma vez: quem lê nunca vê o arquivo pela metade.
+     * As gravações são serializadas e cada uma usa o seu temporário, para que duas renovações simultâneas
+     * não disputem o mesmo arquivo.
+     */
     @Override
-    public void salvar(LicencaArmazenada licenca) {
+    public synchronized void salvar(LicencaArmazenada licenca) {
+        Path temporario = null;
         try {
             Files.createDirectories(arquivo.getParent());
-            Path temporario = arquivo.resolveSibling(arquivo.getFileName() + ".tmp");
+            temporario = Files.createTempFile(arquivo.getParent(), arquivo.getFileName() + ".", ".tmp");
             Files.writeString(temporario,
                     licenca.token() + "\n" + licenca.maiorEmitidoEm().getEpochSecond() + "\n",
                     StandardCharsets.UTF_8);
             Files.move(temporario, arquivo, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException exception) {
+            apagarSemFalhar(temporario);
             throw new UncheckedIOException("Não foi possível gravar o arquivo de licença.", exception);
+        }
+    }
+
+    private static void apagarSemFalhar(Path temporario) {
+        if (temporario == null) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(temporario);
+        } catch (IOException exception) {
+            log.debug("Temporário da licença não apagado.");
         }
     }
 }

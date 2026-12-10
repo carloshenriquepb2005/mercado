@@ -53,7 +53,7 @@ describe('ProductStockPage', () => {
     expect(text).toContain('UN');
     expect(text).toContain('9,50');
     expect(text).toContain('10063021');
-    expect(text).toContain('12.5 UN');
+    expect(text).toContain('12,5 UN');
     const labels = Array.from(fixture.nativeElement.querySelectorAll('dt'))
       .map((label) => (label as HTMLElement).textContent?.trim());
     expect(labels).not.toContain('Unidade');
@@ -80,5 +80,23 @@ describe('ProductStockPage', () => {
     const page = TestBed.createComponent(ProductStockPage).componentInstance;
     page.scanAnother();
     expect(router.navigateByUrl).toHaveBeenCalledWith('/scanner/consulta');
+  });
+
+  it('mostra os candidatos de um código ligado a vários produtos e abre o escolhido', () => {
+    const other: ProdutoResponse = { ...product, id: 16, descricao: 'Arroz branco' };
+    api.buscarPorCodigo.and.returnValue(throwError(() => new AppError(409, 'Vários.', 'PRODUTO_AMBIGUO',
+      { produtos: [product, other] })));
+    const fixture = TestBed.createComponent(ProductStockPage);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelectorAll('app-product-choice .option').length).toBe(2);
+
+    api.buscarPorCodigo.and.returnValue(of(other));
+    (element.querySelectorAll('app-product-choice .option')[1] as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(api.buscarPorCodigo).toHaveBeenCalledWith('00123', 16);
+    expect(element.textContent).toContain('Arroz branco');
+    expect(element.querySelector('app-product-choice')).toBeNull();
   });
 });

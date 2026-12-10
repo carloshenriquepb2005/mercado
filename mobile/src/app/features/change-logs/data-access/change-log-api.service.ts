@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type { Observable } from 'rxjs';
+import { sessionCredentialsContext } from '../../../core/auth/session-credentials.context';
 import { ApiConfigService } from '../../../core/config/api-config.service';
 import type { AdminCredentials } from '../../user-management/models/user-management';
 import type { FiltroLogs, PaginaLogs } from '../models/change-log';
@@ -31,7 +32,7 @@ export class ChangeLogApiService {
    */
   consultar(administrador: AdminCredentials, filtro: FiltroLogs): Observable<PaginaLogs> {
     return this.http.post<PaginaLogs>(`${this.config.baseUrl()}/api/logs-alteracoes/consulta`,
-      { administrador, ...filterBody(filtro) });
+      { administrador, ...filterBody(filtro) }, { context: sessionCredentialsContext() });
   }
 
   /**
@@ -41,6 +42,6 @@ export class ChangeLogApiService {
    */
   meuHistorico(usuario: AdminCredentials, filtro: FiltroLogs): Observable<PaginaLogs> {
     return this.http.post<PaginaLogs>(`${this.config.baseUrl()}/api/logs-alteracoes/meu-historico`,
-      { usuario, ...filterBody(filtro) });
+      { usuario, ...filterBody(filtro) }, { context: sessionCredentialsContext() });
   }
 }

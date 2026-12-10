@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import type { OnInit } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import type { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { IonIcon, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { closeOutline, eyeOffOutline, eyeOutline } from 'ionicons/icons';
@@ -8,13 +10,20 @@ import { finalize } from 'rxjs';
 import { AuthSessionService } from '../../../../core/auth/auth-session.service';
 import { AppError } from '../../../../core/http/app-error';
 import {
-  latin1Validator, notBlankValidator, optionalNotBlankValidator
+  latin1Validator, noEdgeSpacesValidator, notBlankValidator, optionalNotBlankValidator
 } from '../../../../shared/validators/legacy-text.validator';
 import { UserApiService } from '../../data-access/user-api.service';
 import type { PerfilAcesso, Usuario } from '../../models/user-management';
 
 export const NAME_MAX_LENGTH = 15;
 export const PASSWORD_MAX_LENGTH = 10;
+
+/** A confirmação precisa repetir a senha digitada (sem senha nova na edição, não há o que confirmar). */
+export const passwordsMatchValidator: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
+  const senha = group.get('senha')?.value as string | undefined;
+  const confirmacao = group.get('confirmarSenha')?.value as string | undefined;
+  return senha && senha !== confirmacao ? { passwordMismatch: true } : null;
+};
 
 export interface UserSavedEvent {
   user: Usuario;
@@ -61,13 +70,30 @@ export class UserFormSheetComponent implements OnInit {
     }),
     senha: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, notBlankValidator, Validators.maxLength(PASSWORD_MAX_LENGTH), latin1Validator]
+      validators: [Validators.required, notBlankValidator, Validators.maxLength(PASSWORD_MAX_LENGTH), latin1Validator,
+        noEdgeSpacesValidator]
     }),
+    confirmarSenha: new FormControl('', { nonNullable: true }),
     perfil: new FormControl<number | null>(null, { validators: [Validators.required] })
-  });
+  }, { validators: passwordsMatchValidator });
+
+  private readonly passwordText = toSignal(this.form.controls.senha.valueChanges, { initialValue: '' });
+  /** No cadastro a confirmação sempre aparece; na edição, só quando uma nova senha é digitada. */
+  readonly showConfirmation = computed(() => !this.isEdit() || this.passwordText().length > 0);
 
   constructor() {
     addIcons({ closeOutline, eyeOffOutline, eyeOutline });
+    // Qualquer correção no formulário apaga o erro da tentativa anterior (ex.: "Já existe um usuário...").
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (!this.saving()) this.errorMessage.set('');
+    });
+  }
+
+  /** As senhas não conferem: o aviso aparece ao sair da confirmação ou quando ela já tem o tamanho da senha. */
+  passwordMismatch(): boolean {
+    const confirmation = this.form.controls.confirmarSenha;
+    return this.form.hasError('passwordMismatch')
+      && (confirmation.touched || confirmation.value.length >= this.form.controls.senha.value.length);
   }
 
   ngOnInit(): void {
@@ -80,7 +106,7 @@ export class UserFormSheetComponent implements OnInit {
     if (this.isSelf()) this.form.controls.perfil.disable();
     // Na edição a senha é opcional: vazio mantém a atual.
     this.form.controls.senha.setValidators(
-      [optionalNotBlankValidator, Validators.maxLength(PASSWORD_MAX_LENGTH), latin1Validator]);
+      [optionalNotBlankValidator, Validators.maxLength(PASSWORD_MAX_LENGTH), latin1Validator, noEdgeSpacesValidator]);
     this.form.controls.senha.updateValueAndValidity();
   }
 

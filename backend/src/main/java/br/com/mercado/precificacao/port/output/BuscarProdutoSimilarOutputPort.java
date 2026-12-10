@@ -1,8 +1,8 @@
 package br.com.mercado.precificacao.port.output;
 
-import java.util.Optional;
+import java.util.List;
 
 public interface BuscarProdutoSimilarOutputPort {
-    Optional<String> buscarCodigoPrincipal(String codigoSimilar);
+    /** Códigos principais distintos ligados ao código similar (vazio se não houver). */
+    List<String> buscarCodigosPrincipais(String codigoSimilar);
 }
-

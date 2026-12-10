@@ -58,9 +58,18 @@ class UsuarioServiceTest {
     }
 
     @Test
-    void deveManterEspacosDaSenhaEAceitarLimiteDeDezCaracteres() {
-        assertEquals(" ab ", service.validarSenha(" ab "));
+    void deveManterEspacosInternosDaSenhaEAceitarLimiteDeDezCaracteres() {
+        assertEquals("a b", service.validarSenha("a b"));
         assertEquals("1234567890", service.validarSenha("1234567890"));
+    }
+
+    @Test
+    void deveRejeitarSenhaQueComecaOuTerminaComEspaco() {
+        // SENHA é CHAR no legado (o espaço do fim some ao gravar) e o login exige a senha exata.
+        UsuarioInvalidoException fim = assertThrows(UsuarioInvalidoException.class, () -> service.validarSenha("ab "));
+        assertEquals("A senha não pode começar nem terminar com espaço.", fim.getMessage());
+        assertThrows(UsuarioInvalidoException.class, () -> service.validarSenha(" ab"));
+        assertThrows(UsuarioInvalidoException.class, () -> service.validarSenhaEdicao("nova "));
     }
 
     @Test

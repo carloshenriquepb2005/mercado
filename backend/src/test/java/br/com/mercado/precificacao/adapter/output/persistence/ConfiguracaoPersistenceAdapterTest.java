@@ -7,7 +7,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -32,8 +34,24 @@ class ConfiguracaoPersistenceAdapterTest {
 
     @Test
     void deveValidarSenhaSemAlterarTabelaLegada() {
-        when(senhaCaixaRepository.existsBySenhaCaixa("1234")).thenReturn(false);
+        when(senhaCaixaRepository.contarPorSenhaExata("1234")).thenReturn(0L);
         assertFalse(adapter.existePorSenha("1234"));
-        verify(senhaCaixaRepository).existsBySenhaCaixa("1234");
+        verify(senhaCaixaRepository).contarPorSenhaExata("1234");
+
+        when(senhaCaixaRepository.contarPorSenhaExata("Ab1")).thenReturn(1L);
+        assertTrue(adapter.existePorSenha("Ab1"));
+    }
+
+    @Test
+    void naoDeveConsultarSenhaDoCaixaComCaractereForaDoLatin1() {
+        assertFalse(adapter.existePorSenha("\uD83D\uDE00"));
+        verify(senhaCaixaRepository, never()).contarPorSenhaExata(anyString());
+    }
+
+    @Test
+    void aSenhaDoCaixaDeveSerComparadaDeFormaExata() throws NoSuchMethodException {
+        String sql = SenhaCaixaJpaRepository.class.getMethod("contarPorSenhaExata", String.class)
+                .getAnnotation(org.springframework.data.jpa.repository.Query.class).value();
+        assertTrue(sql.contains("BINARY s.SENHA_CAIXA = BINARY CONVERT(:senha USING latin1)"));
     }
 }

@@ -1,5 +1,6 @@
 /* Busca, chips, scrim, diálogo, alerta e botões vêm de styles/_components.scss. */
-:host { display: grid; gap: 12px; animation: app-rise var(--stagger-dur) var(--stagger-ease) backwards; }
+/* minmax(0, 1fr): a coluna não cresce além da tela com fonte grande (a busca e os chips encolhem). */
+:host { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; animation: app-rise var(--stagger-dur) var(--stagger-ease) backwards; }
 
 .quick-row { display: flex; align-items: center; gap: 8px; }
 .chips { display: flex; flex: 1; min-width: 0; gap: 8px; padding: 2px 0 4px; overflow-x: auto; scrollbar-width: none; }

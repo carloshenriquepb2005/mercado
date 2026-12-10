@@ -1,5 +1,5 @@
 import { FormControl } from '@angular/forms';
-import { latin1Validator, notBlankValidator, optionalNotBlankValidator } from './legacy-text.validator';
+import { latin1Validator, noEdgeSpacesValidator, notBlankValidator, optionalNotBlankValidator } from './legacy-text.validator';
 
 describe('legacy text validators', () => {
   it('recusa texto vazio ou só com espaços', () => {
@@ -22,5 +22,13 @@ describe('legacy text validators', () => {
     expect(latin1Validator(new FormControl('Maria 😀'))).toEqual({ latin1: true });
     expect(latin1Validator(new FormControl('中文'))).toEqual({ latin1: true });
     expect(latin1Validator(new FormControl(null))).toBeNull();
+  });
+
+  it('recusa senha que começa ou termina com espaço, aceitando espaços internos', () => {
+    expect(noEdgeSpacesValidator(new FormControl('a b'))).toBeNull();
+    expect(noEdgeSpacesValidator(new FormControl(''))).toBeNull();
+    expect(noEdgeSpacesValidator(new FormControl(null))).toBeNull();
+    expect(noEdgeSpacesValidator(new FormControl('abc '))).toEqual({ edgeSpaces: true });
+    expect(noEdgeSpacesValidator(new FormControl(' abc'))).toEqual({ edgeSpaces: true });
   });
 });

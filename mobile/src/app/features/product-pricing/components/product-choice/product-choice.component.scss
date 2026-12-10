@@ -1,0 +1,42 @@
+:host { display: block; }
+
+.choice {
+  display: grid;
+  gap: 14px;
+  padding: 20px 16px 16px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-surface-card);
+  box-shadow: var(--app-shadow-md);
+}
+
+h1 { margin: 0; color: var(--app-on-surface); font-size: 21px; font-weight: 750; line-height: 27px; }
+.eyebrow { margin: 0; }
+.intro { margin: 0; color: var(--app-on-surface-variant); font-size: 14px; line-height: 21px; }
+.intro strong { color: var(--app-on-surface); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+
+.option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--app-outline-variant);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  transition: transform var(--duration-quick) var(--ease-out);
+}
+.option:active { background: var(--app-brand-softer); transform: scale(var(--scale-small)); }
+
+.copy { display: grid; gap: 3px; min-width: 0; }
+.copy strong { overflow-wrap: anywhere; color: var(--app-on-surface); font-size: 15px; font-weight: 700; line-height: 20px; }
+.copy small { color: var(--app-on-surface-variant); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price { color: var(--app-brand-ink); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.notice { margin: 0; }

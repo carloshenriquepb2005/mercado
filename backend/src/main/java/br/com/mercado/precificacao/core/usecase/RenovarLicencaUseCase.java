@@ -10,11 +10,16 @@ import br.com.mercado.precificacao.port.output.ServidorLicencaOutputPort;
 
 import java.time.Clock;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 /**
  * Renova o "aluguel" da licença. Também é o sinal de vida que o painel do servidor de licenças
  * mostra, leva a contagem de logins por dia, e é por aqui que extensões, pagamentos, bloqueios e exclusões
  * feitos no painel chegam ao mercado.
+ *
+ * <p>Cada login força uma renovação. Com vários logins ao mesmo tempo, só uma renovação forçada vai ao servidor
+ * de licenças; as outras esperam e recebem o resultado dela, em vez de disputar o servidor e o arquivo.
  */
 public final class RenovarLicencaUseCase implements RenovarLicencaInputPort {
     private final ArmazenamentoLicencaOutputPort armazenamentoLicencaOutputPort;
@@ -23,6 +28,8 @@ public final class RenovarLicencaUseCase implements RenovarLicencaInputPort {
     private final RegistroUsoOutputPort registroUsoOutputPort;
     private final LicencaService licencaService;
     private final Clock clock;
+    private final Object travaRenovacaoForcada = new Object();
+    private CompletableFuture<Boolean> renovacaoForcadaEmAndamento;
 
     public RenovarLicencaUseCase(ArmazenamentoLicencaOutputPort armazenamentoLicencaOutputPort,
                                  IdentificacaoMaquinaOutputPort identificacaoMaquinaOutputPort,
@@ -40,6 +47,48 @@ public final class RenovarLicencaUseCase implements RenovarLicencaInputPort {
 
     @Override
     public boolean executar(boolean forcar) {
+        return forcar ? renovarForcadaUmaVez() : renovar(false);
+    }
+
+    private boolean renovarForcadaUmaVez() {
+        CompletableFuture<Boolean> emAndamento;
+        boolean executaAqui = false;
+        synchronized (travaRenovacaoForcada) {
+            if (renovacaoForcadaEmAndamento == null) {
+                renovacaoForcadaEmAndamento = new CompletableFuture<>();
+                executaAqui = true;
+            }
+            emAndamento = renovacaoForcadaEmAndamento;
+        }
+        if (!executaAqui) {
+            return aguardar(emAndamento);
+        }
+        try {
+            boolean renovada = renovar(true);
+            emAndamento.complete(renovada);
+            return renovada;
+        } catch (RuntimeException | Error falha) {
+            emAndamento.completeExceptionally(falha);
+            throw falha;
+        } finally {
+            synchronized (travaRenovacaoForcada) {
+                renovacaoForcadaEmAndamento = null;
+            }
+        }
+    }
+
+    private static boolean aguardar(CompletableFuture<Boolean> emAndamento) {
+        try {
+            return emAndamento.join();
+        } catch (CompletionException falha) {
+            if (falha.getCause() instanceof RuntimeException causa) {
+                throw causa;
+            }
+            throw falha;
+        }
+    }
+
+    private boolean renovar(boolean forcar) {
         Optional<LicencaArmazenada> armazenada = armazenamentoLicencaOutputPort.ler();
         if (armazenada.isEmpty()) {
             return false;

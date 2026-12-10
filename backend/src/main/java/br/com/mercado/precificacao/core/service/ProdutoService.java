@@ -18,6 +18,17 @@ public final class ProdutoService {
         return validarValorMonetario(preco, "O novo preço");
     }
 
+    /**
+     * O preço gravado é diferente do que o app exibia ao usuário? Sem preço exibido (versões antigas do app),
+     * não há o que conferir.
+     */
+    public boolean precoMudou(BigDecimal precoExibido, BigDecimal precoGravado) {
+        if (precoExibido == null) {
+            return false;
+        }
+        return precoGravado == null || precoExibido.compareTo(precoGravado) != 0;
+    }
+
     public BigDecimal validarPrecoCusto(BigDecimal precoCusto) {
         return validarValorMonetario(precoCusto, "O preço de custo");
     }

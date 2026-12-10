@@ -11,9 +11,14 @@ spring:
     hikari:
       connection-timeout: 5000
       validation-timeout: 3000
-      maximum-pool-size: 5
+      # Até ~20 usuários simultâneos: 10 conexões cobrem os picos sem pressionar o MySQL do mercado.
+      maximum-pool-size: 10
       minimum-idle: 1
       connection-test-query: SELECT 1
+      # Uma linha de produtos bloqueada por outra transação (por exemplo, no sistema principal) não pode
+      # segurar a conexão pelos 50 s padrão do MySQL e esgotar o pool: em 5 s a operação desiste (503) e
+      # nada é gravado. Vale só para as sessões da API; o servidor MySQL não é alterado.
+      connection-init-sql: SET SESSION innodb_lock_wait_timeout = 5
   jpa:
     hibernate:
       ddl-auto: none

@@ -21,11 +21,11 @@
           <div class="changes">
             <div>
               <small>Estoque anterior</small>
-              <span>{{ data.previousStock }} {{ data.unit }}</span>
+              <span>{{ data.previousStock | stock }} {{ data.unit }}</span>
             </div>
             <div>
               <small>Estoque atual</small>
-              <strong>{{ data.currentStock }} {{ data.unit }}</strong>
+              <strong>{{ data.currentStock | stock }} {{ data.unit }}</strong>
             </div>
             <div>
               <small>Custo anterior</small>

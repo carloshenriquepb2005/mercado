@@ -17,7 +17,9 @@ import { isValidProductCode } from '../../../../shared/utils/product-code.util';
 import { maskPriceDigits, parseDecimal } from '../../../../shared/utils/price-mask.util';
 import { priceValidator } from '../../../../shared/validators/price.validator';
 import { ProductCardComponent } from '../../components/product-card/product-card.component';
+import { ProductChoiceComponent } from '../../components/product-choice/product-choice.component';
 import { ProdutoApiService } from '../../data-access/produto-api.service';
+import { ambiguousCandidates } from '../../models/produto-ambiguo';
 import type { ProdutoResponse } from '../../models/produto-response';
 import { PricingSuccessStore } from '../../state/pricing-success.store';
 
@@ -28,7 +30,7 @@ const toCents = (value: number): number => Math.round(value * 100);
   selector: 'app-product-price-page',
   standalone: true,
   imports: [ReactiveFormsModule, IonButton, IonContent, IonInput, IonSpinner,
-    AppHeaderComponent, PageStateComponent, ProductCardComponent],
+    AppHeaderComponent, PageStateComponent, ProductCardComponent, ProductChoiceComponent],
   templateUrl: './product-price.page.html',
   styleUrl: './product-price.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -42,8 +44,13 @@ export class ProductPricePage implements OnInit {
   readonly product = signal<ProdutoResponse | null>(null);
   readonly loading = signal(true);
   readonly saving = signal(false);
+  /** Recarregando o preço atual depois que outra pessoa o alterou. */
+  readonly refreshing = signal(false);
   readonly errorMessage = signal('');
-  readonly previousPrice = signal(0);
+  /** Produtos ligados ao mesmo código: o usuário escolhe um antes de continuar. */
+  readonly candidates = signal<ProdutoResponse[] | null>(null);
+  protected code = '';
+  private chosenProductId: number | undefined;
 
   readonly form = new FormGroup({
     novoPreco: new FormControl('', {
@@ -65,13 +72,13 @@ export class ProductPricePage implements OnInit {
   });
 
   ngOnInit(): void {
-    const code = this.route.snapshot.paramMap.get('codigo') ?? '';
-    if (!isValidProductCode(code)) {
+    this.code = this.route.snapshot.paramMap.get('codigo') ?? '';
+    if (!isValidProductCode(this.code)) {
       this.loading.set(false);
       this.errorMessage.set('O código de barras informado é inválido.');
       return;
     }
-    this.loadProduct(code);
+    this.loadProduct();
   }
 
   formatPrice(rawValue: string | null | undefined): void {
@@ -82,7 +89,7 @@ export class ProductPricePage implements OnInit {
 
   save(): void {
     const product = this.product();
-    if (!product || this.form.invalid || this.saving() || this.samePrice()) {
+    if (!product || this.form.invalid || this.saving() || this.refreshing() || this.samePrice()) {
       this.form.markAllAsTouched();
       return;
     }
@@ -90,11 +97,18 @@ export class ProductPricePage implements OnInit {
     const newPrice = Number(this.form.controls.novoPreco.value.replace(',', '.'));
     this.saving.set(true);
     this.errorMessage.set('');
-    this.api.atualizarPreco(product.id, newPrice).pipe(
+    // O preço exibido vai junto: se outra pessoa o mudou nesse meio tempo, nada é gravado (409).
+    this.api.atualizarPreco(product.id, newPrice, product.precoVenda ?? null).pipe(
       finalize(() => this.saving.set(false))
     ).subscribe({
       next: () => this.showSuccess(product, newPrice),
-      error: (error: unknown) => this.errorMessage.set(this.messageFrom(error))
+      error: (error: unknown) => {
+        if (error instanceof AppError && error.code === 'PRECO_ALTERADO') {
+          this.reloadCurrentPrice(product.id, error.userMessage);
+          return;
+        }
+        this.errorMessage.set(this.messageFrom(error));
+      }
     });
   }
 
@@ -102,25 +116,49 @@ export class ProductPricePage implements OnInit {
     void this.router.navigateByUrl('/scanner/alteracao');
   }
 
-  private loadProduct(code: string): void {
+  /** Escolha entre os produtos ligados ao mesmo código. */
+  choose(product: ProdutoResponse): void {
+    this.chosenProductId = product.id;
+    this.candidates.set(null);
+    this.loadProduct();
+  }
+
+  private loadProduct(): void {
     this.loading.set(true);
     this.errorMessage.set('');
-    this.api.buscarPorCodigo(code).pipe(
+    this.api.buscarPorCodigo(this.code, this.chosenProductId).pipe(
       finalize(() => this.loading.set(false))
     ).subscribe({
-      next: (product) => {
-        this.product.set(product);
-        this.previousPrice.set(product.precoVenda);
-      },
-      error: (error: unknown) => this.errorMessage.set(this.messageFrom(error))
+      next: (product) => this.product.set(product),
+      error: (error: unknown) => {
+        const candidates = ambiguousCandidates(error);
+        if (candidates) this.candidates.set(candidates);
+        else this.errorMessage.set(this.messageFrom(error));
+      }
     });
   }
 
+  /** Mostra o preço que a outra pessoa gravou, sem apagar o valor digitado, para o usuário conferir. */
+  private reloadCurrentPrice(productId: number, message: string): void {
+    this.refreshing.set(true);
+    this.api.buscarPorCodigo(this.code, productId).pipe(
+      finalize(() => this.refreshing.set(false))
+    ).subscribe({
+      next: (product) => {
+        this.product.set(product);
+        this.errorMessage.set(message);
+      },
+      error: () => this.errorMessage.set(
+        `${message} Não foi possível carregar o preço atual: volte ao scanner e abra o produto de novo.`)
+    });
+  }
+
+  /** O preço anterior é o exibido ao usuário, que a API confirmou ser o gravado antes da alteração. */
   private showSuccess(product: ProdutoResponse, newPrice: number): void {
     this.pricingSuccess.set({
       description: product.descricao,
       barcode: product.codigoBarras,
-      previousPrice: this.previousPrice(),
+      previousPrice: product.precoVenda,
       newPrice
     });
     void this.router.navigateByUrl('/sucesso');

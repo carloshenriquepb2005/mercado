@@ -17,7 +17,7 @@
         <dl>
           <div>
             <dt>Código do produto</dt>
-            <dd>{{ currentProduct.codigoBarras }}</dd>
+            <dd class="code">{{ currentProduct.codigoBarras }}</dd>
           </div>
           <div>
             <dt>Descrição</dt>
@@ -43,7 +43,7 @@
             <dt>Estoque atual</dt>
             <dd>
               @if (currentProduct.estoqueAtual !== null) {
-                {{ currentProduct.estoqueAtual }} {{ currentProduct.unidade }}
+                {{ currentProduct.estoqueAtual | stock }} {{ currentProduct.unidade }}
               } @else {
                 —
               }
@@ -60,16 +60,16 @@
         <section class="field">
           <label for="entry-quantity">Quantidade comprada</label>
           <div class="field-input" [class.invalid]="form.controls.quantidade.invalid && form.controls.quantidade.touched">
-            <ion-input id="entry-quantity" formControlName="quantidade" inputmode="numeric" placeholder="0,00"
+            <ion-input id="entry-quantity" formControlName="quantidade" inputmode="numeric" placeholder="0,000"
               aria-describedby="quantity-help" (ionInput)="formatQuantity($event.detail.value)" />
             <span>{{ currentProduct.unidade }}</span>
           </div>
           <p id="quantity-help" class="field-help">Digite apenas os números. As casas decimais são preenchidas automaticamente.</p>
           @if (form.controls.quantidade.invalid && form.controls.quantidade.touched) {
-            <p class="error-message">Informe uma quantidade maior que zero, com até duas casas decimais.</p>
+            <p class="error-message">Informe uma quantidade maior que zero, com até três casas decimais.</p>
           }
           @if (projectedStock() !== null) {
-            <p class="projection">Estoque ficará: <strong>{{ currentProduct.estoqueAtual ?? 0 }} → {{ projectedStock() }}</strong></p>
+            <p class="projection">Estoque ficará: <strong>{{ (currentProduct.estoqueAtual ?? 0) | stock }} → {{ projectedStock()! | stock }}</strong></p>
           }
         </section>
 
@@ -122,6 +122,8 @@
           </ion-button>
         </div>
       </form>
+    } @else if (candidates(); as list) {
+      <app-product-choice [code]="code" [products]="list" (chosen)="choose($event)" (cancelled)="cancel()" />
     } @else {
       <app-page-state kind="error" title="Não foi possível abrir o produto"
         [description]="errorMessage()" actionLabel="Voltar ao scanner" (action)="cancel()" />

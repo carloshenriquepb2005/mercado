@@ -1,5 +1,6 @@
 package br.com.mercado.precificacao.core.usecase;
 
+import br.com.mercado.precificacao.core.exception.PrecoAlteradoException;
 import br.com.mercado.precificacao.core.exception.ProdutoNaoEncontradoException;
 import br.com.mercado.precificacao.core.model.Produto;
 import br.com.mercado.precificacao.core.model.Usuario;
@@ -45,7 +46,8 @@ public final class AtualizarPrecoProdutoUseCase implements AtualizarPrecoProduto
     }
 
     @Override
-    public void executar(String username, String password, Long produtoId, BigDecimal novoPreco) {
+    public void executar(String username, String password, Long produtoId, BigDecimal novoPreco,
+                        BigDecimal precoAnterior) {
         Usuario usuario = autenticarUsuarioInputPort.executar(username, password);
         if (produtoId == null || produtoId <= 0) {
             throw new IllegalArgumentException("O ID do produto deve ser positivo.");
@@ -58,6 +60,10 @@ public final class AtualizarPrecoProdutoUseCase implements AtualizarPrecoProduto
         transacaoOutputPort.executar(() -> {
             Produto atual = buscarProdutoOutputPort.buscarPorIdBloqueando(produtoId)
                     .orElseThrow(ProdutoNaoEncontradoException::new);
+            // Conferência sob o bloqueio: se outra pessoa mudou o preço depois que o app o exibiu, nada é gravado.
+            if (produtoService.precoMudou(precoAnterior, atual.getPrecoVenda())) {
+                throw new PrecoAlteradoException();
+            }
             if (!atualizarPrecoProdutoOutputPort.atualizarPreco(produtoId, precoNormalizado)) {
                 throw new ProdutoNaoEncontradoException();
             }

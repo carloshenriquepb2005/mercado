@@ -18,3 +18,12 @@ export const optionalNotBlankValidator: ValidatorFn = (control: AbstractControl)
 
 export const latin1Validator: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
   typeof control.value === 'string' && !LATIN1_PATTERN.test(control.value) ? { latin1: true } : null;
+
+/**
+ * Senha sem espaço no começo ou no fim: a coluna SENHA é CHAR no legado (o espaço do fim some ao gravar)
+ * e o login compara a senha exata. Espelha a regra do backend, só para UX.
+ */
+export const noEdgeSpacesValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
+  typeof control.value === 'string' && control.value.length > 0 && control.value !== control.value.trim()
+    ? { edgeSpaces: true }
+    : null;

@@ -2,6 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { AuthSessionService } from '../../../core/auth/auth-session.service';
+import { USES_SESSION_CREDENTIALS } from '../../../core/auth/session-credentials.context';
+import { SessionExpiryService } from '../../../core/auth/session-expiry.service';
 import { ApiConfigService } from '../../../core/config/api-config.service';
 import type { AppError } from '../../../core/http/app-error';
 import { ProdutoApiService } from './produto-api.service';
@@ -11,16 +13,19 @@ describe('ProdutoApiService', () => {
   let http: HttpTestingController;
   const config = jasmine.createSpyObj<ApiConfigService>('config', ['baseUrl']);
   const session = jasmine.createSpyObj<AuthSessionService>('session', ['userCredentials']);
+  const sessionExpiry = jasmine.createSpyObj<SessionExpiryService>('sessionExpiry', ['expire']);
   const usuario = { username: 'Maria', password: '1234' };
 
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(),
         { provide: ApiConfigService, useValue: config },
-        { provide: AuthSessionService, useValue: session }]
+        { provide: AuthSessionService, useValue: session },
+        { provide: SessionExpiryService, useValue: sessionExpiry }]
     });
     config.baseUrl.and.returnValue('http://servidor:8080');
     session.userCredentials.and.returnValue(usuario);
+    sessionExpiry.expire.calls.reset();
     service = TestBed.inject(ProdutoApiService);
     http = TestBed.inject(HttpTestingController);
   });
@@ -43,11 +48,19 @@ describe('ProdutoApiService', () => {
     });
   });
 
-  it('faz PATCH pelo ID com o novo preço e as credenciais do usuário no corpo', () => {
-    service.atualizarPreco(15, 10.5).subscribe((response) => expect(response).toBeNull());
+  it('envia o produto escolhido quando o código está ligado a mais de um produto', () => {
+    service.buscarPorCodigo('7702626213453', 42).subscribe();
+    const request = http.expectOne('http://servidor:8080/api/produtos/7702626213453?produtoId=42');
+    expect(request.request.method).toBe('GET');
+    request.flush({});
+  });
+
+  it('faz PATCH pelo ID com o novo preço, o preço exibido e as credenciais do usuário no corpo', () => {
+    service.atualizarPreco(15, 10.5, 9.5).subscribe((response) => expect(response).toBeNull());
     const request = http.expectOne('http://servidor:8080/api/produtos/15');
     expect(request.request.method).toBe('PATCH');
-    expect(request.request.body).toEqual({ novoPreco: 10.5, usuario });
+    expect(request.request.body).toEqual({ novoPreco: 10.5, precoAnterior: 9.5, usuario });
+    expect(request.request.context.get(USES_SESSION_CREDENTIALS)).toBeTrue();
     expect(request.request.urlWithParams).not.toContain('1234');
     expect(request.request.headers.keys().length).toBe(0);
     request.flush(null, { status: 204, statusText: 'No Content' });
@@ -61,6 +74,7 @@ describe('ProdutoApiService', () => {
       .subscribe((response) => expect(response).toEqual(entrada));
     const request = http.expectOne('http://servidor:8080/api/produtos/15/entrada-estoque');
     expect(request.request.method).toBe('POST');
+    expect(request.request.context.get(USES_SESSION_CREDENTIALS)).toBeTrue();
     expect(request.request.body)
       .toEqual({ quantidade: 12.5, precoCusto: 7.35, dataVencimento: '2027-03-15', usuario });
     request.flush(entrada);
@@ -74,16 +88,17 @@ describe('ProdutoApiService', () => {
     request.flush({ produtoId: 15, estoqueAnterior: 0, estoqueAtual: 1, precoCustoAnterior: null, precoCustoAtual: 2 });
   });
 
-  it('não chama a API quando a senha da sessão se perdeu', () => {
+  it('não chama a API e volta ao login quando a senha da sessão se perdeu', () => {
     session.userCredentials.and.returnValue(null);
     const errors: AppError[] = [];
 
-    service.atualizarPreco(15, 10.5).subscribe({ error: (error: AppError) => errors.push(error) });
+    service.atualizarPreco(15, 10.5, 9.5).subscribe({ error: (error: AppError) => errors.push(error) });
     service.registrarEntradaEstoque(15, { quantidade: 1, precoCusto: 2 })
       .subscribe({ error: (error: AppError) => errors.push(error) });
 
     expect(errors.map((error) => error.status)).toEqual([401, 401]);
     expect(errors[0].userMessage).toContain('sessão expirou');
+    expect(sessionExpiry.expire).toHaveBeenCalledTimes(2);
     http.expectNone('http://servidor:8080/api/produtos/15');
     http.expectNone('http://servidor:8080/api/produtos/15/entrada-estoque');
   });

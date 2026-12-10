@@ -15,7 +15,14 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static br.com.mercado.precificacao.core.service.LicencaTestSupport.AGORA;
 import static br.com.mercado.precificacao.core.service.LicencaTestSupport.MAQUINA;
@@ -26,6 +33,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -84,6 +92,74 @@ class RenovarLicencaUseCaseTest {
         when(armazenamento.ler()).thenReturn(Optional.of(new LicencaArmazenada("invalido", AGORA)));
         when(servidor.renovar(any(), anyMap())).thenThrow(new ServidorLicencaIndisponivelException());
         assertThrows(ServidorLicencaIndisponivelException.class, () -> useCase(AGORA).executar(false));
+        verify(armazenamento, never()).salvar(any());
+    }
+
+    @Test
+    void renovacoesForcadasSimultaneasDevemIrUmaVezSoAoServidor() throws Exception {
+        when(armazenamento.ler()).thenReturn(Optional.of(new LicencaArmazenada(suporte.tokenTeste(), AGORA)));
+        CountDownLatch servidorChamado = new CountDownLatch(1);
+        CountDownLatch liberarServidor = new CountDownLatch(1);
+        when(servidor.renovar(suporte.fingerprint(), logins)).thenAnswer(chamada -> {
+            servidorChamado.countDown();
+            assertTrue(liberarServidor.await(5, TimeUnit.SECONDS));
+            return suporte.tokenTeste();
+        });
+        RenovarLicencaUseCase useCase = useCase(AGORA);
+        ExecutorService threads = Executors.newFixedThreadPool(5);
+        try {
+            List<Future<Boolean>> resultados = new ArrayList<>();
+            resultados.add(threads.submit(() -> useCase.executar(true)));
+            assertTrue(servidorChamado.await(5, TimeUnit.SECONDS));
+            for (int i = 0; i < 4; i++) {
+                resultados.add(threads.submit(() -> useCase.executar(true)));
+            }
+            Thread.sleep(100);
+            liberarServidor.countDown();
+
+            for (Future<Boolean> resultado : resultados) {
+                assertTrue(resultado.get(5, TimeUnit.SECONDS));
+            }
+        } finally {
+            threads.shutdownNow();
+        }
+        verify(servidor, times(1)).renovar(any(), anyMap());
+        verify(armazenamento, times(1)).salvar(any());
+
+        // Terminada a renovação, o próximo login força uma nova.
+        assertTrue(useCase.executar(true));
+        verify(servidor, times(2)).renovar(any(), anyMap());
+    }
+
+    @Test
+    void quemEsperaARenovacaoForcadaRecebeAMesmaFalha() throws Exception {
+        when(armazenamento.ler()).thenReturn(Optional.of(new LicencaArmazenada(suporte.tokenTeste(), AGORA)));
+        CountDownLatch servidorChamado = new CountDownLatch(1);
+        CountDownLatch liberarServidor = new CountDownLatch(1);
+        when(servidor.renovar(any(), anyMap())).thenAnswer(chamada -> {
+            servidorChamado.countDown();
+            assertTrue(liberarServidor.await(5, TimeUnit.SECONDS));
+            throw new ServidorLicencaIndisponivelException();
+        });
+        RenovarLicencaUseCase useCase = useCase(AGORA);
+        ExecutorService threads = Executors.newFixedThreadPool(2);
+        try {
+            Future<Boolean> primeira = threads.submit(() -> useCase.executar(true));
+            assertTrue(servidorChamado.await(5, TimeUnit.SECONDS));
+            Future<Boolean> segunda = threads.submit(() -> useCase.executar(true));
+            Thread.sleep(100);
+            liberarServidor.countDown();
+
+            for (Future<Boolean> resultado : List.of(primeira, segunda)) {
+                java.util.concurrent.ExecutionException falha =
+                        assertThrows(java.util.concurrent.ExecutionException.class,
+                                () -> resultado.get(5, TimeUnit.SECONDS));
+                assertTrue(falha.getCause() instanceof ServidorLicencaIndisponivelException);
+            }
+        } finally {
+            threads.shutdownNow();
+        }
+        verify(servidor, times(1)).renovar(any(), anyMap());
         verify(armazenamento, never()).salvar(any());
     }
 

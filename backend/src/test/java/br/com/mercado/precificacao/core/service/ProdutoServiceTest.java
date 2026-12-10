@@ -114,4 +114,14 @@ class ProdutoServiceTest {
     void deveExporLimiteDeEstoqueDaColunaDecimal10Por3() {
         assertThat(service.limiteEstoque()).isEqualByComparingTo("9999999.999");
     }
+
+    @Test
+    void deveConferirSeOPrecoMudouDesdeQueFoiExibido() {
+        assertThat(service.precoMudou(new BigDecimal("9.5"), new BigDecimal("9.50"))).isFalse();
+        assertThat(service.precoMudou(new BigDecimal("9.50"), new BigDecimal("12.00"))).isTrue();
+        // Produto sem preço gravado: qualquer preço exibido é diferente.
+        assertThat(service.precoMudou(new BigDecimal("9.50"), null)).isTrue();
+        // Sem preço exibido (versões antigas do app), não há o que conferir.
+        assertThat(service.precoMudou(null, new BigDecimal("9.50"))).isFalse();
+    }
 }

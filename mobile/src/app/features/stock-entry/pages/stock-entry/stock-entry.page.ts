@@ -10,20 +10,24 @@ import { finalize } from 'rxjs';
 import { NotificationService } from '../../../../core/feedback/notification.service';
 import { AppError } from '../../../../core/http/app-error';
 import { BrlCurrencyPipe } from '../../../../shared/pipes/brl-currency.pipe';
+import { StockPipe } from '../../../../shared/pipes/stock.pipe';
 import { AppHeaderComponent } from '../../../../shared/ui/app-header/app-header.component';
 import { ProductSymbolComponent } from '../../../../shared/ui/product-symbol/product-symbol.component';
 import { PageStateComponent } from '../../../../shared/ui/page-state/page-state.component';
 import { isValidProductCode } from '../../../../shared/utils/product-code.util';
-import { maskPriceDigits, parseDecimal } from '../../../../shared/utils/price-mask.util';
+import { maskPriceDigits, maskQuantityDigits, parseDecimal } from '../../../../shared/utils/price-mask.util';
 import { optionalIsoDateValidator } from '../../../../shared/validators/iso-date.validator';
 import { priceValidator } from '../../../../shared/validators/price.validator';
 import { quantityValidator } from '../../../../shared/validators/quantity.validator';
+import { ProductChoiceComponent } from '../../../product-pricing/components/product-choice/product-choice.component';
 import { ProdutoApiService } from '../../../product-pricing/data-access/produto-api.service';
+import { ambiguousCandidates } from '../../../product-pricing/models/produto-ambiguo';
 import type { EntradaEstoqueResponse } from '../../../product-pricing/models/entrada-estoque';
 import type { ProdutoResponse } from '../../../product-pricing/models/produto-response';
 import { StockEntrySuccessStore } from '../../state/stock-entry-success.store';
 
-export const REFRESH_NOTICE = 'Confira o estoque atual antes de registrar novamente.';
+export const REFRESH_NOTICE =
+  'Não foi possível confirmar se a entrada foi registrada. Confira o estoque atual antes de registrar novamente.';
 
 /** Respostas em que a API garante que nada foi gravado (dados, credenciais ou produto inválidos). */
 const NOTHING_WRITTEN_STATUSES: readonly number[] = [400, 401, 404];
@@ -32,7 +36,8 @@ const NOTHING_WRITTEN_STATUSES: readonly number[] = [400, 401, 404];
   selector: 'app-stock-entry-page',
   standalone: true,
   imports: [ReactiveFormsModule, IonButton, IonContent, IonIcon, IonInput, IonSpinner,
-    AppHeaderComponent, ProductSymbolComponent, BrlCurrencyPipe, PageStateComponent],
+    AppHeaderComponent, ProductSymbolComponent, BrlCurrencyPipe, StockPipe, PageStateComponent,
+    ProductChoiceComponent],
   templateUrl: './stock-entry.page.html',
   styleUrl: './stock-entry.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -52,6 +57,8 @@ export class StockEntryPage implements OnInit {
   readonly awaitingRefresh = signal(false);
   readonly errorMessage = signal('');
   readonly refreshNotice = signal('');
+  /** Produtos ligados ao mesmo código: o usuário escolhe um antes de continuar. */
+  readonly candidates = signal<ProdutoResponse[] | null>(null);
 
   readonly form = new FormGroup({
     quantidade: new FormControl('', { nonNullable: true, validators: [Validators.required, quantityValidator] }),
@@ -76,7 +83,8 @@ export class StockEntryPage implements OnInit {
     return parseDecimal(raw) > product.precoVenda;
   });
 
-  private code = '';
+  protected code = '';
+  private chosenProductId: number | undefined;
 
   constructor() {
     addIcons({ warning });
@@ -92,10 +100,10 @@ export class StockEntryPage implements OnInit {
     this.loadProduct();
   }
 
-  /** Quantidade com duas casas fixas e até sete dígitos inteiros (limite do validador). */
+  /** Quantidade com três casas fixas (gramas em produtos por KG) e até sete dígitos inteiros. */
   formatQuantity(rawValue: string | null | undefined): void {
     if (this.saving()) return;
-    this.form.controls.quantidade.setValue(maskPriceDigits(rawValue, 9));
+    this.form.controls.quantidade.setValue(maskQuantityDigits(rawValue));
   }
 
   formatCost(rawValue: string | null | undefined): void {
@@ -139,11 +147,18 @@ export class StockEntryPage implements OnInit {
     void this.router.navigateByUrl('/scanner/entrada');
   }
 
+  /** Escolha entre os produtos ligados ao mesmo código; as recargas seguintes mantêm a escolha. */
+  choose(product: ProdutoResponse): void {
+    this.chosenProductId = product.id;
+    this.candidates.set(null);
+    this.loadProduct();
+  }
+
   private loadProduct(): void {
     const isFirstLoad = this.product() === null;
     if (isFirstLoad) this.loading.set(true);
     this.refreshing.set(!isFirstLoad);
-    this.api.buscarPorCodigo(this.code).pipe(
+    this.api.buscarPorCodigo(this.code, this.chosenProductId).pipe(
       finalize(() => {
         this.loading.set(false);
         this.refreshing.set(false);
@@ -151,9 +166,16 @@ export class StockEntryPage implements OnInit {
     ).subscribe({
       next: (product) => {
         this.product.set(product);
+        // Recarregado com sucesso: o erro de rede já não vale; fica o aviso para conferir o estoque.
+        if (this.awaitingRefresh()) this.errorMessage.set('');
         this.awaitingRefresh.set(false);
       },
       error: (error: unknown) => {
+        const candidates = isFirstLoad ? ambiguousCandidates(error) : null;
+        if (candidates) {
+          this.candidates.set(candidates);
+          return;
+        }
         this.errorMessage.set(isFirstLoad || !this.awaitingRefresh()
           ? this.messageFrom(error)
           : `${this.messageFrom(error)} Não foi possível conferir o estoque atual.`);

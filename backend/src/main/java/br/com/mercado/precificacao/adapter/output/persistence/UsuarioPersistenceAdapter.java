@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.Charset;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,6 +23,9 @@ public class UsuarioPersistenceAdapter implements BuscarUsuarioOutputPort, Cadas
         ListarUsuariosOutputPort, EditarUsuarioOutputPort {
     private static final Logger log = LoggerFactory.getLogger(UsuarioPersistenceAdapter.class);
 
+    /** O "latin1" do MySQL corresponde ao windows-1252 do Java. */
+    private static final Charset CHARSET_LEGADO = Charset.forName("windows-1252");
+
     private final UsuarioJpaRepository repository;
 
     public UsuarioPersistenceAdapter(UsuarioJpaRepository repository) {
@@ -29,8 +33,13 @@ public class UsuarioPersistenceAdapter implements BuscarUsuarioOutputPort, Cadas
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<Usuario> buscarPorNomeESenha(String nome, String senha) {
-        return repository.findFirstByNomeAndSenha(nome, senha).map(UsuarioPersistenceAdapter::toDomain);
+        // Um caractere fora do latin1 viraria "?" na conversão e poderia coincidir com um "?" gravado.
+        if (!CHARSET_LEGADO.newEncoder().canEncode(senha)) {
+            return Optional.empty();
+        }
+        return repository.buscarPorNomeESenhaExata(nome, senha).map(UsuarioPersistenceAdapter::resumoToDomain);
     }
 
     @Override

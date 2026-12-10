@@ -74,10 +74,10 @@ describe('StockEntryPage', () => {
     const fixture = TestBed.createComponent(StockEntryPage);
     fixture.detectChanges();
 
-    expect(api.buscarPorCodigo).toHaveBeenCalledOnceWith('00123');
+    expect(api.buscarPorCodigo).toHaveBeenCalledOnceWith('00123', undefined);
     expect(fixture.componentInstance.loading()).toBeFalse();
     const text = fixture.nativeElement.textContent as string;
-    for (const expected of ['00123', 'Produto', 'UN', 'Preço unitário', 'Preço de custo', 'Estoque atual', '18.5']) {
+    for (const expected of ['00123', 'Produto', 'UN', 'Preço unitário', 'Preço de custo', 'Estoque atual', '18,5']) {
       expect(text).toContain(expected);
     }
     expect(text).not.toContain('NCM');
@@ -196,7 +196,8 @@ describe('StockEntryPage', () => {
       expect(page.form.controls.quantidade.value).toBe('');
       expect(page.form.controls.dataVencimento.value).toBe('');
       expect(page.refreshNotice()).toBe(REFRESH_NOTICE);
-      expect(page.errorMessage()).toBe('Sem conexão.');
+      // Recarregado com sucesso, o erro de rede some: fica só o aviso para conferir o estoque.
+      expect(page.errorMessage()).toBe('');
       expect(page.awaitingRefresh()).toBeFalse();
     }
   });
@@ -292,18 +293,47 @@ describe('StockEntryPage', () => {
     expect(page.form.controls.precoCusto.value).toBe('');
   });
 
-  it('formata os dígitos da quantidade com duas casas decimais fixas e atualiza a prévia', () => {
+  it('formata os dígitos da quantidade com três casas decimais fixas e atualiza a prévia', () => {
     const page = createPage();
     page.formatQuantity('5');
-    expect(page.form.controls.quantidade.value).toBe('0,05');
-    page.formatQuantity('1250');
-    expect(page.form.controls.quantidade.value).toBe('12,50');
+    expect(page.form.controls.quantidade.value).toBe('0,005');
+    page.formatQuantity('12500');
+    expect(page.form.controls.quantidade.value).toBe('12,500');
     expect(page.projectedStock()).toBe(31);
+    // Gramas em produtos por KG: 0,642 KG
+    page.formatQuantity('642');
+    expect(page.form.controls.quantidade.value).toBe('0,642');
+    expect(page.form.controls.quantidade.valid).toBeTrue();
     page.formatQuantity('99999999999');
-    expect(page.form.controls.quantidade.value).toBe('9999999,99');
+    expect(page.form.controls.quantidade.value).toBe('9999999,999');
     expect(page.form.controls.quantidade.valid).toBeTrue();
     page.formatQuantity('');
     expect(page.form.controls.quantidade.value).toBe('');
+  });
+
+  it('mostra os candidatos de um código ligado a vários produtos e mantém a escolha nas recargas', () => {
+    const other: ProdutoResponse = { ...product, id: 16, descricao: 'Outro', estoqueAtual: 2 };
+    api.buscarPorCodigo.and.returnValue(throwError(() => new AppError(409, 'Vários.', 'PRODUTO_AMBIGUO',
+      { produtos: [product, other] })));
+    const page = createPage();
+    expect(page.candidates()?.length).toBe(2);
+    expect(page.errorMessage()).toBe('');
+
+    api.buscarPorCodigo.and.returnValue(of(other));
+    page.choose(other);
+    expect(page.product()?.id).toBe(16);
+
+    api.registrarEntradaEstoque.and.returnValue(throwError(() => new AppError(0, 'Sem conexão.')));
+    fill(page, '1', '100');
+    page.save();
+    expect(api.buscarPorCodigo.calls.mostRecent().args).toEqual(['00123', 16]);
+  });
+
+  it('exibe o estoque no formato brasileiro', () => {
+    api.buscarPorCodigo.and.returnValue(of({ ...product, estoqueAtual: -12.642, unidade: 'KG' }));
+    const fixture = TestBed.createComponent(StockEntryPage);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('-12,642 KG');
   });
 
   it('volta ao scanner de entrada ao cancelar', () => {
