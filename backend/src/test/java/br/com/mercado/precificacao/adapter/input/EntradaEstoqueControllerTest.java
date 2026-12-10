@@ -5,6 +5,7 @@ import br.com.mercado.precificacao.adapter.input.controller.EntradaEstoqueContro
 import br.com.mercado.precificacao.adapter.input.mapper.EntradaEstoqueInputMapper;
 import br.com.mercado.precificacao.adapter.input.request.RegistrarEntradaEstoqueRequest;
 import br.com.mercado.precificacao.core.exception.CredenciaisInvalidasException;
+import br.com.mercado.precificacao.core.exception.DataVencimentoInvalidaException;
 import br.com.mercado.precificacao.core.exception.EstoqueLimiteExcedidoException;
 import br.com.mercado.precificacao.core.exception.ProdutoNaoEncontradoException;
 import br.com.mercado.precificacao.core.model.EntradaEstoque;
@@ -163,6 +164,21 @@ class EntradaEstoqueControllerTest {
         mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(CORPO_MINIMO))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("PRODUTO_NAO_ENCONTRADO"));
+    }
+
+    @Test
+    void deveRetornar400ComAMensagemQuandoVencimentoForAnteriorAHoje() throws Exception {
+        // Arrange
+        when(registrar.executar(any(), any(), any(), any(), any(), any()))
+                .thenThrow(new DataVencimentoInvalidaException("A data de vencimento não pode ser anterior à data atual."));
+
+        // Act / Assert
+        mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"quantidade\":1,\"precoCusto\":1,\"dataVencimento\":\"2020-01-01\","
+                                + USUARIO + "}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("DADOS_INVALIDOS"))
+                .andExpect(jsonPath("$.message").value("A data de vencimento não pode ser anterior à data atual."));
     }
 
     @Test

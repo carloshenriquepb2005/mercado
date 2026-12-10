@@ -1,9 +1,11 @@
 package br.com.mercado.precificacao.core.service;
 
+import br.com.mercado.precificacao.core.exception.DataVencimentoInvalidaException;
 import br.com.mercado.precificacao.core.exception.PrecoInvalidoException;
 import br.com.mercado.precificacao.core.exception.QuantidadeInvalidaException;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 public final class ProdutoService {
     private static final BigDecimal PRECO_MAXIMO = new BigDecimal("99999999.99");
@@ -47,6 +49,17 @@ public final class ProdutoService {
             throw new QuantidadeInvalidaException("A quantidade excede o limite permitido.");
         }
         return quantidade.setScale(CASAS_QUANTIDADE);
+    }
+
+    /**
+     * A data de vencimento é opcional (nula = não informada), mas, quando informada, não pode ser anterior a hoje.
+     * Hoje é aceito: o produto vence no fim do dia.
+     */
+    public LocalDate validarDataVencimento(LocalDate dataVencimento, LocalDate hoje) {
+        if (dataVencimento != null && dataVencimento.isBefore(hoje)) {
+            throw new DataVencimentoInvalidaException("A data de vencimento não pode ser anterior à data atual.");
+        }
+        return dataVencimento;
     }
 
     private BigDecimal validarValorMonetario(BigDecimal valor, String rotulo) {

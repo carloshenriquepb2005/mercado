@@ -186,7 +186,7 @@ A busca por código (`GET /api/produtos/{ean}`) procura primeiro em `produtos.CO
 
 - `quantidade`: obrigatória, maior que zero, no máximo 3 casas decimais e no máximo `9999999.999` (`decimal(10,3)`). No app, o campo usa máscara com **3 casas decimais para todos os produtos**, independentemente da unidade (ex.: digitar `12500` resulta em `12,500`). Estoques e quantidades são exibidos no formato pt-BR (vírgula decimal, de 0 a 3 casas).
 - `precoCusto`: obrigatório, maior que zero, no máximo 2 casas decimais e no máximo `99999999.99` (`decimal(10,2)`).
-- `dataVencimento`: opcional. Se informada, deve ser uma data válida no formato `yyyy-MM-dd`; texto vazio é tratado como "não informada". Não há restrição de data passada ou futura.
+- `dataVencimento`: opcional. Se informada, deve ser uma data válida no formato `yyyy-MM-dd` e **não pode ser anterior à data atual** (no fuso `America/Sao_Paulo`, pelo mesmo `Clock` da `DATA_ATUALIZACAO`); a própria data de hoje é aceita e não há limite para datas futuras. Texto vazio é tratado como "não informada". Data anterior a hoje retorna `400` com a mensagem "A data de vencimento não pode ser anterior à data atual.". No app, o calendário não oferece datas anteriores a hoje (data do aparelho) e o formulário mostra a mesma mensagem.
 - `ESTOQUE_ATUAL` nulo é tratado como `0` no incremento.
 - O estoque resultante não pode exceder `9999999.999`. A condição é verificada no próprio `UPDATE` (cláusula `WHERE`) para ser atômica; sem linha afetada, o UseCase distingue produto inexistente de limite excedido.
 - Produto inexistente retorna `404`; dados inválidos retornam `400`; banco indisponível retorna `503`.

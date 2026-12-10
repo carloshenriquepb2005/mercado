@@ -16,7 +16,8 @@ import { ProductSymbolComponent } from '../../../../shared/ui/product-symbol/pro
 import { PageStateComponent } from '../../../../shared/ui/page-state/page-state.component';
 import { isValidProductCode } from '../../../../shared/utils/product-code.util';
 import { maskPriceDigits, maskQuantityDigits, parseDecimal } from '../../../../shared/utils/price-mask.util';
-import { optionalIsoDateValidator } from '../../../../shared/validators/iso-date.validator';
+import { CURRENT_DATE, localIsoDate } from '../../../../shared/utils/current-date';
+import { notBeforeDateValidator, optionalIsoDateValidator } from '../../../../shared/validators/iso-date.validator';
 import { priceValidator } from '../../../../shared/validators/price.validator';
 import { quantityValidator } from '../../../../shared/validators/quantity.validator';
 import { ProductChoiceComponent } from '../../../product-pricing/components/product-choice/product-choice.component';
@@ -60,10 +61,17 @@ export class StockEntryPage implements OnInit {
   /** Produtos ligados ao mesmo código: o usuário escolhe um antes de continuar. */
   readonly candidates = signal<ProdutoResponse[] | null>(null);
 
+  private readonly now = inject(CURRENT_DATE);
+  /** Menor vencimento aceito: hoje (a API aplica a mesma regra). */
+  readonly minExpiryDate = (): string => localIsoDate(this.now());
+
   readonly form = new FormGroup({
     quantidade: new FormControl('', { nonNullable: true, validators: [Validators.required, quantityValidator] }),
     precoCusto: new FormControl('', { nonNullable: true, validators: [Validators.required, priceValidator] }),
-    dataVencimento: new FormControl('', { nonNullable: true, validators: [optionalIsoDateValidator] })
+    dataVencimento: new FormControl('', {
+      nonNullable: true,
+      validators: [optionalIsoDateValidator, notBeforeDateValidator(this.minExpiryDate)]
+    })
   });
 
   private readonly quantityText = toSignal(this.form.controls.quantidade.valueChanges, { initialValue: '' });

@@ -3,6 +3,7 @@ import { ActivatedRoute, convertToParamMap, NavigationEnd, Router } from '@angul
 import { provideIonicAngular } from '@ionic/angular/standalone';
 import { of, Subject, throwError } from 'rxjs';
 import { NotificationService } from '../../../../core/feedback/notification.service';
+import { CURRENT_DATE } from '../../../../shared/utils/current-date';
 import { AppError } from '../../../../core/http/app-error';
 import { ProdutoApiService } from '../../../product-pricing/data-access/produto-api.service';
 import type { EntradaEstoqueResponse } from '../../../product-pricing/models/entrada-estoque';
@@ -57,7 +58,8 @@ describe('StockEntryPage', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ codigo: '00123' }) } } },
         { provide: ProdutoApiService, useValue: api },
         { provide: Router, useValue: router },
-        { provide: NotificationService, useValue: notifications }]
+        { provide: NotificationService, useValue: notifications },
+        { provide: CURRENT_DATE, useValue: () => new Date(2026, 11, 9, 10, 0) }]
     });
     store = TestBed.inject(StockEntrySuccessStore);
   });
@@ -125,6 +127,36 @@ describe('StockEntryPage', () => {
 
     expect(api.registrarEntradaEstoque).toHaveBeenCalledOnceWith(
       15, { quantidade: 1, precoCusto: 1, dataVencimento: '2027-03-15' });
+  });
+
+  it('aceita vencimento na data de hoje', () => {
+    const page = createPage();
+    fill(page, '1', '100', '2026-12-09');
+    page.save();
+
+    expect(api.registrarEntradaEstoque).toHaveBeenCalledOnceWith(
+      15, { quantidade: 1, precoCusto: 1, dataVencimento: '2026-12-09' });
+  });
+
+  it('não envia vencimento anterior a hoje e explica o motivo', () => {
+    const fixture = TestBed.createComponent(StockEntryPage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    fill(page, '1', '100', '2026-12-08');
+    page.save();
+    fixture.detectChanges();
+
+    expect(api.registrarEntradaEstoque).not.toHaveBeenCalled();
+    expect(page.form.controls.dataVencimento.hasError('pastDate')).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('A data de vencimento não pode ser anterior à data atual.');
+  });
+
+  it('limita o calendário do vencimento à data de hoje', () => {
+    const fixture = TestBed.createComponent(StockEntryPage);
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector('#entry-expiry') as HTMLElement & { min?: string };
+    expect(input.min).toBe('2026-12-09');
   });
 
   it('guarda no store os valores devolvidos pela API', fakeAsync(() => {

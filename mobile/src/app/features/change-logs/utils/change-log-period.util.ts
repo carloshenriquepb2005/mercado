@@ -1,5 +1,6 @@
-import { InjectionToken } from '@angular/core';
 import type { AcaoLog } from '../models/change-log';
+
+export { CURRENT_DATE } from '../../../shared/utils/current-date';
 
 export interface LogPeriod {
   /** Formato yyyy-MM-dd. */
@@ -33,12 +34,6 @@ export function hasActiveFilters(filters: LogFilters): boolean {
   const { dataInicial, horaInicial, dataFinal, horaFinal } = filters.period;
   return Boolean(filters.busca || filters.acao || dataInicial || horaInicial || dataFinal || horaFinal);
 }
-
-/** Data atual do aparelho. Injetável para os testes não dependerem do dia em que rodam. */
-export const CURRENT_DATE = new InjectionToken<() => Date>('CURRENT_DATE', {
-  providedIn: 'root',
-  factory: () => () => new Date()
-});
 
 const pad = (value: number): string => String(value).padStart(2, '0');
 

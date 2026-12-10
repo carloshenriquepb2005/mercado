@@ -1,6 +1,7 @@
 package br.com.mercado.precificacao.core.usecase;
 
 import br.com.mercado.precificacao.core.exception.CredenciaisInvalidasException;
+import br.com.mercado.precificacao.core.exception.DataVencimentoInvalidaException;
 import br.com.mercado.precificacao.core.exception.EstoqueLimiteExcedidoException;
 import br.com.mercado.precificacao.core.exception.PrecoInvalidoException;
 import br.com.mercado.precificacao.core.exception.ProdutoNaoEncontradoException;
@@ -219,6 +220,31 @@ class RegistrarEntradaEstoqueUseCaseTest {
                     .isInstanceOf(QuantidadeInvalidaException.class);
         }
         verifyNoInteractions(registrarEntradaOutputPort, registrarLogAlteracaoOutputPort);
+    }
+
+    @Test
+    void naoDeveGravarQuandoVencimentoForAnteriorAHoje() {
+        // Act / Assert
+        assertThatThrownBy(() -> executar(BigDecimal.ONE, BigDecimal.ONE, HOJE.minusDays(1)))
+                .isInstanceOf(DataVencimentoInvalidaException.class)
+                .hasMessage("A data de vencimento não pode ser anterior à data atual.");
+        verifyNoInteractions(buscarProdutoOutputPort, registrarEntradaOutputPort, registrarLogAlteracaoOutputPort);
+    }
+
+    @Test
+    void deveAceitarVencimentoHojeNoFusoDeSaoPaulo() {
+        // Arrange: 23:30 em São Paulo já é o dia seguinte em UTC; "hoje" deve seguir o fuso local.
+        when(buscarProdutoOutputPort.buscarPorIdBloqueando(15L)).thenReturn(Optional.of(produto("1.000", "1.00")));
+        when(buscarProdutoOutputPort.buscarPorId(15L)).thenReturn(Optional.of(produto("2.000", "1.00")));
+        when(registrarEntradaOutputPort.registrarEntrada(eq(15L), any())).thenReturn(true);
+
+        // Act
+        executar(BigDecimal.ONE, BigDecimal.ONE, HOJE);
+
+        // Assert
+        ArgumentCaptor<NovaEntradaEstoque> captor = ArgumentCaptor.forClass(NovaEntradaEstoque.class);
+        verify(registrarEntradaOutputPort).registrarEntrada(eq(15L), captor.capture());
+        assertThat(captor.getValue().dataVencimento()).isEqualTo(HOJE);
     }
 
     @Test

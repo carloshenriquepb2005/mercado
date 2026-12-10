@@ -15,6 +15,7 @@ import br.com.mercado.precificacao.core.exception.ProdutoAmbiguoException;
 import br.com.mercado.precificacao.core.exception.EstoqueLimiteExcedidoException;
 import br.com.mercado.precificacao.core.exception.ProdutoNaoEncontradoException;
 import br.com.mercado.precificacao.core.exception.QuantidadeInvalidaException;
+import br.com.mercado.precificacao.core.exception.DataVencimentoInvalidaException;
 import br.com.mercado.precificacao.core.exception.SenhaCaixaInvalidaException;
 import br.com.mercado.precificacao.core.exception.ServidorLicencaIndisponivelException;
 import br.com.mercado.precificacao.core.exception.ServidorNaoValidadoException;
@@ -150,7 +151,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({PrecoInvalidoException.class, QuantidadeInvalidaException.class,
-            EstoqueLimiteExcedidoException.class, CodigoBarrasInvalidoException.class,
+            DataVencimentoInvalidaException.class, EstoqueLimiteExcedidoException.class, CodigoBarrasInvalidoException.class,
             UsuarioInvalidoException.class, DadosLicencaInvalidosException.class,
             IllegalArgumentException.class, ConstraintViolationException.class,
             MethodArgumentTypeMismatchException.class, HttpMessageNotReadableException.class,

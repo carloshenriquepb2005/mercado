@@ -95,11 +95,18 @@
         <section class="field">
           <label for="entry-expiry">Data de vencimento <small>(opcional)</small></label>
           <div class="field-input" [class.invalid]="form.controls.dataVencimento.invalid && form.controls.dataVencimento.touched">
-            <ion-input id="entry-expiry" formControlName="dataVencimento" type="date" aria-describedby="expiry-help" />
+            <ion-input id="entry-expiry" formControlName="dataVencimento" type="date" [min]="minExpiryDate()"
+              aria-describedby="expiry-help" />
           </div>
           <p id="expiry-help" class="field-help">Se ficar em branco, o vencimento cadastrado não é alterado.</p>
           @if (form.controls.dataVencimento.invalid && form.controls.dataVencimento.touched) {
-            <p class="error-message">Informe uma data válida.</p>
+            <p class="error-message">
+              @if (form.controls.dataVencimento.hasError('pastDate')) {
+                A data de vencimento não pode ser anterior à data atual.
+              } @else {
+                Informe uma data válida.
+              }
+            </p>
           }
         </section>
 

@@ -1,5 +1,6 @@
 package br.com.mercado.precificacao.core.service;
 
+import br.com.mercado.precificacao.core.exception.DataVencimentoInvalidaException;
 import br.com.mercado.precificacao.core.exception.PrecoInvalidoException;
 import br.com.mercado.precificacao.core.exception.QuantidadeInvalidaException;
 import org.junit.jupiter.api.Test;
@@ -7,6 +8,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -123,5 +125,23 @@ class ProdutoServiceTest {
         assertThat(service.precoMudou(new BigDecimal("9.50"), null)).isTrue();
         // Sem preço exibido (versões antigas do app), não há o que conferir.
         assertThat(service.precoMudou(null, new BigDecimal("9.50"))).isFalse();
+    }
+
+    @Test
+    void deveAceitarVencimentoNaoInformadoHojeOuFuturo() {
+        LocalDate hoje = LocalDate.of(2026, 12, 9);
+
+        assertThat(service.validarDataVencimento(null, hoje)).isNull();
+        assertThat(service.validarDataVencimento(hoje, hoje)).isEqualTo(hoje);
+        assertThat(service.validarDataVencimento(hoje.plusDays(1), hoje)).isEqualTo(hoje.plusDays(1));
+    }
+
+    @Test
+    void deveRejeitarVencimentoAnteriorAHoje() {
+        LocalDate hoje = LocalDate.of(2026, 12, 9);
+
+        assertThatThrownBy(() -> service.validarDataVencimento(hoje.minusDays(1), hoje))
+                .isInstanceOf(DataVencimentoInvalidaException.class)
+                .hasMessage("A data de vencimento não pode ser anterior à data atual.");
     }
 }

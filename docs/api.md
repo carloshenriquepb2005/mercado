@@ -97,7 +97,7 @@ Na mesma transação do `UPDATE`, grava uma linha em `logs_alteracoes` (`ALTERAC
 
 ## `POST /api/produtos/{id}/entrada-estoque`
 
-Corpo: `{ "quantidade": 12.500, "precoCusto": 7.35, "dataVencimento": "2027-03-15", "usuario": { "username": "Maria", "password": "1234" } }`. `dataVencimento` é opcional (`yyyy-MM-dd`); omitida, nula ou vazia significa "não informada" e a coluna não é alterada. `usuario` é obrigatório (qualquer perfil) e revalidado a cada chamada: credenciais inválidas retornam `401` com `CREDENCIAIS_INVALIDAS`.
+Corpo: `{ "quantidade": 12.500, "precoCusto": 7.35, "dataVencimento": "2027-03-15", "usuario": { "username": "Maria", "password": "1234" } }`. `dataVencimento` é opcional (`yyyy-MM-dd`); omitida, nula ou vazia significa "não informada" e a coluna não é alterada. Quando informada, não pode ser anterior à data atual em `America/Sao_Paulo` (hoje é aceito): caso contrário, `400` `DADOS_INVALIDOS` com a mensagem "A data de vencimento não pode ser anterior à data atual.". `usuario` é obrigatório (qualquer perfil) e revalidado a cada chamada: credenciais inválidas retornam `401` com `CREDENCIAIS_INVALIDAS`.
 
 Em **uma única instrução `UPDATE`** pelo `ID`, soma `quantidade` a `ESTOQUE_ATUAL` (nulo conta como `0`), grava `PRECO_CUSTO` e `DATA_ATUALIZACAO` (data atual em `America/Sao_Paulo`) e, somente se informada, `DATA_VENCIMENTO`. Nenhuma outra coluna é alterada. A soma é feita no banco, portanto não sobrescreve vendas registradas ao mesmo tempo pelo sistema legado, e a instrução só altera a linha se o estoque resultante não passar de `9999999.999`.
 

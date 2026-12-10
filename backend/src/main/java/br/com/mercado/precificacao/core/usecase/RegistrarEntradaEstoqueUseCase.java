@@ -61,7 +61,7 @@ public final class RegistrarEntradaEstoqueUseCase implements RegistrarEntradaEst
                 produtoService.validarQuantidadeEntrada(quantidade),
                 produtoService.validarPrecoCusto(precoCusto),
                 dataHora.toLocalDate(),
-                dataVencimento,
+                produtoService.validarDataVencimento(dataVencimento, dataHora.toLocalDate()),
                 produtoService.limiteEstoque());
 
         // Leitura bloqueante, UPDATE e log na mesma transação: toda entrada registrada deixa o seu registro.
