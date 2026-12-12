@@ -42,13 +42,23 @@ management:
     web:
       exposure:
         include: health,info
+  health:
+    # O indicador "legacyDatabase" (DatabaseHealthIndicator) já testa o banco e registra a causa. O padrão do Spring
+    # repetia a mesma checagem (dobrando o tempo do /actuator/health com o banco fora) e imprimia um stack trace
+    # de dezenas de linhas a cada consulta.
+    db:
+      enabled: false
   endpoint:
     health:
       show-details: never
 
 springdoc:
+  # Desativado: a API fica na rede local do mercado e a documentação não deve ser exposta lá. Isto fecha tanto a
+  # tela (/swagger-ui.html) quanto o contrato (/v3/api-docs). As anotações continuam só no código-fonte.
+  api-docs:
+    enabled: false
   swagger-ui:
-    path: /swagger-ui.html
+    enabled: false
 
 app:
   versao: '@project.version@'
@@ -57,13 +67,42 @@ app:
     servidor-url: ${LICENCA_SERVIDOR_URL:}
     # Fora do banco legado e fora da pasta da API; C:\ProgramData\PrecificacaoAPI no Windows.
     arquivo: ${LICENCA_ARQUIVO:${PROGRAMDATA:.}/PrecificacaoAPI/licenca.dat}
+  log:
+    # Chamadas da API a partir deste tempo (ms) saem em WARN com a marca [LENTA] no log de acesso.
+    requisicao-lenta-ms: 2000
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200,http://localhost:8100,http://localhost,capacitor://localhost}
 
 logging:
   file:
     name: ${LOG_FILE:logs/app-precificacao.log}
+  # Sem isto o arquivo sai no charset do Windows (Cp1252) e os acentos quebram em editores UTF-8.
+  charset:
+    file: UTF-8
+  pattern:
+    # Identificador da requisição (RequestIdFilter), também devolvido no cabeçalho X-Request-Id.
+    correlation: "[%X{requestId:--}] "
+  logback:
+    # Rotação diária (.gz) com retenção explícita; a limpeza também roda ao iniciar a API.
+    rollingpolicy:
+      max-history: 60
+      max-file-size: 10MB
+      total-size-cap: 300MB
+      clean-history-on-start: true
   level:
     root: INFO
     br.com.mercado.precificacao: INFO
+    # Ruído da partida do framework (dezenas de linhas INFO): só avisos e erros aparecem, para o que importa
+    # (API pronta, banco, licença, requisições) não se perder. A porta do Tomcat continua em INFO.
+    org.hibernate: WARN
+    org.apache.catalina: WARN
+    org.apache.coyote: WARN
+    org.springframework.data: WARN
+    org.springframework.orm.jpa: WARN
+    org.springframework.web.servlet.DispatcherServlet: WARN
+    org.springframework.boot.web.servlet.context: WARN
+    org.springframework.boot.actuate.endpoint.web: WARN
     org.hibernate.SQL: WARN
+    # A mensagem do driver pode trazer valores (ex.: "Duplicate entry 'x' for key"). O GlobalExceptionHandler
+    # registra no lugar a causa, o SQLState e o código de erro.
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"

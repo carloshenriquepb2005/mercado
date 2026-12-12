@@ -1,5 +1,6 @@
 package br.com.mercado.precificacao.adapter.output.licenca;
 
+import br.com.mercado.precificacao.util.CapturaLog;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -11,6 +12,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ArquivoUsoAdapterTest {
     private static final LocalDate HOJE = LocalDate.of(2026, 12, 3);
@@ -48,6 +50,26 @@ class ArquivoUsoAdapterTest {
         ArquivoUsoAdapter adapter = new ArquivoUsoAdapter(pasta.resolve("licenca.dat"));
 
         assertEquals(Map.of(HOJE, 4), adapter.loginsPorDia());
+    }
+
+    @Test
+    void falhasDeArquivoDevemIrParaOLogComCaminhoEClasse() throws IOException {
+        Path arquivoNoLugarDaPasta = Files.createFile(pasta.resolve("ocupado"));
+        ArquivoUsoAdapter semPasta = new ArquivoUsoAdapter(arquivoNoLugarDaPasta.resolve("licenca.dat"));
+
+        try (CapturaLog captura = CapturaLog.de(ArquivoUsoAdapter.class)) {
+            semPasta.registrarLogin(HOJE);
+            semPasta.loginsPorDia();
+            Files.write(pasta.resolve("uso.dat"), new byte[]{(byte) 0xff, (byte) 0xfe, (byte) 0xff});
+            new ArquivoUsoAdapter(pasta.resolve("licenca.dat")).loginsPorDia();
+
+            assertTrue(captura.texto().contains(
+                    "Não foi possível registrar o login para a estatística de uso em "));
+            assertTrue(captura.texto().contains("ocupado"));
+            assertTrue(captura.texto().contains("Arquivo de uso ilegível em"));
+            assertTrue(captura.texto().contains("uso.dat"));
+            assertTrue(captura.texto().contains("java.nio.charset.MalformedInputException"));
+        }
     }
 
     @Test

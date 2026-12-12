@@ -36,7 +36,7 @@ O aplicativo móvel nunca deve acessar diretamente o banco de dados.
 - Spring Boot Actuator.
 - JUnit 5.
 - Mockito.
-- Springdoc OpenAPI.
+- Springdoc OpenAPI (somente as anotações dos controllers; a UI e o `/v3/api-docs` ficam **desativados** em execução, porque a API é acessível na rede local do mercado).
 - JaCoCo para cobertura de testes.
 
 ## 4.2 Aplicativo móvel
@@ -553,16 +553,58 @@ Registrar:
 - indisponibilidade do banco;
 - tentativas de atualização;
 - atualizações do banco concluídas com sucesso;
-- quantidade de linhas de auditoria gravadas (seção 17), sem credenciais;
-- erros inesperados.
+- quantidade de linhas de auditoria gravadas (seção 17), com a ação e o código do produto, sem credenciais;
+- tentativa e conclusão de entrada no estoque, com o `id` do produto (nunca quantidade, custo ou data);
+- operações sem linha afetada (produto inexistente ou limite de estoque), em `WARN`;
+- falhas de banco com método, rota, classe da exceção, causa raiz, `SQLState` e código de erro do MySQL, e os
+  contadores do pool de conexões quando ele se esgota;
+- erros inesperados com método, rota e stack trace;
+- uma linha de acesso por chamada da API, no fim dela (`AcessoLogFilter`): método, rota (sem query string), status,
+  `erro=<code>` devolvido pela API, tempo em ms e `usuario=<codigo>`; ex.:
+  `Requisição PATCH /api/produtos/950 -> 409 em 18 ms erro=PRECO_ALTERADO usuario=77`. Fica em `WARN` nas respostas
+  5xx, 401 e 403 e nas chamadas a partir de `app.log.requisicao-lenta-ms` (2000), marcadas com `[LENTA]`; o
+  `/actuator` não é registrado e o pré-voo do CORS fica em `DEBUG`;
+- a partida (`CicloDeVidaLogConfiguration`): versão, Java, porta, perfis, arquivo de log, endereço do banco
+  (`host:porta/base`), se o banco respondeu e a situação da licença (`WARN` com orientação se o banco estiver
+  inacessível ou a licença inativa), e o desligamento normal. A linha de desligamento **não** é escrita quando o
+  processo é finalizado à força (`3 - Parar`/`4 - Reiniciar` do pacote e queda de energia); só é garantida em
+  desligamento educado (Ctrl+C). Para tornar essas paradas visíveis, a API grava o marcador
+  `api-em-execucao.marker` (PID e hora de início) ao lado do arquivo de log quando fica pronta e o apaga no
+  desligamento normal (`MarcadorExecucao`). Se na próxima partida ele ainda existir, registra em `INFO` que a execução
+  anterior terminou sem registrar encerramento, ou em `WARN` se o PID dela ainda existir (possível segunda
+  instância). Só uma instância que ficou pronta apaga o marcador, e só o seu: uma partida que falha (porta ocupada)
+  não o toca. Sem `logging.file.name` não há marcador.
 
 Não registrar:
 
 - senha;
 - credenciais;
-- SQL sensível;
+- nome de usuário (somente `codigo` e `perfil`);
+- query string, corpo e cabeçalhos das requisições;
+- usuário, senha ou query string da URL do banco (`LogSeguro.enderecoBanco` mostra só `host:porta/base` e omite
+  tudo o que não tiver cara de endereço), CNPJ e token da licença;
+- SQL, parâmetros ou valores de colunas;
+- mensagens de exceção do driver ou do framework, que podem trazer valores (ex.: `Duplicate entry 'x' for key`);
 - tokens;
 - stack trace em resposta HTTP.
+
+Regras de implementação:
+
+- Falhas são registradas por `LogSeguro` (`util/`): `detalhesBanco` (causa, `SQLState`, código de erro e a mensagem do
+  pool), `resumo` (cadeia de classes e, em erro de arquivo, o caminho) e `semMensagens` (stack trace sem o texto
+  das mensagens). Nunca registrar `exception.getMessage()` direto.
+- `org.hibernate.engine.jdbc.spi.SqlExceptionHelper` fica em `OFF` (ele imprime a mensagem do driver);
+  `org.hibernate.SQL` fica em `WARN`. Os perfis `dev` e `prod` não ligam SQL nem parâmetros.
+- Cada requisição recebe um `requestId` de 8 caracteres (`RequestIdFilter`), gerado no servidor, escrito entre
+  colchetes em todas as linhas dela (`[-]` fora de requisição) e devolvido no cabeçalho `X-Request-Id`; um valor
+  enviado pelo cliente é ignorado. O `UsuarioPersistenceAdapter` guarda só o `codigo` de quem se autenticou no MDC
+  (`ContextoLog.USUARIO_CODIGO`) e o `RequestIdFilter` o limpa ao fim da requisição.
+- O `GlobalExceptionHandler` deixa o `code` do erro no atributo `ContextoLog.CODIGO_ERRO` da requisição, e o
+  `AcessoLogFilter` o escreve na linha de acesso.
+- Os logs INFO da partida do Hibernate, Tomcat, Spring Data e afins ficam em `WARN` (`application.yml`), para o que
+  importa não se perder; o `/actuator/health` usa só o indicador `legacyDatabase` (`management.health.db` desligado).
+- O arquivo é gravado em UTF-8, com rotação diária e por tamanho (`.gz`), retenção de 60 dias, 10 MB por arquivo e
+  300 MB no total, e a limpeza também roda ao iniciar. `backend/logs/` não é versionado.
 
 ---
 

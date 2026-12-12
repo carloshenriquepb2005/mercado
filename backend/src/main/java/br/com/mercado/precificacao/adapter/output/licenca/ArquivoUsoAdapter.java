@@ -1,6 +1,7 @@
 package br.com.mercado.precificacao.adapter.output.licenca;
 
 import br.com.mercado.precificacao.port.output.RegistroUsoOutputPort;
+import br.com.mercado.precificacao.util.LogSeguro;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -40,8 +41,8 @@ public class ArquivoUsoAdapter implements RegistroUsoOutputPort {
             logins.headMap(dia.minusDays(DIAS_GUARDADOS - 1L)).clear();
             gravar(logins);
         } catch (IOException | RuntimeException exception) {
-            log.warn("Não foi possível registrar o login para a estatística de uso: {}",
-                    exception.getClass().getSimpleName());
+            log.warn("Não foi possível registrar o login para a estatística de uso em {}: {}", arquivo,
+                    LogSeguro.resumo(exception));
         }
     }
 
@@ -50,7 +51,7 @@ public class ArquivoUsoAdapter implements RegistroUsoOutputPort {
         try {
             return ler();
         } catch (IOException | RuntimeException exception) {
-            log.warn("Arquivo de uso ilegível: {}", exception.getClass().getSimpleName());
+            log.warn("Arquivo de uso ilegível em {}: {}", arquivo, LogSeguro.resumo(exception));
             return Map.of();
         }
     }

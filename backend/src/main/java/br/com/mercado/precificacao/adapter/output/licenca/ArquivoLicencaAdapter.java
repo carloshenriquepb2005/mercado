@@ -2,6 +2,7 @@ package br.com.mercado.precificacao.adapter.output.licenca;
 
 import br.com.mercado.precificacao.core.model.LicencaArmazenada;
 import br.com.mercado.precificacao.port.output.ArmazenamentoLicencaOutputPort;
+import br.com.mercado.precificacao.util.LogSeguro;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -44,7 +45,7 @@ public class ArquivoLicencaAdapter implements ArmazenamentoLicencaOutputPort {
             return Optional.of(new LicencaArmazenada(linhas.get(0).trim(),
                     Instant.ofEpochSecond(Long.parseLong(linhas.get(1).trim()))));
         } catch (IOException | RuntimeException exception) {
-            log.warn("Arquivo de licença ilegível: {}", exception.getClass().getSimpleName());
+            log.warn("Arquivo de licença ilegível em {}: {}", arquivo, LogSeguro.resumo(exception));
             return Optional.empty();
         }
     }
@@ -70,7 +71,8 @@ public class ArquivoLicencaAdapter implements ArmazenamentoLicencaOutputPort {
         }
     }
 
-    private static void apagarSemFalhar(Path temporario) {
+    /** Visível ao pacote só para o teste exercitar a falha de exclusão, que no disco real não dá para forçar. */
+    static void apagarSemFalhar(Path temporario) {
         if (temporario == null) {
             return;
         }

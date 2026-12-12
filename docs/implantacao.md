@@ -26,6 +26,33 @@ Sem internet, a API continua funcionando por até 7 dias desde a última confirm
 
 O MySQL não deve ser exposto à rede dos celulares. Mantenha `ddl-auto: none`, faça backup do legado e monitore o arquivo definido por `LOG_FILE`.
 
+**Logs da API.** O arquivo (`logs\app-precificacao.log`, em UTF-8) é rotacionado todo dia e ao passar de 10 MB, em `.gz`, e guarda no máximo 60 dias e 300 MB; nada é enviado para a internet. Ele não traz senha, nome de usuário nem SQL com valores: as falhas de banco aparecem com rota, `SQLState` e código de erro do MySQL. Cada linha de uma requisição leva um `requestId` entre colchetes, também devolvido no cabeçalho `X-Request-Id`; peça esse valor (ou o horário) ao usuário para achar o erro. Para ler um `.gz`: 7-Zip (*Extrair aqui*) ou, no Git Bash, `zcat arquivo.gz | less`. A pasta `backend/logs/` não é versionada.
+
+**Como ler uma linha.** Exemplo:
+
+```
+2026-12-12T19:13:25.474-03:00  WARN 5480 --- [app-precificacao-api] [http-nio-8080-exec-2] [7a7a8874] ...AcessoLogFilter : Requisição PATCH /api/produtos/950 -> 403 em 11 ms erro=LICENCA_INVALIDA usuario=77
+```
+
+Data e hora, nível (`ERROR` e `WARN` primeiro), PID, thread, **`[requestId]`** (`[-]` fora de requisição), quem escreveu e a mensagem. Toda chamada da API gera uma linha `Requisição MÉTODO /rota -> status em N ms`, com `erro=` (o `code` que o app recebeu) e `usuario=` (o `codigo` em `usuarios`, nunca o nome). Para investigar, procure o `requestId` ou o horário: todas as linhas da mesma chamada o repetem.
+
+| O que aparece | Nível | O que significa |
+|---|---|---|
+| `API pronta: versao=… porta=…` | INFO | A API iniciou. Várias no mesmo dia = reinícios; confira o que veio antes. |
+| `Banco legado configurado em host:porta/base` | INFO | Para onde a API aponta (sem usuário nem senha). Confira com o `.env`. |
+| `Banco legado: INACESSÍVEL na partida` | WARN | Sem conexão com o MySQL: rede, IP do `.env` ou computador do banco desligado. |
+| `Banco legado indisponível` / `Falha de acesso ao banco legado … sqlState=… codigoErro=…` | WARN | `08S01` = sem conexão; `28000`/`1045` = usuário ou senha do `.env`; `1049` = base inexistente; `1205`/`40001` = produto bloqueado por outro sistema; `pool=[… waiting=N]` = conexões esgotadas. |
+| `Licença NÃO está ativa: situacao=…` | WARN | A API responde `403 LICENCA_INVALIDA` até ativar/renovar a licença. |
+| `Requisição … -> 401` / `-> 403` | WARN | Credenciais, perfil ou licença recusados (veja `erro=`). |
+| `Requisição … [LENTA]` | WARN | Chamada com 2 s ou mais: rede, banco ou bloqueio. |
+| `Requisição … -> 5xx` seguida de `Erro inesperado ao processar …` | WARN / ERROR | **Bug.** Envie o arquivo do dia e o `requestId`. |
+| `Preço não atualizado` / `Entrada no estoque não aplicada … nenhuma linha afetada` | WARN | O produto sumiu ou o limite de estoque foi atingido no meio da operação. |
+| `API encerrando` | INFO | O processo recebeu um pedido de desligamento normal (Ctrl+C). **Não aparece** quando o processo é finalizado à força, o que acontece no `3 - Parar` e no `4 - Reiniciar` do pacote (testado) e na queda de energia. Por isso uma `API pronta` sem `API encerrando` antes dela é o esperado após uma parada ou reinício pelo pacote, e não indica falha. |
+| `A execução anterior (PID …, iniciada em …) terminou sem registrar encerramento` | INFO | Logo depois de um `API pronta`: a API anterior foi finalizada à força (`3 - Parar`/`4 - Reiniciar`), por queda de energia ou por falha do processo. Informativo: o horário de início ajuda a medir quanto tempo ela ficou no ar. Se isso aparecer sem ninguém ter parado ou reiniciado a API, investigue (queda de energia, antivírus, Windows reiniciando). |
+| `O PID … da execução anterior … ainda existe` | WARN | O processo da execução anterior continua vivo: pode haver **duas instâncias** da API. Use `3 - Parar` e confira com `5 - Ver Status`. |
+
+O arquivo `logs\api-em-execucao.marker` (ao lado do log) é o que permite esse aviso: é gravado quando a API fica pronta e apagado no desligamento normal. Pode ser apagado sem risco; só se perde o aviso da partida seguinte.
+
 ## Aparelhos Android antigos (tela branca ao abrir)
 
 O app roda no Android System WebView do aparelho. Em aparelhos como o Samsung J7 (Android 10) o WebView pode estar desatualizado e não executar o JavaScript, deixando só o ícone e depois tela branca. O build mira Chrome 80+ (`mobile/.browserslistrc`) e carrega `mobile/src/polyfills-legacy.ts`. Ionic 8 recomenda WebView 89+; se ainda falhar, atualize **Android System WebView** e **Google Chrome** na Play Store. Para diagnosticar: `chrome://inspect` com o aparelho em depuração USB.

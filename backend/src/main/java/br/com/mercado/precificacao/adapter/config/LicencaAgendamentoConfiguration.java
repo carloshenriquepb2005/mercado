@@ -1,6 +1,7 @@
 package br.com.mercado.precificacao.adapter.config;
 
 import br.com.mercado.precificacao.port.input.RenovarLicencaInputPort;
+import br.com.mercado.precificacao.util.LogSeguro;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Configuration;
@@ -29,7 +30,7 @@ public class LicencaAgendamentoConfiguration {
                 log.info("Licença renovada no servidor de licenças.");
             }
         } catch (RuntimeException exception) {
-            log.warn("Não foi possível renovar a licença agora: {}", exception.getMessage());
+            log.warn("Não foi possível renovar a licença agora: {}", LogSeguro.resumo(exception));
         }
     }
 }

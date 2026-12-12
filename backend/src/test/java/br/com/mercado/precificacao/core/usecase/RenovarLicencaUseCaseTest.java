@@ -27,6 +27,7 @@ import java.util.concurrent.TimeUnit;
 import static br.com.mercado.precificacao.core.service.LicencaTestSupport.AGORA;
 import static br.com.mercado.precificacao.core.service.LicencaTestSupport.MAQUINA;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -156,6 +157,41 @@ class RenovarLicencaUseCaseTest {
                                 () -> resultado.get(5, TimeUnit.SECONDS));
                 assertTrue(falha.getCause() instanceof ServidorLicencaIndisponivelException);
             }
+        } finally {
+            threads.shutdownNow();
+        }
+        verify(servidor, times(1)).renovar(any(), anyMap());
+        verify(armazenamento, never()).salvar(any());
+    }
+
+    @Test
+    void quemEsperaARenovacaoForcadaRecebeTambemUmErroQueNaoEExcecao() throws Exception {
+        when(armazenamento.ler()).thenReturn(Optional.of(new LicencaArmazenada(suporte.tokenTeste(), AGORA)));
+        CountDownLatch servidorChamado = new CountDownLatch(1);
+        CountDownLatch liberarServidor = new CountDownLatch(1);
+        LinkageError erro = new LinkageError("falha de teste");
+        when(servidor.renovar(any(), anyMap())).thenAnswer(chamada -> {
+            servidorChamado.countDown();
+            assertTrue(liberarServidor.await(5, TimeUnit.SECONDS));
+            throw erro;
+        });
+        RenovarLicencaUseCase useCase = useCase(AGORA);
+        ExecutorService threads = Executors.newFixedThreadPool(2);
+        try {
+            Future<Boolean> primeira = threads.submit(() -> useCase.executar(true));
+            assertTrue(servidorChamado.await(5, TimeUnit.SECONDS));
+            Future<Boolean> segunda = threads.submit(() -> useCase.executar(true));
+            Thread.sleep(100);
+            liberarServidor.countDown();
+
+            // Quem executa recebe o próprio Error; quem esperou recebe a falha embrulhada, sem perder a causa.
+            Throwable daPrimeira = assertThrows(java.util.concurrent.ExecutionException.class,
+                    () -> primeira.get(5, TimeUnit.SECONDS)).getCause();
+            Throwable daSegunda = assertThrows(java.util.concurrent.ExecutionException.class,
+                    () -> segunda.get(5, TimeUnit.SECONDS)).getCause();
+            assertSame(erro, daPrimeira);
+            assertTrue(daSegunda instanceof java.util.concurrent.CompletionException);
+            assertSame(erro, daSegunda.getCause());
         } finally {
             threads.shutdownNow();
         }

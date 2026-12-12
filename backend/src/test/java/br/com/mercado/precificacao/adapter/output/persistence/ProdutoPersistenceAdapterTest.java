@@ -5,6 +5,7 @@ import br.com.mercado.precificacao.adapter.output.persistence.mapper.ProdutoPers
 import br.com.mercado.precificacao.adapter.output.persistence.repository.ProdutoJpaRepository;
 import br.com.mercado.precificacao.adapter.output.persistence.repository.ProdutoSimilarJpaRepository;
 import br.com.mercado.precificacao.core.model.NovaEntradaEstoque;
+import br.com.mercado.precificacao.util.CapturaLog;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -60,6 +61,8 @@ class ProdutoPersistenceAdapterTest {
         assertThat(adapter.buscarPorId(foraDoInt)).isEmpty();
         assertThat(adapter.buscarPorIdBloqueando(foraDoInt)).isEmpty();
         assertThat(adapter.atualizarPreco(foraDoInt, BigDecimal.TEN)).isFalse();
+        assertThat(adapter.registrarEntrada(foraDoInt, entrada(null))).isFalse();
+        verify(produtoRepository, never()).registrarEntradaEstoque(any(), any(), any(), any(), any());
         verify(produtoRepository, never()).findById(any());
         verify(produtoRepository, never()).buscarPorIdBloqueando(any());
         verify(produtoRepository, never()).atualizarPrecoPorId(any(), any());
@@ -144,6 +147,47 @@ class ProdutoPersistenceAdapterTest {
 
         assertThat(adapter.registrarEntrada(1L, entrada(null))).isFalse();
         assertThat(adapter.registrarEntrada(1L, entrada(LocalDate.of(2027, 3, 15)))).isFalse();
+    }
+
+    @Test
+    void deveRegistrarNoLogOIdDoProdutoENuncaOsValores() {
+        // Arrange
+        when(produtoRepository.atualizarPrecoPorId(1, new BigDecimal("10.55"))).thenReturn(1);
+        when(produtoRepository.registrarEntradaEstoque(1, new BigDecimal("2.500"), new BigDecimal("7.35"),
+                HOJE, LIMITE)).thenReturn(1);
+        when(produtoRepository.registrarEntradaEstoqueComVencimento(1, new BigDecimal("2.500"),
+                new BigDecimal("7.35"), HOJE, LocalDate.of(2027, 3, 15), LIMITE)).thenReturn(1);
+
+        try (CapturaLog captura = CapturaLog.de(ProdutoPersistenceAdapter.class)) {
+            // Act
+            adapter.atualizarPreco(1L, new BigDecimal("10.55"));
+            adapter.registrarEntrada(1L, entrada(null));
+            adapter.registrarEntrada(1L, entrada(LocalDate.of(2027, 3, 15)));
+
+            // Assert
+            assertThat(captura.texto()).contains("Preço atualizado para o produto id=1",
+                    "Tentativa de entrada no estoque para o produto id=1 comVencimento=false",
+                    "Tentativa de entrada no estoque para o produto id=1 comVencimento=true",
+                    "Entrada no estoque registrada para o produto id=1");
+            assertThat(captura.texto()).doesNotContain("10.55", "2.500", "7.35", "2027");
+        }
+    }
+
+    @Test
+    void deveAvisarNoLogQuandoNenhumaLinhaForAfetada() {
+        when(produtoRepository.atualizarPrecoPorId(2, new BigDecimal("10.00"))).thenReturn(0);
+        when(produtoRepository.registrarEntradaEstoque(any(), any(), any(), any(), any())).thenReturn(0);
+
+        try (CapturaLog captura = CapturaLog.de(ProdutoPersistenceAdapter.class)) {
+            adapter.atualizarPreco(2L, new BigDecimal("10.00"));
+            adapter.registrarEntrada(2L, entrada(null));
+
+            assertThat(captura.eventos()).filteredOn(evento -> evento.getLevel().toString().equals("WARN"))
+                    .extracting(evento -> evento.getFormattedMessage())
+                    .containsExactly("Preço não atualizado: nenhuma linha afetada para o produto id=2",
+                            "Entrada no estoque não aplicada ao produto id=2: nenhuma linha afetada "
+                                    + "(produto inexistente ou limite de estoque)");
+        }
     }
 
     private static NovaEntradaEstoque entrada(LocalDate vencimento) {

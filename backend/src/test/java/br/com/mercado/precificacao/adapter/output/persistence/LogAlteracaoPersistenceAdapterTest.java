@@ -6,6 +6,7 @@ import br.com.mercado.precificacao.core.model.AcaoLog;
 import br.com.mercado.precificacao.core.model.FiltroLogs;
 import br.com.mercado.precificacao.core.model.LogAlteracao;
 import br.com.mercado.precificacao.core.model.PaginaLogs;
+import br.com.mercado.precificacao.util.CapturaLog;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -34,6 +35,35 @@ class LogAlteracaoPersistenceAdapterTest {
     void setUp() {
         repository = mock(LogAlteracaoJpaRepository.class);
         adapter = new LogAlteracaoPersistenceAdapter(repository);
+    }
+
+    @Test
+    void deveRegistrarNoLogAAcaoEOProdutoSemUsuarioNemValores() {
+        // Arrange
+        List<LogAlteracao> logs = List.of(
+                new LogAlteracao(null, AGORA, "MARIA", "produtos", "7891234567895", "Produto Secreto",
+                        AcaoLog.ENTRADA_ESTOQUE_APP, "ESTOQUE_ATUAL", "1.000", "2.000"),
+                new LogAlteracao(null, AGORA, "MARIA", "produtos", "7891234567895", "Produto Secreto",
+                        AcaoLog.ENTRADA_ESTOQUE_APP, "PRECO_CUSTO", "3.10", "3.55"));
+
+        try (CapturaLog captura = CapturaLog.de(LogAlteracaoPersistenceAdapter.class)) {
+            // Act
+            adapter.registrar(logs);
+
+            // Assert
+            assertThat(captura.texto()).contains(
+                    "Registradas 2 linhas de auditoria acao=ENTRADA_ESTOQUE_APP produto=7891234567895");
+            assertThat(captura.texto()).doesNotContain("MARIA", "Secreto", "3.55", "2.000");
+        }
+    }
+
+    @Test
+    void naoDeveRegistrarNoLogQuandoNaoHaLinhas() {
+        try (CapturaLog captura = CapturaLog.de(LogAlteracaoPersistenceAdapter.class)) {
+            adapter.registrar(List.of());
+
+            assertThat(captura.eventos()).isEmpty();
+        }
     }
 
     @Test

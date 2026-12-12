@@ -1,5 +1,6 @@
 package br.com.mercado.precificacao.adapter.output.health;
 
+import br.com.mercado.precificacao.util.LogSeguro;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.actuate.health.Health;
@@ -22,7 +23,8 @@ public class DatabaseHealthIndicator implements HealthIndicator {
             jdbcTemplate.queryForObject("SELECT 1", Integer.class);
             return Health.up().build();
         } catch (Exception exception) {
-            log.warn("Banco legado indisponível: {}", exception.getClass().getSimpleName());
+            log.warn("Banco legado indisponível: {} {}", exception.getClass().getSimpleName(),
+                    LogSeguro.detalhesBanco(exception));
             return Health.down().build();
         }
     }

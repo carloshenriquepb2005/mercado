@@ -5,9 +5,11 @@ import br.com.mercado.precificacao.adapter.output.persistence.repository.Usuario
 import br.com.mercado.precificacao.adapter.output.persistence.repository.UsuarioResumo;
 import br.com.mercado.precificacao.core.model.NovoUsuario;
 import br.com.mercado.precificacao.core.model.Usuario;
+import br.com.mercado.precificacao.util.ContextoLog;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.slf4j.MDC;
 
 import java.util.List;
 import java.util.Optional;
@@ -44,6 +46,30 @@ class UsuarioPersistenceAdapterTest {
         assertEquals("Carlos", usuario.nome());
         assertEquals(3, usuario.perfil());
         verify(repository).buscarPorNomeESenhaExata("Carlos", "123");
+    }
+
+    @Test
+    void deveDeixarSoOCodigoDoUsuarioAutenticadoNoContextoDoLog() {
+        when(repository.buscarPorNomeESenhaExata("Carlos", "123"))
+                .thenReturn(Optional.of(resumo(7L, "Carlos", 3)));
+        MDC.clear();
+
+        adapter.buscarPorNomeESenha("Carlos", "123");
+
+        assertEquals("7", MDC.get(ContextoLog.USUARIO_CODIGO));
+        assertFalse(MDC.getCopyOfContextMap().containsValue("Carlos"));
+        MDC.clear();
+    }
+
+    @Test
+    void naoDeveMarcarOContextoQuandoAsCredenciaisNaoConferem() {
+        when(repository.buscarPorNomeESenhaExata("Carlos", "errada")).thenReturn(Optional.empty());
+        MDC.clear();
+
+        assertTrue(adapter.buscarPorNomeESenha("Carlos", "errada").isEmpty());
+        assertTrue(adapter.buscarPorNomeESenha("Carlos", "senha 漢字 fora do latin1").isEmpty());
+
+        assertNull(MDC.get(ContextoLog.USUARIO_CODIGO));
     }
 
     @Test

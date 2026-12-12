@@ -77,6 +77,8 @@ public class ProdutoPersistenceAdapter
         int linhasAtualizadas = produtoRepository.atualizarPrecoPorId(id.get(), novoPreco);
         if (linhasAtualizadas > 0) {
             log.info("Preço atualizado para o produto id={}", produtoId);
+        } else {
+            log.warn("Preço não atualizado: nenhuma linha afetada para o produto id={}", produtoId);
         }
         return linhasAtualizadas > 0;
     }
@@ -89,12 +91,20 @@ public class ProdutoPersistenceAdapter
             return false;
         }
         int id = idLegado.get();
+        log.info("Tentativa de entrada no estoque para o produto id={} comVencimento={}", produtoId,
+                entrada.dataVencimento() != null);
         int linhasAtualizadas = entrada.dataVencimento() == null
                 ? produtoRepository.registrarEntradaEstoque(id, entrada.quantidade(), entrada.precoCusto(),
                         entrada.dataAtualizacao(), entrada.limiteEstoque())
                 : produtoRepository.registrarEntradaEstoqueComVencimento(id, entrada.quantidade(),
                         entrada.precoCusto(), entrada.dataAtualizacao(), entrada.dataVencimento(),
                         entrada.limiteEstoque());
+        if (linhasAtualizadas > 0) {
+            log.info("Entrada no estoque registrada para o produto id={}", produtoId);
+        } else {
+            log.warn("Entrada no estoque não aplicada ao produto id={}: nenhuma linha afetada "
+                    + "(produto inexistente ou limite de estoque)", produtoId);
+        }
         return linhasAtualizadas > 0;
     }
 

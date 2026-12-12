@@ -1,6 +1,7 @@
 package br.com.mercado.precificacao.adapter.output.licenca;
 
 import br.com.mercado.precificacao.core.model.LicencaArmazenada;
+import br.com.mercado.precificacao.util.CapturaLog;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -92,6 +93,50 @@ class ArquivoLicencaAdapterTest {
         assertEquals(Optional.empty(), adapter.ler());
 
         assertEquals(Optional.empty(), new ArquivoLicencaAdapter(pasta).ler());
+    }
+
+    @Test
+    void arquivoIlegivelDeveIrParaOLogComCaminhoEClasseSemOConteudo() throws Exception {
+        Path arquivo = pasta.resolve("licenca.dat");
+        Files.writeString(arquivo, "token-secreto\nnao-numero\n");
+
+        try (CapturaLog captura = CapturaLog.de(ArquivoLicencaAdapter.class)) {
+            assertEquals(Optional.empty(), new ArquivoLicencaAdapter(arquivo).ler());
+
+            assertTrue(captura.texto().contains("Arquivo de licença ilegível em " + arquivo.toAbsolutePath()));
+            assertTrue(captura.texto().contains("java.lang.NumberFormatException"));
+            assertFalse(captura.texto().contains("token-secreto"));
+            assertFalse(captura.texto().contains("nao-numero"));
+        }
+    }
+
+    @Test
+    void deveApagarOTemporarioQuandoATrocaDoArquivoFalhar() throws Exception {
+        // Arrange: uma pasta não vazia no lugar do arquivo faz a troca falhar depois de o temporário existir
+        Path arquivo = pasta.resolve("licenca.dat");
+        Files.createDirectories(arquivo);
+        Files.writeString(arquivo.resolve("dentro.txt"), "x");
+        ArquivoLicencaAdapter adapter = new ArquivoLicencaAdapter(arquivo);
+
+        // Act / Assert
+        assertThrows(UncheckedIOException.class,
+                () -> adapter.salvar(new LicencaArmazenada("t", Instant.EPOCH)));
+        try (Stream<Path> arquivos = Files.list(pasta)) {
+            assertEquals(List.of(arquivo), arquivos.toList());
+        }
+    }
+
+    @Test
+    void apagarSemFalharNaoDevePropagarFalhaDeExclusaoNemTemporarioAusente() throws Exception {
+        // Pasta não vazia: deleteIfExists lança DirectoryNotEmptyException, que não pode escapar.
+        Path naoVazia = Files.createDirectories(pasta.resolve("naoVazia"));
+        Files.writeString(naoVazia.resolve("dentro.txt"), "x");
+
+        ArquivoLicencaAdapter.apagarSemFalhar(naoVazia);
+        ArquivoLicencaAdapter.apagarSemFalhar(null);
+        ArquivoLicencaAdapter.apagarSemFalhar(pasta.resolve("inexistente.tmp"));
+
+        assertTrue(Files.exists(naoVazia.resolve("dentro.txt")));
     }
 
     @Test

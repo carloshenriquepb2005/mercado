@@ -4,6 +4,7 @@ import br.com.mercado.precificacao.core.exception.DadosLicencaInvalidosException
 import br.com.mercado.precificacao.core.exception.PrecoAlteradoException;
 import br.com.mercado.precificacao.core.exception.ProdutoAmbiguoException;
 import br.com.mercado.precificacao.core.model.Produto;
+import br.com.mercado.precificacao.util.CapturaLog;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.constraints.NotNull;
@@ -11,6 +12,7 @@ import jakarta.validation.constraints.Positive;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
 import org.springframework.dao.CannotAcquireLockException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.transaction.CannotCreateTransactionException;
@@ -19,6 +21,9 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
+import java.sql.SQLTransientConnectionException;
 import java.util.List;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -122,6 +127,72 @@ class GlobalExceptionHandlerTest {
         assertThat(handler.handleMediaTypeNotSupported(
                 new HttpMediaTypeNotSupportedException(MediaType.TEXT_PLAIN, List.of(MediaType.APPLICATION_JSON)),
                 request).getStatusCode().value()).isEqualTo(415);
+    }
+
+    @Test
+    void falhaDeBancoDeveRegistrarRotaCausaSqlStateECodigoSemOValorDaMensagem() {
+        // Arrange
+        var driver = new SQLIntegrityConstraintViolationException(
+                "Duplicate entry 'maria' for key 'NOME'", "23000", 1062);
+        var erro = new DataIntegrityViolationException(
+                "could not execute statement [insert into usuarios (NOME, SENHA) values (?, ?)] ['maria','s3nh4']",
+                driver);
+
+        try (CapturaLog captura = CapturaLog.de(GlobalExceptionHandler.class)) {
+            // Act
+            handler.handleDatabase(erro, request);
+
+            // Assert
+            assertThat(captura.texto()).contains("POST /api/teste", "DataIntegrityViolationException",
+                    "sqlState=23000", "codigoErro=1062");
+            assertThat(captura.texto()).doesNotContain("maria", "s3nh4", "Duplicate", "insert into");
+        }
+    }
+
+    @Test
+    void falhaDeConexaoDeveRegistrarOsContadoresDoPool() {
+        var pool = new SQLTransientConnectionException("HikariPool-1 - Connection is not available, "
+                + "request timed out after 5011ms (total=5, active=5, idle=0, waiting=12)");
+        var erro = new CannotCreateTransactionException("Could not open JPA EntityManager for transaction", pool);
+
+        try (CapturaLog captura = CapturaLog.de(GlobalExceptionHandler.class)) {
+            handler.handleDatabase(erro, request);
+
+            assertThat(captura.texto()).contains("CannotCreateTransactionException", "total=5, active=5",
+                    "waiting=12");
+        }
+    }
+
+    @Test
+    void linhaBloqueadaDeveRegistrarOCodigoDeErroDoMySqlSemAMensagem() {
+        var driver = new SQLException("Lock wait timeout exceeded; try restarting transaction '7891234'",
+                "40001", 1205);
+
+        try (CapturaLog captura = CapturaLog.de(GlobalExceptionHandler.class)) {
+            handler.handleLocked(new CannotAcquireLockException("bloqueio", driver), request);
+
+            assertThat(captura.texto()).contains("POST /api/teste", "sqlState=40001", "codigoErro=1205");
+            assertThat(captura.texto()).doesNotContain("7891234", "Lock wait");
+        }
+    }
+
+    @Test
+    void erroInesperadoDeveRegistrarRotaEStackTraceSemAsMensagens() {
+        // Arrange
+        var erro = new IllegalStateException("usuario=maria senha=s3nh4",
+                new NumberFormatException("For input string: \"s3nh4\""));
+
+        try (CapturaLog captura = CapturaLog.de(GlobalExceptionHandler.class)) {
+            // Act
+            var resposta = handler.handleUnexpected(erro, request);
+
+            // Assert
+            assertThat(resposta.getStatusCode().value()).isEqualTo(500);
+            assertThat(resposta.getBody().message()).isEqualTo("Ocorreu um erro inesperado.");
+            assertThat(captura.texto()).contains("POST /api/teste", "java.lang.IllegalStateException",
+                    "java.lang.NumberFormatException", "GlobalExceptionHandlerTest");
+            assertThat(captura.texto()).doesNotContain("maria", "s3nh4", "For input string");
+        }
     }
 
     @SuppressWarnings("unused")

@@ -34,7 +34,12 @@ public class LogAlteracaoPersistenceAdapter
     @Transactional
     public void registrar(List<LogAlteracao> logs) {
         repository.saveAll(logs.stream().map(LogAlteracaoPersistenceAdapter::toEntity).toList());
-        log.info("Registradas {} linhas de auditoria", logs.size());
+        if (logs.isEmpty()) {
+            return;
+        }
+        LogAlteracao primeira = logs.get(0);
+        log.info("Registradas {} linhas de auditoria acao={} produto={}", logs.size(), primeira.acao(),
+                primeira.codigoProduto());
     }
 
     @Override

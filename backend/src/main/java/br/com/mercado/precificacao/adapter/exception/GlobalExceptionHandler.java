@@ -22,6 +22,8 @@ import br.com.mercado.precificacao.core.exception.ServidorNaoValidadoException;
 import br.com.mercado.precificacao.core.exception.UsuarioInvalidoException;
 import br.com.mercado.precificacao.core.exception.UsuarioJaExisteException;
 import br.com.mercado.precificacao.core.exception.UsuarioNaoEncontradoException;
+import br.com.mercado.precificacao.util.ContextoLog;
+import br.com.mercado.precificacao.util.LogSeguro;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -197,7 +199,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(PessimisticLockingFailureException.class)
     ResponseEntity<ApiErrorResponse> handleLocked(PessimisticLockingFailureException exception,
                                                   HttpServletRequest request) {
-        log.warn("Registro bloqueado por outra transação: {}", exception.getClass().getSimpleName());
+        log.warn("Registro bloqueado por outra transação em {} {}: {} {}", request.getMethod(),
+                request.getRequestURI(), exception.getClass().getSimpleName(), LogSeguro.detalhesBanco(exception));
         return error(HttpStatus.SERVICE_UNAVAILABLE, "REGISTRO_EM_USO",
                 "Este produto está sendo alterado em outro terminal. Tente novamente em instantes.", request);
     }
@@ -205,20 +208,26 @@ public class GlobalExceptionHandler {
     /** Sem conexão disponível (banco fora do ar ou pool esgotado) a transação nem começa. */
     @ExceptionHandler({DataAccessException.class, TransactionException.class})
     ResponseEntity<ApiErrorResponse> handleDatabase(Exception exception, HttpServletRequest request) {
-        log.warn("Falha de acesso ao banco legado: {}", exception.getClass().getSimpleName());
+        // Sem getMessage(): a mensagem do driver pode trazer valores (ex.: "Duplicate entry 'x' for key").
+        log.warn("Falha de acesso ao banco legado em {} {}: {} {}", request.getMethod(), request.getRequestURI(),
+                exception.getClass().getSimpleName(), LogSeguro.detalhesBanco(exception));
         return error(HttpStatus.SERVICE_UNAVAILABLE, "BANCO_INDISPONIVEL",
                 "Servidor ou banco de dados indisponível.", request);
     }
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiErrorResponse> handleUnexpected(Exception exception, HttpServletRequest request) {
-        log.error("Erro inesperado ao processar {}", request.getRequestURI(), exception);
+        // O stack trace é mantido, mas sem as mensagens (podem conter dados digitados ou lidos do banco).
+        log.error("Erro inesperado ao processar {} {}", request.getMethod(), request.getRequestURI(),
+                LogSeguro.semMensagens(exception));
         return error(HttpStatus.INTERNAL_SERVER_ERROR, "ERRO_INTERNO",
                 "Ocorreu um erro inesperado.", request);
     }
 
     private static ResponseEntity<ApiErrorResponse> error(HttpStatus status, String code, String message,
                                                            HttpServletRequest request) {
+        // O filtro de acesso lê este atributo para escrever o código do erro na linha da requisição.
+        request.setAttribute(ContextoLog.CODIGO_ERRO, code);
         ApiErrorResponse body = new ApiErrorResponse(
                 OffsetDateTime.now(ZONE), status.value(), status.getReasonPhrase(), code,
                 message == null || message.isBlank() ? DADOS_INVALIDOS : message,

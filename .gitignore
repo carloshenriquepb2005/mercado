@@ -11,6 +11,8 @@ backend/.m2/
 *.jar
 *.war
 *.log
+# Logs da API (rotação diária .gz inclusive): podem ter dados do ambiente e não pertencem ao repositório
+backend/logs/
 
 # Angular / Ionic / Capacitor
 mobile/node_modules/

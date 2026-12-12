@@ -36,7 +36,7 @@ mvn clean verify
 mvn spring-boot:run
 ```
 
-Swagger: `http://localhost:8080/swagger-ui.html`  
+Swagger: desativado (a API fica na rede local do mercado); o contrato está em `docs/api.md`.  
 Health check: `http://localhost:8080/actuator/health`
 
 ### Backend iniciando com o Windows (máquinas de produção)

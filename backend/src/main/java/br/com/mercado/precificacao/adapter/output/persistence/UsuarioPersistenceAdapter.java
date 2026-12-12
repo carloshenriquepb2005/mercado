@@ -9,8 +9,10 @@ import br.com.mercado.precificacao.port.output.BuscarUsuarioOutputPort;
 import br.com.mercado.precificacao.port.output.CadastrarUsuarioOutputPort;
 import br.com.mercado.precificacao.port.output.EditarUsuarioOutputPort;
 import br.com.mercado.precificacao.port.output.ListarUsuariosOutputPort;
+import br.com.mercado.precificacao.util.ContextoLog;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,7 +41,11 @@ public class UsuarioPersistenceAdapter implements BuscarUsuarioOutputPort, Cadas
         if (!CHARSET_LEGADO.newEncoder().canEncode(senha)) {
             return Optional.empty();
         }
-        return repository.buscarPorNomeESenhaExata(nome, senha).map(UsuarioPersistenceAdapter::resumoToDomain);
+        Optional<Usuario> usuario = repository.buscarPorNomeESenhaExata(nome, senha)
+                .map(UsuarioPersistenceAdapter::resumoToDomain);
+        // Só o código, para o log de acesso dizer quem fez a chamada sem expor o nome (limpo pelo RequestIdFilter).
+        usuario.ifPresent(autenticado -> MDC.put(ContextoLog.USUARIO_CODIGO, String.valueOf(autenticado.codigo())));
+        return usuario;
     }
 
     @Override

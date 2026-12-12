@@ -55,7 +55,9 @@ SE ALGO DER ERRADO
   senha, endereço) e se o computador do banco está ligado. Depois use
   "4 - Reiniciar".
 - "PARADA" mesmo depois de iniciar: abra o arquivo logs\app-precificacao.log
-  e envie as últimas linhas para o suporte.
+  e envie as últimas linhas para o suporte. O arquivo não guarda senhas nem
+  nomes de usuário; os dias anteriores ficam compactados (.gz) na mesma pasta
+  por até 60 dias.
 - "A licença precisa ser confirmada pela internet": este computador está sem
   internet há mais de 7 dias. Reconecte-o e toque em "Verificar agora".
 - "A data e a hora do servidor estão incorretas": acerte o relógio do Windows.
