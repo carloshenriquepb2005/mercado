@@ -128,6 +128,17 @@ describe('appErrorInterceptor com códigos e sessão', () => {
     expect(error?.details).toEqual(body);
   });
 
+  it('orienta a conferir os dados quando o produto não é encontrado', () => {
+    let error: AppError | undefined;
+    client.get('/api/produtos/7702626213453').subscribe({ error: (e: AppError) => error = e });
+    http.expectOne('/api/produtos/7702626213453').flush(
+      { code: 'PRODUTO_NAO_ENCONTRADO', message: 'Produto não encontrado.' }, { status: 404, statusText: 'Not Found' });
+
+    expect(error?.status).toBe(404);
+    expect(error?.code).toBe('PRODUTO_NAO_ENCONTRADO');
+    expect(error?.userMessage).toBe('Verifique os dados e tente novamente.');
+  });
+
   it('mostra a mensagem do servidor para preço alterado e registro em uso', () => {
     const messages: string[] = [];
     client.patch('/api/produtos/15', {}).subscribe({ error: (e: AppError) => messages.push(e.userMessage) });

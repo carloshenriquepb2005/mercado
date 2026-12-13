@@ -48,9 +48,9 @@
         Consultar outro produto
       </ion-button>
     } @else if (candidates(); as list) {
-      <app-product-choice [code]="code" [products]="list" (chosen)="choose($event)" (cancelled)="scanAnother()" />
+      <app-product-choice [code]="code" [products]="list" (cancelled)="scanAnother()" />
     } @else {
-      <app-page-state kind="error" title="Não foi possível consultar o produto"
+      <app-page-state kind="error" [title]="errorTitle()"
         [description]="errorMessage()" actionLabel="Voltar ao scanner" (action)="scanAnother()" />
     }
   </main>

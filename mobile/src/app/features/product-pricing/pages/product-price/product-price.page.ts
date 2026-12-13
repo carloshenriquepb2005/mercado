@@ -20,8 +20,11 @@ import { ProductCardComponent } from '../../components/product-card/product-card
 import { ProductChoiceComponent } from '../../components/product-choice/product-choice.component';
 import { ProdutoApiService } from '../../data-access/produto-api.service';
 import { ambiguousCandidates } from '../../models/produto-ambiguo';
+import { productErrorTitle } from '../../models/produto-nao-encontrado';
 import type { ProdutoResponse } from '../../models/produto-response';
 import { PricingSuccessStore } from '../../state/pricing-success.store';
+
+const ERROR_TITLE = 'Não foi possível abrir o produto';
 
 /** Compara valores monetários em centavos inteiros, sem erro de ponto flutuante. */
 const toCents = (value: number): number => Math.round(value * 100);
@@ -47,10 +50,10 @@ export class ProductPricePage implements OnInit {
   /** Recarregando o preço atual depois que outra pessoa o alterou. */
   readonly refreshing = signal(false);
   readonly errorMessage = signal('');
-  /** Produtos ligados ao mesmo código: o usuário escolhe um antes de continuar. */
+  readonly errorTitle = signal(ERROR_TITLE);
+  /** Produtos ligados ao mesmo código (cadastro duplicado): só exibidos, a correção é na retaguarda. */
   readonly candidates = signal<ProdutoResponse[] | null>(null);
   protected code = '';
-  private chosenProductId: number | undefined;
 
   readonly form = new FormGroup({
     novoPreco: new FormControl('', {
@@ -116,24 +119,21 @@ export class ProductPricePage implements OnInit {
     void this.router.navigateByUrl('/scanner/alteracao');
   }
 
-  /** Escolha entre os produtos ligados ao mesmo código. */
-  choose(product: ProdutoResponse): void {
-    this.chosenProductId = product.id;
-    this.candidates.set(null);
-    this.loadProduct();
-  }
-
   private loadProduct(): void {
     this.loading.set(true);
     this.errorMessage.set('');
-    this.api.buscarPorCodigo(this.code, this.chosenProductId).pipe(
+    this.errorTitle.set(ERROR_TITLE);
+    this.api.buscarPorCodigo(this.code).pipe(
       finalize(() => this.loading.set(false))
     ).subscribe({
       next: (product) => this.product.set(product),
       error: (error: unknown) => {
         const candidates = ambiguousCandidates(error);
         if (candidates) this.candidates.set(candidates);
-        else this.errorMessage.set(this.messageFrom(error));
+        else {
+          this.errorMessage.set(this.messageFrom(error));
+          this.errorTitle.set(productErrorTitle(error, ERROR_TITLE));
+        }
       }
     });
   }

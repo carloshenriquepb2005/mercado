@@ -52,6 +52,30 @@ export function versaoApp(valor: unknown): string | null {
   return typeof valor === 'string' && valor.trim() !== '' ? valor.trim().slice(0, 32) : null;
 }
 
+/** Primeira versão do app que envia a contagem de logins ao servidor (mantenha igual ao pom.xml dessa release). */
+export const VERSAO_COM_CONTAGEM_LOGINS = '1.1.0';
+
+/** Compara versões "x.y.z" numericamente; texto que não for versão (ou ausente) devolve null. */
+export function compararVersoes(a: string | null, b: string): number | null {
+  const partes = (texto: string | null): number[] | null => {
+    const encontrado = texto === null ? null : /^v?(\d+(?:\.\d+){0,2})/.exec(texto.trim());
+    return encontrado ? encontrado[1].split('.').map(Number) : null;
+  };
+  const x = partes(a);
+  const y = partes(b);
+  if (x === null || y === null) return null;
+  for (let i = 0; i < 3; i++) {
+    const diferenca = (x[i] ?? 0) - (y[i] ?? 0);
+    if (diferenca !== 0) return Math.sign(diferenca);
+  }
+  return 0;
+}
+
+/** O app dessa versão ainda não conta logins: "sem dados" no painel é esperado até atualizar o app. */
+export function versaoSemContagemLogins(versao: string | null): boolean {
+  return compararVersoes(versao, VERSAO_COM_CONTAGEM_LOGINS) === -1;
+}
+
 /**
  * Conteúdo do token. O contrato é fixo e é lido pelo backend Java (LicencaService):
  * v1|cnpj|tipo|situacao|inicioTeste|expiraEm|emitidoEm|validoAte|fingerprintHash

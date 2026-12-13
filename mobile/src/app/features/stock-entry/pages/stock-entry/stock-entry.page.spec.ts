@@ -76,7 +76,7 @@ describe('StockEntryPage', () => {
     const fixture = TestBed.createComponent(StockEntryPage);
     fixture.detectChanges();
 
-    expect(api.buscarPorCodigo).toHaveBeenCalledOnceWith('00123', undefined);
+    expect(api.buscarPorCodigo).toHaveBeenCalledOnceWith('00123');
     expect(fixture.componentInstance.loading()).toBeFalse();
     const text = fixture.nativeElement.textContent as string;
     for (const expected of ['00123', 'Produto', 'UN', 'Preço unitário', 'Preço de custo', 'Estoque atual', '18,5']) {
@@ -315,6 +315,35 @@ describe('StockEntryPage', () => {
     expect(warning?.textContent).toContain('maior que o preço unitário');
   });
 
+  it('mostra o aviso de custo logo abaixo do campo, antes do texto de ajuda', () => {
+    const fixture = TestBed.createComponent(StockEntryPage);
+    fixture.detectChanges();
+    fixture.componentInstance.formatCost('951');
+    fixture.detectChanges();
+    const field = (fixture.nativeElement as HTMLElement).querySelector('.cost-warning')!.closest('.field')!;
+    const order = Array.from(field.children).map((child) => child.className.split(' ')[0] || child.tagName);
+    expect(order.indexOf('field-input')).toBeLessThan(order.indexOf('cost-warning'));
+    expect(order.indexOf('cost-warning')).toBeLessThan(order.indexOf('field-help'));
+  });
+
+  it('leva o aviso de custo à vista quando ele aparece (teclado aberto deixa pouco espaço)', async () => {
+    const scroll = spyOn(Element.prototype, 'scrollIntoView');
+    const fixture = TestBed.createComponent(StockEntryPage);
+    fixture.detectChanges();
+    fixture.componentInstance.formatCost('100');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(scroll).not.toHaveBeenCalled();
+
+    fixture.componentInstance.formatCost('951');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' });
+    const warning = (fixture.nativeElement as HTMLElement).querySelector('.cost-warning');
+    expect(warning).not.toBeNull();
+    expect(scroll.calls.mostRecent().object as unknown).toBe(warning as unknown);
+  });
+
   it('formata os dígitos do custo com duas casas decimais fixas', () => {
     const page = createPage();
     page.formatCost('1');
@@ -343,22 +372,23 @@ describe('StockEntryPage', () => {
     expect(page.form.controls.quantidade.value).toBe('');
   });
 
-  it('mostra os candidatos de um código ligado a vários produtos e mantém a escolha nas recargas', () => {
+  it('mostra os produtos de um código ligado a vários produtos sem abrir nenhum', () => {
     const other: ProdutoResponse = { ...product, id: 16, descricao: 'Outro', estoqueAtual: 2 };
     api.buscarPorCodigo.and.returnValue(throwError(() => new AppError(409, 'Vários.', 'PRODUTO_AMBIGUO',
       { produtos: [product, other] })));
     const page = createPage();
     expect(page.candidates()?.length).toBe(2);
+    expect(page.product()).toBeNull();
     expect(page.errorMessage()).toBe('');
+    expect(api.buscarPorCodigo).toHaveBeenCalledOnceWith('00123');
+  });
 
-    api.buscarPorCodigo.and.returnValue(of(other));
-    page.choose(other);
-    expect(page.product()?.id).toBe(16);
-
-    api.registrarEntradaEstoque.and.returnValue(throwError(() => new AppError(0, 'Sem conexão.')));
-    fill(page, '1', '100');
-    page.save();
-    expect(api.buscarPorCodigo.calls.mostRecent().args).toEqual(['00123', 16]);
+  it('usa o título "Produto não encontrado" no 404 de produto', () => {
+    api.buscarPorCodigo.and.returnValue(throwError(() => new AppError(404, 'Verifique os dados e tente novamente.',
+      'PRODUTO_NAO_ENCONTRADO')));
+    const page = createPage();
+    expect(page.errorTitle()).toBe('Produto não encontrado');
+    expect(page.errorMessage()).toBe('Verifique os dados e tente novamente.');
   });
 
   it('exibe o estoque no formato brasileiro', () => {
@@ -377,6 +407,7 @@ describe('StockEntryPage', () => {
     api.buscarPorCodigo.and.returnValue(throwError(() => new AppError(404, 'Produto não encontrado.')));
     const page = createPage();
     expect(page.product()).toBeNull();
+    expect(page.errorTitle()).toBe('Não foi possível abrir o produto');
     expect(page.errorMessage()).toBe('Produto não encontrado.');
     expect(page.loading()).toBeFalse();
   });

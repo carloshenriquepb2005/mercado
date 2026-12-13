@@ -26,6 +26,8 @@ const SERVER_MESSAGE_CODES = new Set([
   'LICENCA_INVALIDA', 'LICENCA_RECUSADA', 'SERVIDOR_LICENCA_INDISPONIVEL', 'DADOS_INVALIDOS',
   'PRODUTO_AMBIGUO', 'PRECO_ALTERADO', 'REGISTRO_EM_USO'
 ]);
+/** O título da tela já diz "Produto não encontrado"; a mensagem orienta o que fazer. */
+const PRODUCT_NOT_FOUND_MESSAGE = 'Verifique os dados e tente novamente.';
 const LICENSE_ROUTE = '/licenca';
 
 interface ServerErrorBody { code: string | null; message: string | null; body: unknown }
@@ -59,7 +61,8 @@ export const appErrorInterceptor: HttpInterceptorFn = (request, next) => {
         injector.get(SessionExpiryService).expire();
         return throwError(() => new AppError(status, SESSION_EXPIRED_MESSAGE, server.code, server.body));
       }
-      return throwError(() => new AppError(status, server.message ?? messages[status] ?? messages[500],
+      const fallback = server.code === 'PRODUTO_NAO_ENCONTRADO' ? PRODUCT_NOT_FOUND_MESSAGE : messages[status];
+      return throwError(() => new AppError(status, server.message ?? fallback ?? messages[500],
         server.code, server.body));
     })
   );

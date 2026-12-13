@@ -412,6 +412,25 @@ describe('exclusão de mercados', () => {
   });
 });
 
+describe('versão sem contagem de logins', () => {
+  it('avisa na lista e no detalhe quando o app é anterior à contagem; versão nova mostra só "sem dados"', async () => {
+    const antigo = await instalar('930000000001', 'd1');
+    const novo = await instalar('930000000002', 'd2');
+    await new Repositorio(ENV.DB).atualizar(novo, { versao_app: '1.1.0' });
+
+    const lista = await (await painel('/painel')).text();
+    expect(lista).toContain('Esta versão do app não conta logins');
+    expect((lista.match(/Esta versão do app não conta logins/g) ?? []).length).toBe(
+      (lista.match(/<td class="numero suave">1.0.0/g) ?? []).length);
+
+    const detalheAntigo = await (await painel(`/painel/instalacao/${antigo}`)).text();
+    expect(detalheAntigo).toContain('Versão sem contagem de logins');
+    const detalheNovo = await (await painel(`/painel/instalacao/${novo}`)).text();
+    expect(detalheNovo).not.toContain('Versão sem contagem de logins');
+    expect(detalheNovo).toContain('Sem dados: o app deste mercado ainda não enviou nenhum login.');
+  });
+});
+
 describe('busca e gráficos', () => {
   it('filtra a tabela e o ranking pela busca e preserva os filtros nos links', async () => {
     const padaria = await instalar('920000000001', 'c4');
@@ -440,6 +459,7 @@ describe('busca e gráficos', () => {
 
   it('mostra o gráfico do mercado no detalhe', async () => {
     const id = await instalar('920000000003', 'c6');
+    await new Repositorio(ENV.DB).atualizar(id, { versao_app: '1.1.0' });
     expect(await (await painel(`/painel/instalacao/${id}`)).text()).toContain('ainda não enviou nenhum login');
     await new Repositorio(ENV.DB).registrarUso(id, [{ dia: '2026-12-02', logins: 3 }]);
     const html = await (await painel(`/painel/instalacao/${id}?periodo=semana&de=2026-12-01`)).text();

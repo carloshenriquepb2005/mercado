@@ -237,6 +237,26 @@
   animation: app-rise var(--duration-slow) var(--ease-smooth-out) backwards;
 }
 
+/* Aviso crítico: vermelho forte com tremor, para o que impede ou compromete a operação
+ * (custo acima do preço, cadastro duplicado). Use com `app-alert` e role="alert". */
+.app-alert--critical {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 2px solid #a80000;
+  border-radius: var(--app-radius-md);
+  background: #d90f0f;
+  box-shadow: 0 8px 20px rgb(217 15 15 / 34%);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 20px;
+  animation: app-shake 280ms linear backwards;
+}
+.app-alert--critical ion-icon { flex: none; font-size: 30px; }
+.app-alert--critical strong { display: block; font-size: 16px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+
 .app-empty {
   display: grid;
   justify-items: center;

@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, Injector, signal
+} from '@angular/core';
 import type { OnInit } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -23,9 +25,12 @@ import { quantityValidator } from '../../../../shared/validators/quantity.valida
 import { ProductChoiceComponent } from '../../../product-pricing/components/product-choice/product-choice.component';
 import { ProdutoApiService } from '../../../product-pricing/data-access/produto-api.service';
 import { ambiguousCandidates } from '../../../product-pricing/models/produto-ambiguo';
+import { productErrorTitle } from '../../../product-pricing/models/produto-nao-encontrado';
 import type { EntradaEstoqueResponse } from '../../../product-pricing/models/entrada-estoque';
 import type { ProdutoResponse } from '../../../product-pricing/models/produto-response';
 import { StockEntrySuccessStore } from '../../state/stock-entry-success.store';
+
+const ERROR_TITLE = 'Não foi possível abrir o produto';
 
 export const REFRESH_NOTICE =
   'Não foi possível confirmar se a entrada foi registrada. Confira o estoque atual antes de registrar novamente.';
@@ -49,6 +54,8 @@ export class StockEntryPage implements OnInit {
   private readonly api = inject(ProdutoApiService);
   private readonly notifications = inject(NotificationService);
   private readonly successStore = inject(StockEntrySuccessStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   readonly product = signal<ProdutoResponse | null>(null);
   readonly loading = signal(true);
@@ -58,7 +65,8 @@ export class StockEntryPage implements OnInit {
   readonly awaitingRefresh = signal(false);
   readonly errorMessage = signal('');
   readonly refreshNotice = signal('');
-  /** Produtos ligados ao mesmo código: o usuário escolhe um antes de continuar. */
+  readonly errorTitle = signal(ERROR_TITLE);
+  /** Produtos ligados ao mesmo código (cadastro duplicado): só exibidos, a correção é na retaguarda. */
   readonly candidates = signal<ProdutoResponse[] | null>(null);
 
   private readonly now = inject(CURRENT_DATE);
@@ -92,10 +100,18 @@ export class StockEntryPage implements OnInit {
   });
 
   protected code = '';
-  private chosenProductId: number | undefined;
 
   constructor() {
     addIcons({ warning });
+    // Com o teclado aberto a área visível é pequena: quando o aviso de custo aparece, leva-o à vista.
+    effect(() => {
+      if (this.costAboveSalePrice()) afterNextRender(() => this.revealCostWarning(), { injector: this.injector });
+    });
+  }
+
+  private revealCostWarning(): void {
+    const warning = this.host.nativeElement.querySelector('.cost-warning');
+    warning?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   ngOnInit(): void {
@@ -155,18 +171,14 @@ export class StockEntryPage implements OnInit {
     void this.router.navigateByUrl('/scanner/entrada');
   }
 
-  /** Escolha entre os produtos ligados ao mesmo código; as recargas seguintes mantêm a escolha. */
-  choose(product: ProdutoResponse): void {
-    this.chosenProductId = product.id;
-    this.candidates.set(null);
-    this.loadProduct();
-  }
-
   private loadProduct(): void {
     const isFirstLoad = this.product() === null;
-    if (isFirstLoad) this.loading.set(true);
+    if (isFirstLoad) {
+      this.loading.set(true);
+      this.errorTitle.set(ERROR_TITLE);
+    }
     this.refreshing.set(!isFirstLoad);
-    this.api.buscarPorCodigo(this.code, this.chosenProductId).pipe(
+    this.api.buscarPorCodigo(this.code).pipe(
       finalize(() => {
         this.loading.set(false);
         this.refreshing.set(false);
@@ -184,6 +196,7 @@ export class StockEntryPage implements OnInit {
           this.candidates.set(candidates);
           return;
         }
+        if (isFirstLoad) this.errorTitle.set(productErrorTitle(error, ERROR_TITLE));
         this.errorMessage.set(isFirstLoad || !this.awaitingRefresh()
           ? this.messageFrom(error)
           : `${this.messageFrom(error)} Não foi possível conferir o estoque atual.`);

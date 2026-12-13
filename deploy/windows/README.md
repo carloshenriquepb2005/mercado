@@ -18,6 +18,9 @@ Este guia é para quem **gera** o pacote (desenvolvedor). Quem **instala** nas m
 
 1. Execute `<repositório>\deploy\windows\Gerar Pacote.bat` (compila o JAR sem rodar os testes).
 2. O resultado é a pasta `<repositório>\dist\PrecificacaoAPI`. Leve o **conteúdo** dela ao PC do cliente (pendrive ou rede).
+3. **Antes de gerar uma versão nova, incremente `<version>` em `backend\pom.xml`** (ex.: 1.1.0 → 1.1.1). A versão vai no nome do JAR, no arquivo `VERSAO.txt` do pacote, no log `API pronta: versao=…` e na coluna *Versão* do painel de licenças — é assim que se sabe se um mercado ainda roda um JAR antigo. Nunca reutilize um número já entregue.
+
+Para conferir a versão instalada no PC do cliente: `C:\PrecificacaoAPI\VERSAO.txt`, a linha `API pronta: versao=…` em `logs\app-precificacao.log` ou o painel (a versão aparece depois do primeiro contato com o servidor de licenças).
 
 **No PC do cliente (servidor)** — todos os `.bat` ficam em `C:\PrecificacaoAPI\`:
 

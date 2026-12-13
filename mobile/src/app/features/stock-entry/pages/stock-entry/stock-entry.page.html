@@ -80,15 +80,16 @@
             <ion-input id="entry-cost" formControlName="precoCusto" inputmode="numeric" placeholder="0,00"
               aria-describedby="cost-help" (ionInput)="formatCost($event.detail.value)" />
           </div>
-          <p id="cost-help" class="field-help">Digite apenas os números. Os centavos são preenchidos automaticamente.</p>
-          @if (form.controls.precoCusto.invalid && form.controls.precoCusto.touched) {
-            <p class="error-message">Informe um preço de custo maior que zero com até duas casas decimais.</p>
-          }
+          <!-- O aviso vem logo abaixo do campo: com o teclado aberto só sobra essa faixa da tela. -->
           @if (costAboveSalePrice()) {
-            <p class="cost-warning" role="alert">
+            <p class="cost-warning app-alert app-alert--critical" role="alert">
               <ion-icon name="warning" aria-hidden="true" />
               <span><strong>Atenção</strong> O custo informado é maior que o preço unitário atual.</span>
             </p>
+          }
+          <p id="cost-help" class="field-help">Digite apenas os números. Os centavos são preenchidos automaticamente.</p>
+          @if (form.controls.precoCusto.invalid && form.controls.precoCusto.touched) {
+            <p class="error-message">Informe um preço de custo maior que zero com até duas casas decimais.</p>
           }
         </section>
 
@@ -130,9 +131,9 @@
         </div>
       </form>
     } @else if (candidates(); as list) {
-      <app-product-choice [code]="code" [products]="list" (chosen)="choose($event)" (cancelled)="cancel()" />
+      <app-product-choice [code]="code" [products]="list" (cancelled)="cancel()" />
     } @else {
-      <app-page-state kind="error" title="Não foi possível abrir o produto"
+      <app-page-state kind="error" [title]="errorTitle()"
         [description]="errorMessage()" actionLabel="Voltar ao scanner" (action)="cancel()" />
     }
   </main>

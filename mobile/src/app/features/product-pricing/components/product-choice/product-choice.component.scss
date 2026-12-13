@@ -27,12 +27,7 @@ ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
   border: 1px solid var(--app-outline-variant);
   border-radius: var(--app-radius-md);
   background: var(--app-surface-card);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  transition: transform var(--duration-quick) var(--ease-out);
 }
-.option:active { background: var(--app-brand-softer); transform: scale(var(--scale-small)); }
 
 .copy { display: grid; gap: 3px; min-width: 0; }
 .copy strong { overflow-wrap: anywhere; color: var(--app-on-surface); font-size: 15px; font-weight: 700; line-height: 20px; }

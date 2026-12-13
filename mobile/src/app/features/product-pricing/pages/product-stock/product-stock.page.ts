@@ -13,7 +13,10 @@ import { isValidProductCode } from '../../../../shared/utils/product-code.util';
 import { ProductChoiceComponent } from '../../components/product-choice/product-choice.component';
 import { ProdutoApiService } from '../../data-access/produto-api.service';
 import { ambiguousCandidates } from '../../models/produto-ambiguo';
+import { productErrorTitle } from '../../models/produto-nao-encontrado';
 import type { ProdutoResponse } from '../../models/produto-response';
+
+const ERROR_TITLE = 'Não foi possível consultar o produto';
 
 @Component({
   selector: 'app-product-stock-page',
@@ -32,7 +35,8 @@ export class ProductStockPage implements OnInit {
   readonly product = signal<ProdutoResponse | null>(null);
   readonly loading = signal(true);
   readonly errorMessage = signal('');
-  /** Produtos ligados ao mesmo código: o usuário escolhe um antes de continuar. */
+  readonly errorTitle = signal(ERROR_TITLE);
+  /** Produtos ligados ao mesmo código (cadastro duplicado): só exibidos, a correção é na retaguarda. */
   readonly candidates = signal<ProdutoResponse[] | null>(null);
   protected code = '';
 
@@ -46,26 +50,25 @@ export class ProductStockPage implements OnInit {
     this.loadProduct();
   }
 
-  choose(product: ProdutoResponse): void {
-    this.candidates.set(null);
-    this.loadProduct(product.id);
-  }
-
   scanAnother(): void {
     void this.router.navigateByUrl('/scanner/consulta');
   }
 
-  private loadProduct(productId?: number): void {
+  private loadProduct(): void {
     this.loading.set(true);
     this.errorMessage.set('');
-    this.api.buscarPorCodigo(this.code, productId).pipe(
+    this.errorTitle.set(ERROR_TITLE);
+    this.api.buscarPorCodigo(this.code).pipe(
       finalize(() => this.loading.set(false))
     ).subscribe({
       next: (product) => this.product.set(product),
       error: (error: unknown) => {
         const candidates = ambiguousCandidates(error);
         if (candidates) this.candidates.set(candidates);
-        else this.errorMessage.set(this.messageFrom(error));
+        else {
+          this.errorMessage.set(this.messageFrom(error));
+          this.errorTitle.set(productErrorTitle(error, ERROR_TITLE));
+        }
       }
     });
   }

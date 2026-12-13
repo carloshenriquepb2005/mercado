@@ -15,7 +15,7 @@ import { ScannerPage } from './scanner.page';
 describe('ScannerPage', () => {
   let scannerMode = 'consulta';
   const connection = { state: signal<'checking' | 'online' | 'offline'>('online'), check: jasmine.createSpy().and.returnValue(of(true)) };
-  const scanner = jasmine.createSpyObj<BarcodeScannerService>('scanner', ['scan']);
+  const scanner = jasmine.createSpyObj<BarcodeScannerService>('scanner', ['scan', 'stop']);
   const router = jasmine.createSpyObj<Router>('router', ['navigate']);
   const notifications = jasmine.createSpyObj<NotificationService>('notifications', ['show']);
 
@@ -34,6 +34,7 @@ describe('ScannerPage', () => {
 
   afterEach(() => {
     scanner.scan.calls.reset();
+    scanner.stop.calls.reset();
     router.navigate.calls.reset();
     notifications.show.calls.reset();
     connection.state.set('online');
@@ -109,6 +110,50 @@ describe('ScannerPage', () => {
     expect(router.navigate).not.toHaveBeenCalled();
     expect(page.scanning()).toBeFalse();
     expect(notifications.show).toHaveBeenCalled();
+  });
+
+  it('não mostra erro nem navega quando o usuário cancela o leitor', async () => {
+    scanner.scan.and.resolveTo(null);
+    const page = TestBed.createComponent(ScannerPage).componentInstance;
+    await page.startScan();
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(notifications.show).not.toHaveBeenCalled();
+    expect(page.scanning()).toBeFalse();
+  });
+
+  it('informa falha real do leitor com a tela ativa', async () => {
+    scanner.scan.and.rejectWith(new Error('camera ocupada'));
+    const page = TestBed.createComponent(ScannerPage).componentInstance;
+    await page.startScan();
+    expect(notifications.show).toHaveBeenCalledWith('Não foi possível iniciar o leitor. Tente novamente.', { color: 'danger' });
+  });
+
+  it('ignora erro e resultado do leitor depois de sair da tela', async () => {
+    let rejectScan: (reason: Error) => void = () => undefined;
+    scanner.scan.and.returnValue(new Promise<string | null>((_, reject) => { rejectScan = reject; }));
+    scanner.stop.and.resolveTo();
+    const page = TestBed.createComponent(ScannerPage).componentInstance;
+    const pending = page.startScan();
+    page.ionViewWillLeave();
+    rejectScan(new Error('falha qualquer'));
+    await pending;
+    expect(scanner.stop).toHaveBeenCalled();
+    expect(notifications.show).not.toHaveBeenCalled();
+    expect(page.scanning()).toBeFalse();
+
+    scanner.scan.and.resolveTo('00123');
+    page.ionViewWillLeave();
+    await page.startScan();
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('volta a tratar o leitor normalmente ao reentrar na tela', async () => {
+    scanner.scan.and.resolveTo('00123');
+    const page = TestBed.createComponent(ScannerPage).componentInstance;
+    page.ionViewWillLeave();
+    page.ionViewWillEnter();
+    await page.startScan();
+    expect(router.navigate).toHaveBeenCalledWith(['/consulta-estoque', '00123']);
   });
 
   it('abre a entrada manual no padrão de modal do aplicativo', () => {

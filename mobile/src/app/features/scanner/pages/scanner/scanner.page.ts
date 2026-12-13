@@ -58,6 +58,7 @@ export class ScannerPage implements OnInit {
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
 
+  private leaving = false;
   readonly scanning = signal(false);
   readonly title = () => SCANNER_TITLES[this.mode];
   readonly manualModalOpen = signal(false);
@@ -79,12 +80,23 @@ export class ScannerPage implements OnInit {
     this.connectivity.check().subscribe();
   }
 
+  ionViewWillEnter(): void {
+    this.leaving = false;
+  }
+
+  /** Saiu da tela (voltar do aparelho, menu): o resultado do leitor deixa de interessar. */
+  ionViewWillLeave(): void {
+    this.leaving = true;
+    if (this.scanning()) void this.scanner.stop().catch(() => undefined);
+  }
+
   async startScan(): Promise<void> {
     if (this.scanning() || this.connectivity.state() !== 'online') return;
     this.scanning.set(true);
     try {
       const code = await this.scanner.scan();
-      if (code) {
+      // Cancelar (código nulo) ou ter saído da tela não é erro nem gera navegação.
+      if (code && !this.leaving) {
         if (!isValidProductCode(code)) {
           await this.presentMessage('O código lido não é um EAN numérico válido.');
           return;
@@ -92,7 +104,7 @@ export class ScannerPage implements OnInit {
         await this.navigateToProduct(code);
       }
     } catch (error: unknown) {
-      await this.presentMessage(this.scanErrorMessage(error));
+      if (!this.leaving) await this.presentMessage(this.scanErrorMessage(error));
     } finally {
       this.scanning.set(false);
     }

@@ -64,16 +64,25 @@ import br.com.mercado.precificacao.port.output.RegistrarEntradaEstoqueOutputPort
 import br.com.mercado.precificacao.port.output.RegistrarLogAlteracaoOutputPort;
 import br.com.mercado.precificacao.port.output.ValidarSenhaCaixaOutputPort;
 import br.com.mercado.precificacao.port.output.VerificarUsuarioReferenciaOutputPort;
+import br.com.mercado.precificacao.util.LogSeguro;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.time.Clock;
 import java.time.ZoneId;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 @Configuration
 public class BeanConfiguration {
+    private static final Logger log = LoggerFactory.getLogger(BeanConfiguration.class);
+
     @Bean
     AutenticarUsuarioInputPort autenticarUsuarioInputPort(BuscarUsuarioOutputPort buscarUsuarioOutputPort) {
         return new AutenticarUsuarioUseCase(buscarUsuarioOutputPort);
@@ -284,9 +293,25 @@ public class BeanConfiguration {
                 servidorLicencaOutputPort, registroUsoOutputPort, licencaService, clock);
     }
 
+    /**
+     * Envia a contagem de logins ao servidor de licenças logo após o login. Uma única thread daemon com fila de um:
+     * uma renovação pendente já leva a contagem de todos os logins que chegarem antes dela rodar, então os
+     * pedidos a mais são descartados. Falha de rede ou do servidor vira aviso no log, nunca erro do login.
+     */
     @Bean
-    RegistrarLoginInputPort registrarLoginInputPort(RegistroUsoOutputPort registroUsoOutputPort, Clock clock) {
-        return new RegistrarLoginUseCase(registroUsoOutputPort, clock);
+    RegistrarLoginInputPort registrarLoginInputPort(RegistroUsoOutputPort registroUsoOutputPort, Clock clock,
+                                                    RenovarLicencaInputPort renovarLicencaInputPort) {
+        Executor executor = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(1),
+                tarefa -> {
+                    Thread thread = new Thread(tarefa, "envio-uso-licenca");
+                    thread.setDaemon(true);
+                    thread.setUncaughtExceptionHandler((origem, falha) -> log.warn(
+                            "Não foi possível enviar a contagem de logins ao servidor de licenças agora; "
+                                    + "segue guardada e vai na próxima renovação: {}", LogSeguro.resumo(falha)));
+                    return thread;
+                },
+                new ThreadPoolExecutor.DiscardPolicy());
+        return new RegistrarLoginUseCase(registroUsoOutputPort, clock, renovarLicencaInputPort, executor);
     }
 
     /**

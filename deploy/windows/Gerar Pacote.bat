@@ -44,6 +44,12 @@ copy /y "%JAR%" "%DESTINO%\app-precificacao-api.jar" >nul || exit /b 1
 copy /y "%RAIZ%\env.example" "%DESTINO%\env.example" >nul || exit /b 1
 xcopy "%~dp0pacote\*" "%DESTINO%\" /y /q >nul || exit /b 1
 
+rem Registra a versao do pacote (vem do nome do JAR, que segue a versao do backend\pom.xml).
+for %%F in ("%JAR%") do set "NOMEJAR=%%~nF"
+set "VERSAO=%NOMEJAR:app-precificacao-api-=%"
+> "%DESTINO%\VERSAO.txt" echo %VERSAO%
+echo Versao do pacote: %VERSAO%
+
 echo.
 echo Pacote gerado em:
 echo   %DESTINO%

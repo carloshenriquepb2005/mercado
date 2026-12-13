@@ -1,27 +1,29 @@
 <section class="choice app-rise" aria-labelledby="product-choice-title">
-  <p class="eyebrow app-eyebrow">VÁRIOS PRODUTOS</p>
-  <h1 id="product-choice-title">Qual é o produto?</h1>
-  <p class="intro">O código <strong>{{ code() }}</strong> está ligado a mais de um produto. Toque no que corresponde à embalagem.</p>
+  <p class="eyebrow app-eyebrow">CÓDIGO COM CONFLITO</p>
+  <h1 id="product-choice-title">Código ligado a mais de um produto</h1>
+  <p class="intro">
+    O código informado <strong>{{ code() }}</strong> está cadastrado como produto similar, mas ligado a dois produtos
+    principais diferentes. Veja os produtos cadastrados:
+  </p>
 
   <ul>
     @for (product of products(); track product.id) {
-      <li>
-        <button type="button" class="option" (click)="chosen.emit(product)">
-          <app-product-symbol size="small" />
-          <span class="copy">
-            <strong>{{ product.descricao }}</strong>
-            <small>Cód. {{ product.codigoBarras }}</small>
-          </span>
-          <span class="price">
-            @if (product.precoVenda !== null) { {{ product.precoVenda | brlCurrency }} } @else { — }
-          </span>
-        </button>
+      <li class="option">
+        <app-product-symbol size="small" />
+        <span class="copy">
+          <strong>{{ product.descricao }}</strong>
+          <small>Cód. {{ product.codigoBarras }}</small>
+        </span>
+        <span class="price">
+          @if (product.precoVenda !== null) { {{ product.precoVenda | brlCurrency }} } @else { — }
+        </span>
       </li>
     }
   </ul>
 
-  <p class="notice app-alert app-alert--warning" role="status">
-    Avise o responsável pelo cadastro para corrigir este código no sistema principal.
+  <p class="notice app-alert app-alert--critical" role="alert">
+    <ion-icon name="warning" aria-hidden="true" />
+    <span>Avise o responsável pelo cadastro para corrigir este produto na retaguarda.</span>
   </p>
 
   <button type="button" class="app-btn app-btn--ghost app-btn--block" (click)="cancelled.emit()">Voltar ao scanner</button>

@@ -90,28 +90,27 @@ form { display: grid; gap: 16px; }
 }
 .projection strong { color: var(--app-brand-dark); font-variant-numeric: tabular-nums; }
 
-.cost-warning {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 10px 0 0;
-  padding: 14px 16px;
-  border: 2px solid #a80000;
-  border-radius: var(--app-radius-md);
-  background: #d90f0f;
-  box-shadow: 0 8px 20px rgb(217 15 15 / 34%);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 650;
-  line-height: 20px;
-  animation: app-shake 280ms linear backwards;
-}
-.cost-warning ion-icon { flex: none; font-size: 30px; }
-.cost-warning strong { display: block; font-size: 16px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+/* Aparência vinda do aviso global `.app-alert--critical` (styles/_components.scss). */
+.cost-warning { margin: 10px 0 0; }
 
 .form-actions { display: grid; gap: 8px; margin-top: 2px; }
 
 @media (max-height: 760px) {
   .product-card header { padding: 14px; }
   dl div { padding: 9px 12px; }
+}
+
+/*
+ * Área útil pequena (tela baixa ou teclado aberto, que reduz a janela do WebView): sobra pouco além do
+ * campo em edição. Compacta o que fica ao redor para o aviso de custo continuar visível.
+ */
+@media (max-height: 520px) {
+  .entry-shell { gap: 10px; padding-top: 10px; }
+  form { gap: 10px; }
+  .field label { margin-bottom: 4px; }
+  .field-input { min-height: 48px; }
+  .field-input ion-input, .field-input > .prefix { font-size: 20px; }
+  .field-help { display: none; }
+  .cost-warning { margin-top: 8px; padding: 10px 12px; }
+  .cost-warning ion-icon { font-size: 24px; }
 }

@@ -2,8 +2,10 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: min(78vw, 330px);
-  aspect-ratio: 1.2;
+  /* Altura calculada (e não aspect-ratio, que só existe no Chrome 88+): WebViews antigos do Android não recolhem a moldura. */
+  --frame-width: min(78vw, 330px);
+  width: var(--frame-width);
+  height: calc(var(--frame-width) / 1.2);
   overflow: hidden;
   border-radius: 28px;
   background:
@@ -60,5 +62,8 @@
   from { transform: translate3d(0, 0, 0); }
   to { transform: translate3d(0, 100%, 0); }
 }
+
+/* Em telas baixas a moldura nunca passa de ~33% da altura (aspect-ratio 1.2 → largura ≤ 39.6vh). */
+@media (max-height: 700px) { .scanner-frame { --frame-width: min(78vw, 330px, 39.6vh); } }
 
 @media (prefers-reduced-motion: reduce) { .scan-line { animation: none; transform: translate3d(0, 50%, 0); } }

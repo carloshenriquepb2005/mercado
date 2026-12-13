@@ -17,7 +17,17 @@ export class ScannerModuleUnavailableError extends Error {
 }
 
 const MODULE_INSTALL_TIMEOUT_MS = 180_000;
-const SCAN_CANCELED_MESSAGE = 'scan canceled';
+
+/**
+ * Voltar/fechar o leitor do Google é uma escolha do usuário, não uma falha. O plugin rejeita com
+ * "scan canceled." e o ML Kit pode rejeitar com "...cancelled" (CODE_SCANNER_CANCELLED); cobre as duas grafias.
+ */
+const isScanCanceled = (error: unknown): boolean => {
+  const message = error instanceof Error ? error.message
+    : typeof error === 'object' && error !== null && 'message' in error ? String((error as { message: unknown }).message)
+    : typeof error === 'string' ? error : '';
+  return /cancel/i.test(message);
+};
 
 @Injectable({ providedIn: 'root' })
 export class BarcodeScannerService {
@@ -43,9 +53,7 @@ export class BarcodeScannerService {
       const barcode = result.barcodes[0];
       return (barcode?.rawValue ?? barcode?.displayValue ?? '').trim() || null;
     } catch (error: unknown) {
-      if (error instanceof Error && error.message.toLowerCase().includes(SCAN_CANCELED_MESSAGE)) {
-        return null;
-      }
+      if (isScanCanceled(error)) return null;
       throw error;
     } finally {
       await this.scanner.stopScan().catch(() => undefined);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cnpjValido, decidirTeste, emailValido, ErroNegocio, estenderAte, filtroHistorico, fimDoDia, fingerprintValido,
   formatarCnpj, inicioDoDia, liberarMaquina, normalizarCnpj, normalizarEmail, payloadToken, reiniciarTeste, resumir,
-  reverterLiberacao, terminoTeste, versaoApp
+  reverterLiberacao, terminoTeste, versaoApp, compararVersoes, versaoSemContagemLogins, VERSAO_COM_CONTAGEM_LOGINS
 } from '../src/regras';
 import type { Instalacao } from '../src/tipos';
 import { AGORA, DIA } from './apoio';
@@ -107,6 +107,28 @@ describe('estenderAte e fimDoDia', () => {
     expect(() => fimDoDia('2027-13-45')).toThrow(ErroNegocio);
     expect(() => fimDoDia('2027-02-30')).toThrow('Informe uma data válida.');
     expect(inicioDoDia('2027-01-31')).toBe(Date.parse('2027-01-31T03:00:00Z') / 1000);
+  });
+});
+
+describe('versão do app', () => {
+  it('compara numericamente, não como texto', () => {
+    expect(compararVersoes('1.0.0', '1.1.0')).toBe(-1);
+    expect(compararVersoes('1.10.0', '1.9.0')).toBe(1);
+    expect(compararVersoes('2', '2.0.0')).toBe(0);
+    expect(compararVersoes('v1.1.0-SNAPSHOT', '1.1.0')).toBe(0);
+  });
+
+  it('não decide quando o texto não é versão', () => {
+    expect(compararVersoes(null, '1.1.0')).toBeNull();
+    expect(compararVersoes('abc', '1.1.0')).toBeNull();
+    expect(compararVersoes('1.0.0', 'abc')).toBeNull();
+  });
+
+  it('só avisa versões anteriores à que conta logins', () => {
+    expect(versaoSemContagemLogins('1.0.0')).toBe(true);
+    expect(versaoSemContagemLogins(VERSAO_COM_CONTAGEM_LOGINS)).toBe(false);
+    expect(versaoSemContagemLogins('1.2.0')).toBe(false);
+    expect(versaoSemContagemLogins(null)).toBe(false);
   });
 });
 

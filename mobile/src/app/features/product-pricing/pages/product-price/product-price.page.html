@@ -39,9 +39,9 @@
         </div>
       </form>
     } @else if (candidates(); as list) {
-      <app-product-choice [code]="code" [products]="list" (chosen)="choose($event)" (cancelled)="cancel()" />
+      <app-product-choice [code]="code" [products]="list" (cancelled)="cancel()" />
     } @else {
-      <app-page-state kind="error" title="Não foi possível abrir o produto"
+      <app-page-state kind="error" [title]="errorTitle()"
         [description]="errorMessage()" actionLabel="Voltar ao scanner" (action)="cancel()" />
     }
   </main>

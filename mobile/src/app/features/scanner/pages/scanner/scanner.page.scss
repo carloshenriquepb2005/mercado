@@ -10,8 +10,10 @@
   background: var(--app-brand-soft);
 }
 
-.actions { display: grid; gap: 10px; width: 100%; margin-top: auto; padding-top: 28px; }
-.privacy-note { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 0 0; color: var(--app-outline); text-align: center; font-size: 12px; }
+/* "Escanear" e "Digitar" lado a lado, logo abaixo da moldura: a tela cabe em aparelhos pequenos. */
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; padding-top: 18px; }
+.actions ion-button { margin: 0; }
+.privacy-note { display: flex; grid-column: 1 / -1; align-items: center; justify-content: center; gap: 6px; margin: 2px 0 0; color: var(--app-outline); text-align: center; font-size: 12px; }
 .privacy-note::before { width: 6px; height: 6px; border-radius: 50%; background: var(--ion-color-success); content: ''; }
 
 /* Diálogo de código manual: scrim, superfície, campo e botão vêm de styles/_components.scss. */
@@ -26,3 +28,13 @@
 .confirm-button { margin-top: 20px; }
 
 @media (min-height: 780px) { .scanner-shell { padding-top: 32px; padding-bottom: 34px; } }
+
+/* Telas baixas (ex.: 360x640, 320x568): compacta o texto e a moldura para não rolar. */
+@media (max-height: 700px) {
+  .scanner-shell { padding-top: 14px; padding-bottom: 14px; }
+  .scanner-intro { margin: 0 0 12px; }
+  .scanner-intro h1 { margin: 6px 0 0; font-size: 22px; line-height: 28px; }
+  .scanner-intro p:not(.eyebrow) { display: none; }
+  .actions { padding-top: 14px; }
+  .privacy-note { display: none; }
+}

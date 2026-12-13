@@ -7,7 +7,7 @@ import {
   correspondeBusca, dataExclusao, DIA, DIAS_ALUGUEL, DIAS_TESTE, diaBrasilia, ErroNegocio, estenderAte,
   EVENTOS_POR_PAGINA, excluida, filtroHistorico, filtroSituacao, fimDoDia, formatarCnpj, liberarMaquina,
   reiniciarTeste, resumir, reverterLiberacao, SITUACOES_FILTRO, terminoTeste, type FiltroHistorico,
-  type FiltroSituacao, type Resumo
+  type FiltroSituacao, type Resumo, versaoSemContagemLogins
 } from './regras';
 import type { Env, Evento, Instalacao } from './tipos';
 
@@ -460,7 +460,8 @@ export async function paginaLista(env: Env, agora: number,
 <td class="numero suave">${escapar(formatarCnpj(instalacao.cnpj))}</td><td>${selo(resumo)}${seloExclusao(resumo)}</td>
 <td class="numero">${escapar(prazo(resumo, instalacao))}</td>
 <td${resumo.semContato ? ' class="sem-contato"' : ''}>${escapar(relativo(instalacao.ultimo_contato, agora))}</td>
-<td class="numero suave">${escapar(instalacao.versao_app ?? '—')}</td></tr>`).join('');
+<td class="numero suave">${escapar(instalacao.versao_app ?? '—')}${
+  versaoSemContagemLogins(instalacao.versao_app) ? ' <span title="Esta versão do app não conta logins">⚠</span>' : ''}</td></tr>`).join('');
 
   const opcoes = Object.entries(SITUACOES_FILTRO).map(([valor, rotulo]) =>
     `<option value="${valor}"${valor === situacao ? ' selected' : ''}>${rotulo}</option>`).join('');
@@ -505,7 +506,8 @@ ${graficoRanking(encontrados.map(({ instalacao }) => ({
       total: comUso.has(instalacao.id) ? porMercado.get(instalacao.id) ?? 0 : null
     })))}
 <p class="dica">Informado pelo app de cada mercado, com atraso de até 6 h. "Sem dados": o app ainda não enviou nenhum
-login (versão anterior ou sem uso desde a atualização).</p></section>`;
+login (versão anterior ou sem uso desde a atualização). ⚠ na coluna Versão: o app é anterior à contagem de logins e
+precisa ser atualizado.</p></section>`;
   }
 
   return pagina('Mercados', `<h1>Mercados</h1>
@@ -632,7 +634,9 @@ export async function paginaDetalhe(env: Env, id: number, agora: number, aviso?:
   const blocoUso = `<section class="bloco" id="uso"><div class="bloco-topo">
 <h2>${icone('grafico')}Logins · ${PERIODOS[periodo].resumo}</h2>
 ${seletorPeriodo(periodo, linkPeriodo)}</div>${semDados
-    ? '<p class="dica">Sem dados: o app deste mercado ainda não enviou nenhum login.</p>'
+    ? `<p class="dica">${versaoSemContagemLogins(instalacao.versao_app)
+      ? 'Versão sem contagem de logins: atualize o app deste mercado para a versão mais recente.'
+      : 'Sem dados: o app deste mercado ainda não enviou nenhum login.'}</p>`
     : `<p class="total"><strong>${logins(valores.reduce((soma, valor) => soma + valor, 0))}</strong>no período</p>
 ${graficoTempo(periodo, faixas, valores)}`}</section>`;
 

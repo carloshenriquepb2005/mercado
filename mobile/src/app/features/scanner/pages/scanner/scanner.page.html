@@ -23,10 +23,10 @@
 
       <section class="actions app-rise app-rise-3">
         <ion-button class="primary-action" expand="block" [disabled]="scanning()" (click)="startScan()">
-          @if (scanning()) { <ion-spinner name="crescent" /> } @else { Escanear produto }
+          @if (scanning()) { <ion-spinner name="crescent" /> } @else { Escanear }
         </ion-button>
         <ion-button class="secondary-action" fill="outline" expand="block" [disabled]="scanning()" (click)="enterManually()">
-          Digitar código manualmente
+          Digitar
         </ion-button>
         <p class="privacy-note">A câmera é usada somente durante a leitura.</p>
       </section>

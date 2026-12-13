@@ -44,7 +44,7 @@ describe('ProductPricePage', () => {
   it('consulta usando o código da rota e encerra loading', () => {
     const fixture = TestBed.createComponent(ProductPricePage);
     fixture.detectChanges();
-    expect(api.buscarPorCodigo).toHaveBeenCalledWith('00123', undefined);
+    expect(api.buscarPorCodigo).toHaveBeenCalledWith('00123');
     expect(fixture.componentInstance.product()?.id).toBe(15);
     expect(fixture.componentInstance.loading()).toBeFalse();
   });
@@ -207,24 +207,40 @@ describe('ProductPricePage', () => {
     expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/sucesso');
   });
 
-  it('mostra os candidatos quando o código está ligado a mais de um produto e abre o escolhido', () => {
+  it('mostra os produtos do código ambíguo sem permitir escolher nenhum', () => {
     const other = { ...product, id: 16, descricao: 'Outro produto' };
     api.buscarPorCodigo.and.returnValue(throwError(() => new AppError(409, 'Vários produtos.', 'PRODUTO_AMBIGUO',
       { code: 'PRODUTO_AMBIGUO', produtos: [product, other] })));
     const fixture = TestBed.createComponent(ProductPricePage);
     fixture.detectChanges();
     const page = fixture.componentInstance;
+    const element = fixture.nativeElement as HTMLElement;
 
     expect(page.candidates()?.map((candidate) => candidate.id)).toEqual([15, 16]);
     expect(page.errorMessage()).toBe('');
-    expect((fixture.nativeElement as HTMLElement).querySelectorAll('app-product-choice .option').length).toBe(2);
+    expect(element.querySelectorAll('app-product-choice .option').length).toBe(2);
+    expect(element.querySelectorAll('app-product-choice button.option').length).toBe(0);
+    expect(element.querySelector('app-product-choice .app-alert--critical')?.textContent)
+      .toContain('Avise o responsável pelo cadastro para corrigir este produto na retaguarda.');
+    expect(api.buscarPorCodigo).toHaveBeenCalledTimes(1);
+  });
 
-    api.buscarPorCodigo.and.returnValue(of(other));
-    page.choose(other);
+  it('usa o título "Produto não encontrado" no erro 404 de produto', () => {
+    api.buscarPorCodigo.and.returnValue(throwError(() => new AppError(404, 'Verifique os dados e tente novamente.',
+      'PRODUTO_NAO_ENCONTRADO')));
+    const fixture = TestBed.createComponent(ProductPricePage);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.errorTitle()).toBe('Produto não encontrado');
+    expect(fixture.componentInstance.errorMessage()).toBe('Verifique os dados e tente novamente.');
+  });
 
-    expect(api.buscarPorCodigo).toHaveBeenCalledWith('00123', 16);
-    expect(page.candidates()).toBeNull();
-    expect(page.product()?.id).toBe(16);
+  it('mantém o título padrão nos demais erros', () => {
+    api.buscarPorCodigo.and.returnValue(throwError(() => new AppError(503, 'Servidor indisponível.')));
+    const fixture = TestBed.createComponent(ProductPricePage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    expect(page.errorMessage()).toBe('Servidor indisponível.');
+    expect(page.errorTitle()).toBe('Não foi possível abrir o produto');
   });
 
   it('cancela e volta ao scanner', () => {

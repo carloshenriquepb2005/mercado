@@ -70,10 +70,20 @@ describe('ProductStockPage', () => {
   });
 
   it('apresenta erro amigável quando a consulta falha', () => {
-    api.buscarPorCodigo.and.returnValue(throwError(() => new AppError(404, 'Produto não encontrado.')));
+    api.buscarPorCodigo.and.returnValue(throwError(() => new AppError(404, 'Verifique os dados e tente novamente.',
+      'PRODUTO_NAO_ENCONTRADO')));
     const fixture = TestBed.createComponent(ProductStockPage);
     fixture.detectChanges();
-    expect(fixture.componentInstance.errorMessage()).toBe('Produto não encontrado.');
+    expect(fixture.componentInstance.errorTitle()).toBe('Produto não encontrado');
+    expect(fixture.componentInstance.errorMessage()).toBe('Verifique os dados e tente novamente.');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Produto não encontrado');
+  });
+
+  it('mantém o título padrão nos demais erros de consulta', () => {
+    api.buscarPorCodigo.and.returnValue(throwError(() => new AppError(503, 'Servidor indisponível.')));
+    const fixture = TestBed.createComponent(ProductStockPage);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.errorTitle()).toBe('Não foi possível consultar o produto');
   });
 
   it('volta ao scanner de consulta', () => {
@@ -82,7 +92,7 @@ describe('ProductStockPage', () => {
     expect(router.navigateByUrl).toHaveBeenCalledWith('/scanner/consulta');
   });
 
-  it('mostra os candidatos de um código ligado a vários produtos e abre o escolhido', () => {
+  it('lista os produtos de um código ligado a vários produtos sem permitir escolher', () => {
     const other: ProdutoResponse = { ...product, id: 16, descricao: 'Arroz branco' };
     api.buscarPorCodigo.and.returnValue(throwError(() => new AppError(409, 'Vários.', 'PRODUTO_AMBIGUO',
       { produtos: [product, other] })));
@@ -90,13 +100,12 @@ describe('ProductStockPage', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelectorAll('app-product-choice .option').length).toBe(2);
-
-    api.buscarPorCodigo.and.returnValue(of(other));
-    (element.querySelectorAll('app-product-choice .option')[1] as HTMLButtonElement).click();
-    fixture.detectChanges();
-
-    expect(api.buscarPorCodigo).toHaveBeenCalledWith('00123', 16);
+    expect(element.querySelectorAll('app-product-choice button.option').length).toBe(0);
     expect(element.textContent).toContain('Arroz branco');
-    expect(element.querySelector('app-product-choice')).toBeNull();
+
+    (element.querySelectorAll('app-product-choice .option')[1] as HTMLElement).click();
+    fixture.detectChanges();
+    expect(api.buscarPorCodigo).toHaveBeenCalledTimes(1);
+    expect(element.querySelector('app-product-choice')).not.toBeNull();
   });
 });

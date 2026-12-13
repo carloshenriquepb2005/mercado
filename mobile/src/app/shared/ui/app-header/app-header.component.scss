@@ -12,6 +12,12 @@ ion-header { box-shadow: 0 1px 0 var(--app-hairline), 0 6px 18px rgb(11 27 77 / 
   --padding-end: 14px;
 }
 
+/* Teclado aberto em tela pequena: o cabeçalho encolhe para devolver espaço ao conteúdo. */
+@media (max-height: 520px) {
+  .app-toolbar { --min-height: 52px; }
+  .brand-logo-frame { --logo-h: 28px; }
+}
+
 ion-buttons { margin: 0; }
 
 /* ── Botão de voltar: mesmo "selo" do botão de sair da Home ─── */

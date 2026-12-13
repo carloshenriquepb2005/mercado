@@ -108,6 +108,22 @@ describe('BarcodeScannerService', () => {
     expect(scanner.stopScan).toHaveBeenCalled();
   });
 
+  it('trata como cancelamento qualquer grafia vinda do leitor', async () => {
+    scanner.checkPermissions.and.resolveTo({ camera: 'granted' });
+    for (const message of ['Code scanner cancelled', 'scan canceled.', 'Scan CANCELLED by user']) {
+      scanner.scan.and.rejectWith(new Error(message));
+      await expectAsync(service.scan()).toBeResolvedTo(null);
+    }
+    scanner.scan.and.rejectWith({ message: 'Barcode scanner was cancelled' });
+    await expectAsync(service.scan()).toBeResolvedTo(null);
+  });
+
+  it('mantém o erro quando a falha do leitor não é cancelamento', async () => {
+    scanner.checkPermissions.and.resolveTo({ camera: 'granted' });
+    scanner.scan.and.rejectWith(new Error('camera ocupada'));
+    await expectAsync(service.scan()).toBeRejectedWithError('camera ocupada');
+  });
+
   it('permite interromper explicitamente', async () => {
     await service.stop();
     expect(scanner.stopScan).toHaveBeenCalled();
